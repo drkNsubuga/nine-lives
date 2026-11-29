@@ -1,6 +1,6 @@
 import { noiseBuffer, ramp, type Mixer } from './mixer';
 
-export type SfxName = 'swish' | 'lifeLost' | 'hit' | 'pothole' | 'helmet' | 'zoneWarning' | 'zoneSpeeding' | 'whisper' | 'gameOver' | 'win' | 'tick';
+export type SfxName = 'swish' | 'lifeLost' | 'hit' | 'pothole' | 'helmet' | 'zoneWarning' | 'zoneSpeeding' | 'whisper' | 'gameOver' | 'win' | 'tick' | 'horn' | 'skid' | 'violation' | 'thunder' | 'passby';
 
 function env(g: GainNode, ctx: AudioContext, t0: number, attack: number, peak: number, decay: number): void {
   g.gain.setValueAtTime(0.0001, t0);
@@ -42,6 +42,25 @@ export function playSfx(m: Mixer, name: SfxName): void {
   switch (name) {
     case 'tick':
       tone(m, s, 'sine', 880, t, 0.005, 0.15, 0.06);
+      break;
+    case 'horn': // a matatu horn: two close tones, short, not shrill
+      for (const f of [392, 494]) tone(m, s, 'sawtooth', f, t, 0.02, 0.1, 0.38);
+      noise(m, s, t, 0.4, 0.03, { type: 'bandpass', from: 700, to: 700, q: 2 });
+      break;
+    case 'skid':
+      noise(m, s, t, 0.7, 0.2, { type: 'bandpass', from: 1700, to: 900, q: 3 });
+      tone(m, s, 'triangle', 640, t, 0.05, 0.05, 0.6, 420);
+      break;
+    case 'violation': // a soft low two-note chime
+      tone(m, s, 'sine', 330, t, 0.01, 0.22, 0.9);
+      tone(m, s, 'sine', 247, t + 0.2, 0.01, 0.22, 1.3);
+      break;
+    case 'thunder':
+      noise(m, m.ambience, t, 3.2, 0.25, { type: 'lowpass', from: 420, to: 80 });
+      tone(m, m.ambience, 'sine', 48, t + 0.1, 0.4, 0.2, 2.6, 34);
+      break;
+    case 'passby':
+      noise(m, s, t, 0.9, 0.22, { type: 'bandpass', from: 1500, to: 300, q: 0.9 });
       break;
     case 'swish':
       noise(m, s, t, 0.12, 0.25, { type: 'bandpass', from: 600, to: 2400, q: 1.2 });
@@ -124,6 +143,8 @@ export function createEngineHum(m: Mixer): EngineHum {
       ramp(b.frequency, f * 1.005, ctx, 0.1);
       ramp(lp.frequency, 240 + k * 380, ctx, 0.15);
       ramp(g.gain, 0.03 + k * 0.1, ctx, 0.15);
+      ramp(trem.frequency, 7 + k * 24, ctx, 0.2);
+      ramp(tremGain.gain, 0.012 + k * 0.03, ctx, 0.2);
     },
     stop() {
       ramp(g.gain, 0, ctx, 0.1);

@@ -71,6 +71,14 @@ export function mergeStatic(src: Object3D, fit: Fit): Merged | null {
     const textured = !!(mat as MeshLambertMaterial).map;
     let g = m.geometry.clone();
     if (g.index) g = g.toNonIndexed();
+    // gltfpack stores quantized integers; convert to floats before baking the world matrix into the vertices
+    for (const name of ['position', 'normal', 'uv'] as const) {
+      const a = g.getAttribute(name);
+      if (!a) continue;
+      const f = new Float32Array(a.count * a.itemSize);
+      for (let i = 0; i < a.count; i++) for (let k = 0; k < a.itemSize; k++) f[i * a.itemSize + k] = a.getComponent(i, k);
+      g.setAttribute(name, new Float32BufferAttribute(f, a.itemSize));
+    }
     g.applyMatrix4(new Matrix4().copy(m.matrixWorld));
     const n = g.getAttribute('position').count;
     const col = new Color(1, 1, 1);
