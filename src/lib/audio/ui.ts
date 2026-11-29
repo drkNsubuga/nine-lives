@@ -1,4 +1,3 @@
-import { loadNamed } from './samples';
 
 export type UiSound = 'hover' | 'select' | 'back' | 'tab' | 'buy' | 'equip' | 'open' | 'close' | 'start' | 'error' | 'none';
 
@@ -40,7 +39,9 @@ export class UiAudio {
     this.amb.gain.value = 0;
     this.amb.connect(this.master);
     void this.ctx.resume();
-    void loadNamed(this.ctx, 'ui-').then((s) => { this.samples = s; });
+    // the sample list (asset manifest) loads lazily so it stays out of the menu bundle
+    const ctx = this.ctx;
+    void import('./samples').then((m) => m.loadNamed(ctx, 'ui-')).then((s) => { this.samples = s; });
     if (this.wantAmbience) this.startAmbience();
   }
 

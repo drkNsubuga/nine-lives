@@ -1,7 +1,7 @@
 <script lang="ts">
   import { settings, persistSettings, ui, hooks, resetProfile, persistProfile } from '../settings.svelte';
   import { clearTrack, loadTrack, saveTrack } from '../audio/custommusic';
-  import { Voice } from '../audio/voice';
+  import type { Voice } from '../audio/voice';
   import { uiAudio } from '../audio/ui';
   import { GAME_KEYS, RIDING_KEYS } from '../input/shortcuts';
   const beep = (e: Event) => uiAudio.level(Number((e.currentTarget as HTMLInputElement).value));
@@ -29,9 +29,9 @@
     const all = speechSynthesis.getVoices();
     voiceList = [...all.filter((v) => v.lang.toLowerCase().startsWith('en')), ...all.filter((v) => !v.lang.toLowerCase().startsWith('en'))];
   }
-  function preview() {
+  async function preview() {
     if (hooks.preview) { hooks.preview(); return; }
-    previewer ??= new Voice();
+    previewer ??= new (await import('../audio/voice')).Voice();
     previewer.uri = settings.voiceUri;
     previewer.volume = settings.voice * settings.master;
     previewer.preview();
