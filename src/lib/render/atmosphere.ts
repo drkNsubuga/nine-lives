@@ -1,5 +1,5 @@
 import {
-  AdditiveBlending, BackSide, BufferGeometry, CanvasTexture, ClampToEdgeWrapping, Color, CylinderGeometry, DoubleSide, Float32BufferAttribute, Mesh, PlaneGeometry, MeshBasicMaterial, Object3D, Points, PointsMaterial, ShaderMaterial, SphereGeometry, type Scene,
+  AdditiveBlending, BackSide, BufferGeometry, CanvasTexture, ClampToEdgeWrapping, Color, CylinderGeometry, DoubleSide, Euler, Float32BufferAttribute, InstancedMesh, Matrix4, Mesh, Quaternion, Vector3, PlaneGeometry, MeshBasicMaterial, Object3D, Points, PointsMaterial, ShaderMaterial, SphereGeometry, type Scene,
 } from 'three';
 import type { PathModel } from '../world/path';
 import { segmentLayout } from '../world/segments';
@@ -66,6 +66,52 @@ export class Halos {
     this.mat.dispose();
     this.tex.dispose();
     this.points.removeFromParent();
+  }
+}
+
+/** Warm pools of lamplight on the road under each street lamp: one instanced draw call, no real lights. */
+export class LightPools {
+  private geo = new PlaneGeometry(1, 1);
+  private mat: MeshBasicMaterial;
+  private tex = radialTexture([[0, 'rgba(255,190,110,.9)'], [0.4, 'rgba(255,160,70,.35)'], [1, 'rgba(255,140,40,0)']]);
+  readonly mesh: InstancedMesh;
+  private lastKey = '';
+  private m = new Matrix4();
+  private q = new Quaternion().setFromEuler(new Euler(-Math.PI / 2, 0, 0));
+
+  constructor(scene: Scene, private path: PathModel, private levelId: number, private theme: ThemeId, private ahead: number) {
+    this.mat = new MeshBasicMaterial({ map: this.tex, transparent: true, depthWrite: false, blending: AdditiveBlending, fog: true, opacity: 0.8 });
+    this.mesh = new InstancedMesh(this.geo, this.mat, 40);
+    this.mesh.count = 0;
+    this.mesh.frustumCulled = false;
+    this.mesh.renderOrder = 1;
+    scene.add(this.mesh);
+  }
+
+  update(simZ: number): void {
+    const seg = Math.floor(simZ / SEGMENT_LENGTH);
+    if (String(seg) === this.lastKey) return;
+    this.lastKey = String(seg);
+    let n = 0;
+    for (let i = Math.max(0, seg - 1); i <= seg + this.ahead && n < 40; i++) {
+      for (const p of segmentLayout(i, this.theme)) {
+        if (p.type !== 'lamp' || n >= 40) continue;
+        const s = i * SEGMENT_LENGTH + p.z;
+        const w = toThree(this.path, s, p.x * 0.35);
+        this.m.compose(new Vector3(w.x, w.y + 0.09, w.z), this.q, new Vector3(11, 11, 1));
+        this.mesh.setMatrixAt(n++, this.m);
+      }
+    }
+    this.mesh.count = n;
+    this.mesh.instanceMatrix.needsUpdate = true;
+  }
+
+  dispose(): void {
+    this.geo.dispose();
+    this.mat.dispose();
+    this.tex.dispose();
+    this.mesh.removeFromParent();
+    this.mesh.dispose();
   }
 }
 
