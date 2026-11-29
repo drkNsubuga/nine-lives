@@ -2,10 +2,12 @@
   import { onMount, untrack } from 'svelte';
   import type { GameHandle, RideResult, Snapshot } from '../game';
   import { getLevel, dailySeed, starsFor } from '../lib/core/levels';
-  import { addStars, saveDataDefault, settings } from '../lib/settings.svelte';
+  import { buildLoadout } from '../lib/core/shop';
+  import { settle, addStars, hooks, profile, settings, todayUtc, ui, persistProfile } from '../lib/settings.svelte';
   import { isDebug } from '../lib/perf/debug';
   import Hud from '../lib/ui/Hud.svelte';
   import Loading from '../lib/ui/Loading.svelte';
+  import Mirrors from '../lib/ui/Mirrors.svelte';
   import Overlay from '../lib/ui/Overlay.svelte';
   import PauseOverlay from '../lib/ui/PauseOverlay.svelte';
   import TouchPad from '../lib/ui/TouchPad.svelte';
@@ -16,7 +18,9 @@
 
   const CUE_LABEL: Record<string, string> = {
     hit: '[ thud ]', lifeLost: '[ a bell, falling ]', pothole: '[ bump ]', helmet: '[ chime ]', zoneWarning: '[ low drone ]',
-    zoneSpeeding: '[ heartbeat ]', gameOver: '[ a quiet tone ]', win: '[ birdsong ]', horn: '[ a horn ]', skid: '[ tyres slide ]', violation: '[ a low chime ]', thunder: '[ distant thunder ]', passby: '[ a vehicle passes ]',
+    zoneSpeeding: '[ heartbeat ]', gameOver: '[ a quiet tone ]', win: '[ birdsong ]', horn: '[ a horn ]', skid: '[ tyres slide ]',
+    violation: '[ a low chime ]', thunder: '[ distant thunder ]', passby: '[ a vehicle passes ]', cough: '[ engine coughs ]', stall: '[ engine stalls ]',
+    limp: '[ two soft beeps ]', alert: '[ a warning chime ]', robbed: '[ a low tone ]', flashclick: '[ click ]', sosdial: '[ dialling ]', charge: '[ a rising chime ]',
   };
 
   let canvas: HTMLCanvasElement;
@@ -27,7 +31,7 @@
   let snap = $state<Snapshot | null>(null);
   let whisper = $state({ text: '', id: 0 });
   let cue = $state('');
-  let result = $state<RideResult | null>(null);
+  let result = $state<(RideResult & { points: number; best: boolean }) | null>(null);
   let hurt = $state(0);
   let hint = $state(false);
   let ready = $state(false);
@@ -35,6 +39,7 @@
   // the route is keyed, so these are fixed for the life of the screen
   const seed = untrack(() => (daily ? dailySeed(new Date()) : (Math.random() * 2 ** 31) >>> 0));
   const level = untrack(() => getLevel(daily ? 2 : levelId));
+  const kit = untrack(() => buildLoadout(profile.bike, profile.owned, profile.equipped));
 
   function hasWebGL(): boolean {
     try {
@@ -43,6 +48,12 @@
       return false;
     }
   }
+
+  // live settings changes reach the running game
+  $effect(() => {
+    const s = $state.snapshot(settings);
+    game?.applySettings(s);
+  });
 
   onMount(() => {
     if (!hasWebGL()) { failed = true; return; }
@@ -54,37 +65,46 @@
       loading = 0.2;
       const mod = await import('../game');
       if (!alive) return;
-      loading = 0.7;
-      await new Promise((r) => requestAnimationFrame(() => r(null)));
+      loading = 0.3;
       game = await mod.startGame({
         canvas,
         root,
         levelId: level.id,
         seed,
-        sound: settings.soundChoice === 'sound',
-        dataLight: saveDataDefault(),
+        daily,
+        loadout: kit.loadout,
+        settings: $state.snapshot(settings),
+        sound: settings.sound === 'sound',
         debug: isDebug(),
         skipTutorial: false,
+        onProgress: (p) => (loading = 0.3 + p * 0.65),
         onSnapshot: (s) => {
           if (snap && s.lives < snap.lives) hurt++;
           snap = s;
           ready = true;
         },
-        onProgress: (p) => (loading = 0.3 + p * 0.65),
         onWhisper: (text) => { if (text) whisper = { text, id: whisper.id + 1 }; },
         onCue: (c) => { const l = CUE_LABEL[c]; if (l) cue = l; },
         onEnd: (r) => {
-          result = r;
-          if (r.won) addStars(r.levelId, Math.max(1, starsFor(r.lives)));
+          const stars = r.won ? Math.max(1, starsFor(r.lives)) : 0;
+          if (stars) addStars(r.levelId, stars);
+          const prevBest = profile.board.filter((e) => e.level === r.levelId).reduce((m, e) => Math.max(m, e.score), 0);
+          settle({ score: r.score, level: r.levelId, lives: r.lives, won: r.won, daily: r.daily, day: todayUtc(), consumed: kit.consumed });
+          persistProfile();
+          result = { ...r, points: profile.points, best: r.score > prevBest };
         },
       });
+      hooks.customTrack = (b) => game!.setCustomMusic(b);
+      hooks.preview = () => game?.previewVoice();
       loading = 1;
-      setTimeout(() => (hint = !!game && game.audioBlocked() && settings.soundChoice === 'sound'), 1200);
+      setTimeout(() => (hint = !!game && game.audioBlocked() && settings.sound === 'sound'), 1200);
     })().catch(() => (failed = true));
     return () => {
       alive = false;
       window.removeEventListener('pointerdown', unlock);
       window.removeEventListener('keydown', unlock);
+      hooks.customTrack = undefined;
+      hooks.preview = undefined;
       game?.dispose();
     };
   });
@@ -96,6 +116,10 @@
   function toggleMute() {
     game?.toggleMute();
     if (snap) snap = { ...snap, muted: !snap.muted };
+  }
+  function openSettings() {
+    game?.pause();
+    ui.settingsOpen = true;
   }
 </script>
 
@@ -113,11 +137,18 @@
     {#if snap && ready && game}
       {#key hurt}<div class="vignette" class:pulse={hurt > 0} aria-hidden="true"></div>{/key}
       <Hud {snap} {hurt} onmute={toggleMute} onpause={() => game?.pause()} />
+      <Mirrors behind={snap.behind} warn={snap.warnBehind} side="left" />
+      <Mirrors behind={snap.behind} warn={snap.warnBehind} side="right" />
+      {#if snap.ambush > 0}
+        <div class="alert" role="alert"><b>Do not stop here. Ride on!</b><div class="meter"><i style="width:{snap.ambush * 100}%"></i></div></div>
+      {:else if snap.snatcherNear}
+        <div class="alert" role="alert"><b>Snatcher close. Flash your light!</b></div>
+      {/if}
       <Whisper text={whisper.text} id={whisper.id} {cue} />
       <button class="skip" onclick={() => game?.skipTutorial()}>Skip tips</button>
       {#if hint}<p class="hint" role="status">No sound? Check your phone's silent switch, then tap the screen.</p>{/if}
-      <TouchPad controls={game!.controls} />
-      {#if snap.paused && !result}<PauseOverlay onresume={() => game?.resume()} onrestart={again} />{/if}
+      <TouchPad controls={game.controls} ready={snap.flashReady} sosLeft={snap.sos} />
+      {#if snap.paused && !result}<PauseOverlay onresume={() => game?.resume()} onrestart={again} onsettings={openSettings} />{/if}
     {/if}
     {#if result}<Overlay {result} onagain={again} />{/if}
   {/if}
@@ -129,6 +160,9 @@
   .vignette { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, transparent 55%, #000a 100%); }
   .vignette.pulse { animation: ember .9s ease-out 1; }
   @keyframes ember { 0% { box-shadow: inset 0 0 140px 30px #ff5a3caa; } 100% { box-shadow: inset 0 0 140px 30px #ff5a3c00; } }
+  .alert { position: absolute; left: 50%; top: 38%; transform: translateX(-50%); padding: 10px 20px; border-radius: 14px; background: #1a0b0be0; border: 1px solid var(--ember); color: #ffd7cf; text-align: center; font: 600 1.05rem var(--font-display); pointer-events: none; }
+  .meter { margin-top: 6px; height: 6px; border-radius: 3px; background: #ffffff22; overflow: hidden; }
+  .meter i { display: block; height: 100%; background: var(--ember); }
   .skip { position: absolute; left: 12px; bottom: calc(116px + env(safe-area-inset-bottom)); background: none; border: none; color: color-mix(in srgb, var(--bone) 70%, transparent); text-decoration: underline; min-height: 44px; display: none; }
   @media (min-width: 700px) { .skip { display: block; bottom: 14px; } }
   .hint { position: absolute; top: 90px; left: 0; right: 0; text-align: center; color: var(--lantern); margin: 0; font-size: .9rem; }

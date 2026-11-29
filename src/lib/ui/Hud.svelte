@@ -1,5 +1,6 @@
 <script lang="ts">
   import Lanterns from './Lanterns.svelte';
+  import Gauges from './Gauges.svelte';
   import type { Snapshot } from '../../game';
   interface Props { snap: Snapshot; onmute: () => void; onpause: () => void; hurt?: number }
   let { snap, onmute, onpause, hurt = 0 }: Props = $props();
@@ -23,6 +24,7 @@
     </div>
     <small class="dist">{Math.round(snap.z)} / {snap.length} m</small>
   </div>
+  <Gauges {snap} />
   <div class="badges">
     <span class="badge" class:warn={slippery}>{snap.surface}{#if slippery} · slippery{/if}</span>
     {#if snap.sliding}<span class="badge warn">sliding</span>{/if}

@@ -1,6 +1,6 @@
 <script lang="ts">
-  interface Props { onresume: () => void; onrestart: () => void }
-  let { onresume, onrestart }: Props = $props();
+  interface Props { onresume: () => void; onrestart: () => void; onsettings?: () => void }
+  let { onresume, onrestart, onsettings }: Props = $props();
 </script>
 
 <section class="pause fadein" aria-labelledby="pt">
@@ -9,6 +9,7 @@
     <div class="actions">
       <button class="btn primary" onclick={onresume}>Resume</button>
       <button class="btn ghost" onclick={onrestart}>Restart</button>
+      {#if onsettings}<button class="btn ghost" onclick={onsettings}>Settings</button>{/if}
       <a class="btn" href="#/">Menu</a>
     </div>
   </div>

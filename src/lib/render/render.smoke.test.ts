@@ -48,7 +48,7 @@ describe('render smoke (no WebGL, no models: procedural fallbacks)', () => {
       const spray = new Spray(scene);
       const bike = new Bike();
       const s = init(3, level);
-      const base = { vz: 0, dir: 0, walking: false, done: false, variant: 0, latch: false };
+      const base = { vz: 0, dir: 0, walking: false, done: false, variant: 0, latch: false, timer: 0 };
       s.hazards.push(
         { id: 1, kind: 'pothole', x: 0, z: 20, ...base },
         { id: 2, kind: 'pedestrian', x: 3, z: 30, ...base, dir: 1, walking: true },

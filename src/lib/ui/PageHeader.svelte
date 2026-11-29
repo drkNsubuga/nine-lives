@@ -1,0 +1,23 @@
+<script lang="ts">
+  import { profile, ui } from '../settings.svelte';
+  interface Props { title: string; back?: string; points?: boolean }
+  let { title, back = '#/', points = true }: Props = $props();
+</script>
+
+<header class="ph">
+  <a class="back" href={back} aria-label="Back">←</a>
+  <h1>{title}</h1>
+  <div class="right">
+    {#if points}<span class="pts" aria-label="{profile.points} points">◈ {profile.points}</span>{/if}
+    <button class="gear" onclick={() => (ui.settingsOpen = true)} aria-label="Settings">⚙</button>
+  </div>
+</header>
+
+<style>
+  .ph { position: sticky; top: 0; z-index: 5; display: grid; grid-template-columns: 56px 1fr auto; align-items: center; gap: 8px; padding: calc(8px + env(safe-area-inset-top)) 12px 8px; background: linear-gradient(#0b0d14, #0b0d14e8 70%, transparent); }
+  h1 { font-size: clamp(1.2rem, 4vw, 1.7rem); color: var(--lantern); text-align: center; text-shadow: 0 0 18px #ffb54755; }
+  .back, .gear { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; border: 1px solid #ffffff2a; background: #161a28aa; color: var(--bone); text-decoration: none; font-size: 1.3rem; }
+  .right { display: flex; align-items: center; gap: 8px; justify-content: flex-end; }
+  .pts { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--lantern); color: var(--lantern); font: 600 .95rem var(--font-title); }
+  .back:focus-visible, .gear:focus-visible { outline: 2px solid var(--ghost); }
+</style>
