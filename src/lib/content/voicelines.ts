@@ -65,3 +65,18 @@ export const HIT_VOICE: Record<string, Line> = {
   animal: L('hit_animal', 'Animals cross without warning.', 6),
   offroad: L('hit_off', 'Stay on the road.', 6),
 };
+
+/** Every line the narrator can say, for pre-recording (scripts/gen-voice.ts). */
+export function allLines(): Line[] {
+  const out: Line[] = [...Object.values(VOICE), ...Object.values(SURFACE_VOICE), ...Object.values(RULE_VOICE), ...Object.values(HIT_VOICE)];
+  for (const b of ['fuel', 'electric', 'hybrid'] as const) out.push(energyLow(b, false), energyLow(b, true));
+  const seen = new Set<string>();
+  return out.filter((l) => { const id = voiceId(l); if (seen.has(id)) return false; seen.add(id); return true; });
+}
+
+/** Stable id for a recorded line: key plus a hash of the exact text, so edited lines are re-recorded. */
+export function voiceId(l: Line): string {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < l.text.length; i++) { h ^= l.text.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+  return `voice-${l.key.replace(/[^a-z0-9_]/gi, '')}-${h.toString(36)}`;
+}

@@ -137,7 +137,8 @@ export async function startGame(o: GameOptions): Promise<GameHandle> {
   const unbindKeys = bindKeyboard(controls);
   const unbindSwipe = bindSwipe(o.canvas, controls);
   const audio = new AudioEngine();
-  const voice = new Voice({ onStart: () => audio.duck(true), onEnd: () => audio.duck(false) });
+  // captions appear when the narrator actually starts the line, so text and voice stay together
+  const voice = new Voice({ onStart: () => audio.duck(true), onEnd: () => audio.duck(false), onLine: (l) => { if (captionsVisible(settings, audio.soundOn, voice.available)) o.onWhisper(l.text); } });
   audio.onCue = o.onCue;
   audio.start(o.sound && !dataLight, level.theme === 'ridge');
   if (o.sound && dataLight) audio.toggleMute();
@@ -181,8 +182,9 @@ export async function startGame(o: GameOptions): Promise<GameHandle> {
 
   /** Speak a line; show its text as a caption when captions are on (forced when there is nothing to hear). */
   const say = (line: Line): void => {
+    // with the narrator silent, captions follow the event directly
+    if (!voice.enabled || !audio.soundOn) { if (captionsVisible(settings, audio.soundOn, voice.available)) o.onWhisper(line.text); return; }
     voice.say(line);
-    if (captionsVisible(settings, audio.soundOn, voice.available)) o.onWhisper(line.text);
   };
 
   const tutorial: [number, Line][] = [
@@ -299,8 +301,8 @@ export async function startGame(o: GameOptions): Promise<GameHandle> {
         case 'refuel_done': say(VOICE.refuelDone); break;
         case 'snatcher_near': say(VOICE.snatcher); break;
         case 'ambush_warning': say(VOICE.ambush); break;
-        case 'robbed': view.hitShake(); say(VOICE.robbed); break;
-        case 'remedy': say(e.how === 'safe' ? VOICE.safe : VOICE.fled); break;
+        case 'robbed': voice.cancel(VOICE.snatcher.key); voice.cancel(VOICE.ambush.key); view.hitShake(); say(VOICE.robbed); break;
+        case 'remedy': voice.cancel(VOICE.snatcher.key); voice.cancel(VOICE.ambush.key); say(e.how === 'safe' ? VOICE.safe : VOICE.fled); break;
         case 'sos': say(VOICE.sosOn); break;
         case 'flash': view.flash(); break;
         case 'win': say(VOICE.win); break;

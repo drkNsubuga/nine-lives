@@ -17,7 +17,12 @@ export class VoiceQueue {
   readonly queue: { line: Line; at: number }[] = [];
   private lastSpoken = new Map<string, number>();
 
-  constructor(private cooldownMs = 6000, private maxQueue = 3, private staleMs = 4000) {}
+  constructor(private cooldownMs = 6000, private maxQueue = 3, private staleMs = 3000) {}
+
+  /** How late a queued line may start and still match the screen: danger lines expire fastest. */
+  maxLate(pri: number): number {
+    return pri >= 9 ? 900 : pri >= 6 ? 1500 : this.staleMs;
+  }
 
   push(line: Line, now: number): Decision {
     const last = this.lastSpoken.get(line.key);
@@ -49,11 +54,19 @@ export class VoiceQueue {
     this.current = null;
     while (this.queue.length) {
       const q = this.queue.shift()!;
-      if (now - q.at > this.staleMs && q.line.pri < 9) continue;
+      if (now - q.at > this.maxLate(q.line.pri)) continue; // the moment has passed: the screen moved on
       this.start(q.line, now);
       return q.line;
     }
     return null;
+  }
+
+  /** The situation a line describes is over (e.g. the snatcher fled). Removes it; true if it was being spoken. */
+  cancel(key: string): boolean {
+    for (let i = this.queue.length - 1; i >= 0; i--) if (this.queue[i]!.line.key === key) this.queue.splice(i, 1);
+    if (this.current?.key !== key) return false;
+    this.current = null;
+    return true;
   }
 
   clear(): void {

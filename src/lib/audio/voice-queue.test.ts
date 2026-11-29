@@ -40,4 +40,24 @@ describe('voice queue', () => {
       }
     }));
   });
+  it('drops queued lines that would play too late for what is on screen', () => {
+    const q = new VoiceQueue();
+    q.push(line('tip', 3), 0);
+    q.push(line('danger', 9), 100); // interrupts
+    q.push(line('rule', 6), 200);
+    expect(q.end(2000)).toBeNull(); // rule waited 1.8 s > 1.5 s
+    const q2 = new VoiceQueue();
+    q2.push(line('a', 9), 0);
+    q2.push(line('b', 9), 100);
+    expect(q2.end(800)?.key).toBe('b');
+  });
+  it('cancels a line whose situation is over', () => {
+    const q = new VoiceQueue();
+    q.push(line('snatcher', 9), 0);
+    q.push(line('tip', 3), 10);
+    expect(q.cancel('snatcher')).toBe(true);
+    expect(q.current).toBeNull();
+    expect(q.cancel('tip')).toBe(false);
+    expect(q.queue.length).toBe(0);
+  });
 });
