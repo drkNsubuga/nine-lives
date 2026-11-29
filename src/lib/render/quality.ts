@@ -6,7 +6,7 @@ export interface TierSettings {
   stars: number;
 }
 export const TIERS: Record<Tier, TierSettings> = {
-  low: { maxDpr: 1, segmentsAhead: 3, rain: 0, stars: 80 },
-  medium: { maxDpr: 1.5, segmentsAhead: 4, rain: 220, stars: 160 },
-  high: { maxDpr: 2, segmentsAhead: 4, rain: 420, stars: 240 },
+  low: { maxDpr: 1, segmentsAhead: 3, rain: 260, stars: 80 },
+  medium: { maxDpr: 1.5, segmentsAhead: 4, rain: 700, stars: 160 },
+  high: { maxDpr: 2, segmentsAhead: 4, rain: 1200, stars: 240 },
 };

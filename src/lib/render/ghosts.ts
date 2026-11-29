@@ -67,55 +67,6 @@ export class Ghosts {
   }
 }
 
-/** Rain streak points following the player (Rainy Ridge). */
-export class Rain {
-  readonly points: Points;
-  private pos: Float32BufferAttribute;
-  private geo = new BufferGeometry();
-  private mat = new PointsMaterial({ color: 0x9ac4d0, size: 0.09, transparent: true, opacity: 0.55, depthWrite: false });
-  private n: number;
-
-  constructor(scene: Scene, count: number) {
-    this.n = count;
-    const arr = new Float32Array(count * 3);
-    for (let i = 0; i < count; i++) {
-      arr[i * 3] = (Math.random() - 0.5) * 40;
-      arr[i * 3 + 1] = Math.random() * 14;
-      arr[i * 3 + 2] = -Math.random() * 60 + 20;
-    }
-    this.pos = new Float32BufferAttribute(arr, 3);
-    this.geo.setAttribute('position', this.pos);
-    this.points = new Points(this.geo, this.mat);
-    this.points.frustumCulled = false;
-    this.points.visible = count > 0;
-    scene.add(this.points);
-  }
-
-  /** Follows the bike's world position and heading. */
-  update(x: number, z: number, yaw: number, dt: number, y = 0): void {
-    if (!this.points.visible) return;
-    const a = this.pos.array as Float32Array;
-    for (let i = 0; i < this.n; i++) {
-      let y = a[i * 3 + 1]! - 18 * dt;
-      if (y < 0) y += 14;
-      a[i * 3 + 1] = y;
-    }
-    this.points.position.set(x, y, z);
-    this.points.rotation.y = yaw;
-    this.pos.needsUpdate = true;
-  }
-
-  setVisible(v: boolean): void {
-    this.points.visible = v && this.n > 0;
-  }
-
-  dispose(): void {
-    this.geo.dispose();
-    this.mat.dispose();
-    this.points.removeFromParent();
-  }
-}
-
 /** Stars and moon on a dome that follows the camera (no fog). */
 export class Sky {
   readonly group = new Group();

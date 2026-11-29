@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 
 const dist = 'dist';
-const BUDGET = { menuJsKB: 60, gameJsKB: 350, modelsKB: 6144, audioKB: 1536 };
+const BUDGET = { menuJsKB: 60, gameJsKB: 350, modelsKB: 12288 /* models + textures, raised to 12 MB for 1K surface maps (user approved) */, audioKB: 1536 };
 
 function walk(dir: string): string[] {
   try {

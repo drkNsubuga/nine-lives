@@ -14,6 +14,7 @@
   import PauseOverlay from '../lib/ui/PauseOverlay.svelte';
   import TouchPad from '../lib/ui/TouchPad.svelte';
   import Whisper from '../lib/ui/Whisper.svelte';
+  import RainDrops from '../lib/ui/RainDrops.svelte';
 
   interface Props { levelId: number; daily?: boolean }
   let { levelId, daily = false }: Props = $props();
@@ -155,6 +156,7 @@
     {#if !ready}<Loading progress={loading} />{/if}
     {#if snap && ready && game}
       {#if snap.kmh > 50 && !snap.paused}<div class="streaks" style="opacity:{Math.min(0.5, (snap.kmh - 50) / 40)}" aria-hidden="true"></div>{/if}
+      {#if level.theme === 'ridge' && settings.quality !== 'low'}<RainDrops speed={snap.paused ? 0 : snap.kmh / 3.6} />{/if}
       {#key hurt}<div class="vignette" class:pulse={hurt > 0} aria-hidden="true"></div>{/key}
       <Hud {snap} {hurt} onmute={toggleMute} onpause={() => game?.pause()} />
       <Mirrors behind={snap.behind} warn={snap.warnBehind} side="left" />

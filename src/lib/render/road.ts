@@ -1,5 +1,5 @@
 import {
-  MeshPhongMaterial,
+  AddOperation, MeshPhongMaterial, Vector2, type CubeTexture,
   BufferGeometry, CircleGeometry, Color, DynamicDrawUsage, Float32BufferAttribute, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, PlaneGeometry, Quaternion, Vector3, Euler, type Scene,
 } from 'three';
 import type { Level, SurfaceId } from '../core/levels';
@@ -8,6 +8,7 @@ import { roadElevation, toWorld, type PathModel } from '../world/path';
 import type { Theme } from '../world/themes';
 import { palette as P } from '../world/palette';
 import { assets } from '../assets/loader';
+import { nightEnvMap } from './envmap';
 
 const SLICE = 4;
 const BEHIND = 24;
@@ -57,13 +58,14 @@ function ribbon(m: PathModel, from: number, to: number, innerLat: number, outerL
 }
 
 /** Tile and tint per surface. Tints darken the bright daylight textures for night and wet roads. */
-const SURFACE_LOOK: Record<SurfaceId, { tex: string; tint: number; specular: number; shininess: number }> = {
-  tarmac: { tex: 'tarmac', tint: 0x5a5d66, specular: 0x242c38, shininess: 30 },
-  potholed: { tex: 'tarmac', tint: 0x4e5058, specular: 0x1c222c, shininess: 20 },
-  wet: { tex: 'tarmac', tint: 0x2c3340, specular: 0x6f8aa6, shininess: 90 },
-  murram: { tex: 'murram', tint: 0x9a6a56, specular: 0x080808, shininess: 6 },
-  mud: { tex: 'mud', tint: 0x6b5a4c, specular: 0x2a3a48, shininess: 55 },
-  gravel: { tex: 'gravel', tint: 0x77736c, specular: 0x0e0e0e, shininess: 8 },
+/** Per surface: tile, tint, highlight, how much of the night it reflects (wet and mud shine; dust and gravel stay matte), bump. */
+const SURFACE_LOOK: Record<SurfaceId, { tex: string; tint: number; specular: number; shininess: number; reflect: number; bump: number }> = {
+  tarmac: { tex: 'tarmac', tint: 0x5a5d66, specular: 0x242c38, shininess: 30, reflect: 0.04, bump: 0.6 },
+  potholed: { tex: 'tarmac', tint: 0x4e5058, specular: 0x1c222c, shininess: 20, reflect: 0.03, bump: 1.1 },
+  wet: { tex: 'tarmac', tint: 0x262c37, specular: 0x5f7690, shininess: 110, reflect: 0.3, bump: 0.5 },
+  murram: { tex: 'murram', tint: 0x9a6a56, specular: 0x080808, shininess: 6, reflect: 0, bump: 0.9 },
+  mud: { tex: 'mud', tint: 0x4f3b2c, specular: 0x55687a, shininess: 80, reflect: 0.22, bump: 1.4 },
+  gravel: { tex: 'gravel', tint: 0x77736c, specular: 0x0e0e0e, shininess: 8, reflect: 0, bump: 1.2 },
 };
 /** Whole-level road ribbon built once: surface colours per section, lane dashes, pothole and puddle decals. */
 export class Road {
@@ -71,6 +73,7 @@ export class Road {
   private geos: BufferGeometry[] = [];
   private mats: (MeshBasicMaterial | MeshLambertMaterial)[] = [];
   private drawn = 0;
+  private env: CubeTexture | null = null;
 
   constructor(scene: Scene, private level: Level, private path: PathModel, theme: Theme) {
     const from = -BEHIND;
@@ -80,12 +83,19 @@ export class Road {
     void VERGE; void theme;
     // one ribbon per section so each surface gets its own tiled texture
     const looks = new Map<SurfaceId, MeshPhongMaterial>();
+    const env: CubeTexture | null = nightEnvMap();
+    this.env = env;
     level.sections.forEach((sec, i) => {
       const look = SURFACE_LOOK[sec.surface];
       let mat = looks.get(sec.surface);
       if (!mat) {
         const map = assets.texture(look.tex);
-        mat = new MeshPhongMaterial({ map, color: map ? look.tint : SURFACE_COLOR[sec.surface], specular: look.specular, shininess: look.shininess });
+        const normalMap = assets.texture(`${look.tex}-n`);
+        mat = new MeshPhongMaterial({
+          map, color: map ? look.tint : SURFACE_COLOR[sec.surface], specular: look.specular, shininess: look.shininess,
+          normalMap, normalScale: new Vector2(look.bump, look.bump),
+          envMap: look.reflect > 0 ? env : null, combine: AddOperation, reflectivity: look.reflect,
+        });
         looks.set(sec.surface, mat);
         this.mats.push(mat as unknown as MeshLambertMaterial);
       }
@@ -135,11 +145,12 @@ export class Road {
     holeGeo.rotateX(-Math.PI / 2);
     this.geos.push(holeGeo);
     const holeMat = new MeshBasicMaterial({ color: 0x07080b });
-    const puddleMat = new MeshBasicMaterial({ color: 0x6f8aa0, transparent: true, opacity: 0.35, depthWrite: false });
+    // standing water: a dark mirror of the night sky and lamps
+    const puddleMat = new MeshBasicMaterial({ color: 0x1a2230, envMap: env, combine: AddOperation, reflectivity: 0.75, transparent: true, opacity: 0.85, depthWrite: false });
     this.mats.push(holeMat, puddleMat);
     const holes: Matrix4[] = [], puddles: Matrix4[] = [];
     for (const sec of level.sections) {
-      const density = sec.surface === 'potholed' ? 0.5 : sec.surface === 'wet' || sec.surface === 'mud' ? 0.35 : sec.surface === 'gravel' ? 0.2 : 0;
+      const density = sec.surface === 'potholed' ? 0.5 : sec.surface === 'mud' ? 0.6 : sec.surface === 'wet' ? 0.35 : sec.surface === 'gravel' ? 0.2 : 0;
       for (let s = sec.from; s < sec.to; s += 6) {
         if (rng.next() > density) continue;
         const lat = (rng.next() - 0.5) * 8.4;
@@ -157,6 +168,19 @@ export class Road {
       im.instanceMatrix.setUsage(DynamicDrawUsage);
       this.group.add(im);
     }
+    // mud: two glistening ruts where every wheel runs, with water lying in them
+    const rutMat = new MeshPhongMaterial({ color: 0x1f1610, specular: 0x6a7e92, shininess: 120, envMap: env, combine: AddOperation, reflectivity: 0.45 });
+    this.mats.push(rutMat as unknown as MeshLambertMaterial);
+    for (const sec of level.sections) {
+      if (sec.surface !== 'mud') continue;
+      for (const [a, b] of [[-2.0, -1.2], [1.2, 2.0], [-0.4, 0.4]] as const) {
+        const g = ribbon(path, sec.from, sec.to, a, b, () => new Color(1, 1, 1), 0.015, 2);
+        this.geos.push(g);
+        const rut = new Mesh(g, rutMat);
+        rut.frustumCulled = false;
+        this.group.add(rut);
+      }
+    }
     this.drawn = this.group.children.length;
     scene.add(this.group);
   }
@@ -168,6 +192,7 @@ export class Road {
   dispose(): void {
     this.geos.forEach((g) => g.dispose());
     this.mats.forEach((m) => m.dispose());
+    this.env?.dispose();
     this.group.removeFromParent();
   }
 }

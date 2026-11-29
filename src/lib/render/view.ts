@@ -9,7 +9,8 @@ import { assets } from '../assets/loader';
 import { Backdrops, Halos, LightPools, SkyDome } from './atmosphere';
 import { Bike } from './bike';
 import { Furniture } from './furniture';
-import { Ghosts, Rain, Sky } from './ghosts';
+import { Ghosts, Sky } from './ghosts';
+import { HeavyRain } from './rain';
 import { Hazards } from './hazards';
 import { PropField } from './props';
 import { TIERS, type Tier } from './quality';
@@ -43,7 +44,8 @@ export class GameView {
   private hazards: Hazards;
   private ghosts: Ghosts;
   private furniture: Furniture;
-  private rain: Rain;
+  private rain: HeavyRain;
+  private lightningT = -1;
   private sky: Sky;
   private spray: Spray;
   private halos: Halos;
@@ -102,13 +104,15 @@ export class GameView {
     this.ghosts = new Ghosts(this.scene, this.level, this.path, this.hazards.creatures);
     this.furniture = new Furniture(this.scene, this.level, this.path);
     this.spray = new Spray(this.scene);
-    this.rain = new Rain(this.scene, this.theme.rain ? ts.rain : 0);
+    this.rain = new HeavyRain(this.scene, this.theme.rain ? ts.rain : 0);
+    this.grade(opts.tier);
     this.sky = new Sky(this.scene, ts.stars);
     this.halos = new Halos(this.scene, this.path, this.level.id, this.theme.id, ts.segmentsAhead);
     this.dome = new SkyDome(this.scene, this.theme.fogColor, 0x03040a, opts.tier !== 'low');
     const bodaSrc = assets.raw('boda');
     if (bodaSrc) this.bike.useModel(bodaSrc);
-    this.pools = new LightPools(this.scene, this.path, this.level.id, this.theme.id, ts.segmentsAhead);
+    const wet = (s: number) => { const id = surfaceAt(this.level, s).id; return id === 'wet' || id === 'mud' || this.theme.rain; };
+    this.pools = new LightPools(this.scene, this.path, this.level.id, this.theme.id, ts.segmentsAhead, wet);
     this.pools.mesh.visible = opts.tier !== 'low';
     this.backdrops = new Backdrops(this.scene, this.horizonCol, opts.tier);
     this.bike.setBright(!!opts.brightLight);
@@ -138,6 +142,7 @@ export class GameView {
     this.scale = scale;
     this.resize();
     this.rain.setVisible(this.theme.rain && TIERS[tier].rain > 0);
+    this.grade(tier);
     this.pools.mesh.visible = tier !== 'low';
   }
 
@@ -157,6 +162,18 @@ export class GameView {
   /** Headlight flash pulse. */
   flash(): void {
     this.bike.flash();
+  }
+
+  /** A lightning strike (Rainy Ridge). Thunder follows from the audio engine. */
+  lightning(): void {
+    this.lightningT = 0;
+  }
+
+  /** Cheap colour grade on the canvas: deeper contrast, cooler and less saturated in the rain. Off on low. */
+  private grade(tier: Tier): void {
+    const c = this.renderer.domElement;
+    if (!c.style) return;
+    c.style.filter = tier === 'low' ? '' : this.theme.rain ? 'contrast(1.12) saturate(0.82) brightness(1.04)' : 'contrast(1.08) saturate(0.9) brightness(1.03)';
   }
 
   /** Thrown off the bike: the bike tumbles, the camera jolts hard. */
@@ -204,7 +221,16 @@ export class GameView {
     this.hazards.update(s.hazards, this.t, running ? dt : 0);
     this.ghosts.update(s.z, this.t, inZone, running ? dt : 0);
     this.furniture.update(s.t);
-    this.rain.update(bw.x, bw.z, bw.yaw, running ? dt : 0, bw.y);
+    // lightning: two quick white flicks, then a fading glow over the hills
+    let flash = 0;
+    if (this.lightningT >= 0) {
+      const lt = (this.lightningT += dt);
+      flash = lt < 0.07 ? 1 : lt < 0.15 ? 0.15 : lt < 0.24 ? 0.85 : Math.max(0, 0.5 - (lt - 0.24) * 1.2);
+      if (lt > 0.7) this.lightningT = -1;
+      if (this.opts.reducedMotion) flash = Math.min(flash, 0.35);
+    }
+    this.hemi.intensity += flash * 2.6;
+    this.rain.update(bw.x, bw.y, bw.z, this.heading, running ? s.speed : 0, running ? dt : 0, flash);
     const back = { x: Math.sin(bw.yaw), z: Math.cos(bw.yaw) };
     this.spray.emit(bw.x, bw.z, back.x, back.z, bw.y, running ? s.speed : 0, surface.dust ? 'dust' : surface.splash ? 'splash' : 'none', dt, s.sliding);
 
@@ -222,6 +248,7 @@ export class GameView {
     this.camera.rotateZ(this.roll);
     this.sky.update(this.camera.position, lerp(this.theme.starAlpha, 0, d), bw.yaw);
     this.horizonCol.copy(this.fog.color);
+    if (flash > 0) this.horizonCol.lerp(this.tmpB.setHex(0x8aa0c8), flash * 0.6);
     this.zenithCol.setHex(0x03040a).lerp(this.tmpB.setHex(0x5a7bd8), d * 0.9);
     this.backdrops.update(this.camera.position.x, this.camera.position.z);
     this.dome.update(this.camera.position.x, this.camera.position.y, this.camera.position.z, this.t, this.horizonCol, this.zenithCol);
