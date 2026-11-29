@@ -5,7 +5,7 @@ import { sectionAt, surfaceAt } from '../core/surface';
 import { zoneIndexAt } from '../core/zones';
 import { buildPath, type PathModel } from '../world/path';
 import { DAWN, themeFor, type Theme } from '../world/themes';
-import { Halos, SkyDome } from './atmosphere';
+import { Backdrops, Halos, SkyDome } from './atmosphere';
 import { Bike } from './bike';
 import { Furniture } from './furniture';
 import { Ghosts, Rain, Sky } from './ghosts';
@@ -47,6 +47,7 @@ export class GameView {
   private spray: Spray;
   private halos: Halos;
   private dome: SkyDome;
+  private backdrops: Backdrops;
   private horizonCol = new Color();
   private zenithCol = new Color();
   private bike = new Bike();
@@ -102,6 +103,7 @@ export class GameView {
     this.sky = new Sky(this.scene, ts.stars);
     this.halos = new Halos(this.scene, this.path, this.level.id, this.theme.id, ts.segmentsAhead);
     this.dome = new SkyDome(this.scene, this.theme.fogColor, 0x03040a, opts.tier !== 'low');
+    this.backdrops = new Backdrops(this.scene, this.horizonCol, opts.tier);
     this.bike.setBright(!!opts.brightLight);
     this.resize();
   }
@@ -194,6 +196,7 @@ export class GameView {
     this.sky.update(this.camera.position, lerp(this.theme.starAlpha, 0, d), bw.yaw);
     this.horizonCol.copy(this.fog.color);
     this.zenithCol.setHex(0x03040a).lerp(this.tmpB.setHex(0x5a7bd8), d * 0.9);
+    this.backdrops.update(this.camera.position.x, this.camera.position.z);
     this.dome.update(this.camera.position.x, this.camera.position.y, this.camera.position.z, this.t, this.horizonCol, this.zenithCol);
     // speed widens the view a little and the camera bobs; both are off with reduced motion
     if (!this.opts.reducedMotion) {
@@ -219,6 +222,7 @@ export class GameView {
     this.sky.dispose();
     this.halos.dispose();
     this.dome.dispose();
+    this.backdrops.dispose();
     this.renderer.dispose();
   }
 }
