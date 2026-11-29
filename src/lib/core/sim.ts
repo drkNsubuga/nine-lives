@@ -20,6 +20,8 @@ export const WALK_TRIGGER = 45;
 export const ROAD_EDGE = 4.5;
 export const CRASH_EDGE = 5.3;
 export const STOP_SPEED = 10;
+/** Collisions that throw the rider off the bike. Potholes and people do not (no one is shown being thrown into). */
+export const CRASH_KINDS: readonly SpawnKind[] = ['overloaded', 'wrongway', 'matatu', 'bus', 'truck', 'tractor', 'taxi', 'police', 'animal', 'roadblock', 'decoy'];
 /** Refuelling and charging need a crawl (the SLOW button holds 8 u/s). */
 export const REFILL_SPEED = 8.5;
 /** A roadblock or decoy arms when you slow below this near it; speed above ESCAPE cancels it. */
@@ -130,7 +132,7 @@ export interface State {
 }
 
 export type SimEvent =
-  | { type: 'hit'; kind: HitKind; lives: number; t: number }
+  | { type: 'hit'; kind: HitKind; lives: number; t: number; crash?: boolean }
   | { type: 'helmet'; lives: number; t: number }
   | { type: 'helmet_saved'; t: number }
   | { type: 'zone_warning'; zone: number; t: number }
@@ -533,7 +535,10 @@ export function step(prev: State, input: Input, dt: number, level: Level = DEFAU
       s.lives = r.lives;
       s.invuln = r.invuln;
       s.hitCounts[h.kind] = (s.hitCounts[h.kind] ?? 0) + 1;
-      events.push({ type: 'hit', kind: h.kind, lives: s.lives, t: s.t });
+      // hitting a vehicle, an animal or a barrier throws the rider off: the ride restarts from a standstill
+      const crash = CRASH_KINDS.includes(h.kind);
+      if (crash) { s.speed = 0; s.vx = 0; }
+      events.push({ type: 'hit', kind: h.kind, lives: s.lives, t: s.t, crash });
     }
   }
 

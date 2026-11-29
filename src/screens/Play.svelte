@@ -19,7 +19,7 @@
   let { levelId, daily = false }: Props = $props();
 
   const CUE_LABEL: Record<string, string> = {
-    hit: '[ thud ]', lifeLost: '[ a bell, falling ]', pothole: '[ bump ]', helmet: '[ chime ]', zoneWarning: '[ low drone ]',
+    hit: '[ thud ]', crash: '[ metal crashes and scrapes ]', lifeLost: '[ a bell, falling ]', pothole: '[ bump ]', helmet: '[ chime ]', zoneWarning: '[ low drone ]',
     zoneSpeeding: '[ heartbeat ]', gameOver: '[ a quiet tone ]', win: '[ birdsong ]', horn: '[ a horn ]', skid: '[ tyres slide ]',
     violation: '[ a low chime ]', thunder: '[ distant thunder ]', passby: '[ a vehicle passes ]', cough: '[ engine coughs ]', stall: '[ engine stalls ]',
     limp: '[ two soft beeps ]', alert: '[ a warning chime ]', robbed: '[ a low tone ]', flashclick: '[ click ]', sosdial: '[ dialling ]', charge: '[ a rising chime ]', dog: '[ a dog barks ]', goat: '[ a goat bleats ]', cow: '[ a cow lows ]',

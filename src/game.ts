@@ -101,7 +101,7 @@ export interface GameOptions {
   onSnapshot(s: Snapshot): void;
   /** A caption line (only called when captions are visible). */
   onWhisper(text: string): void;
-  onCue(cue: SfxName): void;
+  onCue(cue: SfxName | 'crash'): void;
   onEnd(r: RideResult): void;
   /** 0..1 progress while models load. */
   onProgress?(p: number): void;
@@ -161,6 +161,7 @@ export async function startGame(o: GameOptions): Promise<GameHandle> {
   let last = performance.now();
   let raf = 0;
   let paused = false;
+  let slowmo = 0;
   let disposed = false;
   let zonesPassed = 0;
   let prevLives = state.lives;
@@ -282,7 +283,15 @@ export async function startGame(o: GameOptions): Promise<GameHandle> {
     for (const e of events) {
       audio.handle(e);
       switch (e.type) {
-        case 'hit': view.hitShake(); say(HIT_VOICE[e.kind] ?? VOICE.hit); break;
+        case 'hit':
+        if (e.crash) {
+          // thrown off: a moment of slow motion while the bike cartwheels away
+          view.crash(state.x >= 0 ? 1 : -1);
+          if (!reduced) slowmo = 0.6;
+          audio.crash();
+        } else view.hitShake();
+        say(HIT_VOICE[e.kind] ?? VOICE.hit);
+        break;
         case 'helmet': say(VOICE.helmet); break;
         case 'helmet_saved': say(VOICE.helmetSaved); break;
         case 'zone_warning': {
@@ -332,7 +341,9 @@ export async function startGame(o: GameOptions): Promise<GameHandle> {
     last = now;
     if (paused) return;
     const dt = ms / 1000;
-    acc += dt;
+    const scale = slowmo > 0 ? 0.3 : 1;
+    slowmo = Math.max(0, slowmo - dt);
+    acc += dt * scale;
     let guard = 0;
     while (acc >= FIXED_DT && guard++ < 6) {
       const r = step(state, controls.sample(), FIXED_DT, level);
@@ -359,7 +370,7 @@ export async function startGame(o: GameOptions): Promise<GameHandle> {
     }
 
     audio.update(state, level);
-    view.render(state, dt, state.phase === 'playing');
+    view.render(state, dt * scale, state.phase === 'playing');
 
     // ~2 s benchmark picks the tier; then the governor adapts scale and tier
     if (benching) {
