@@ -1,7 +1,7 @@
 <script lang="ts">
   import { LESSONS } from '../lib/content/lessons';
-  const entries = Object.values(LESSONS);
-  const names: Record<string, string> = { pothole: 'Potholes', overloaded: 'Heavy loads', wrongway: 'Wrong-way riders', pedestrian: 'Pedestrians', helmet: 'Helmets', zone: 'Haunted junctions' };
+  // one entry per distinct title (checkpoint repeats the police lesson)
+  const entries = [...new Map(Object.values(LESSONS).map((l) => [l.title, l])).values()];
 </script>
 
 <main class="page">
@@ -10,10 +10,10 @@
   <p class="intro">Short lessons from the game, with sources. No 3D needed.</p>
   {#each entries as l}
     <article>
-      <h2>{names[l.hazard]}</h2>
+      <h2>{l.title}</h2>
       <p class="w">“{l.whisper}”</p>
       <p>{l.endText}</p>
-      <p class="s"><a href={l.source.url} target="_blank" rel="noopener noreferrer">{l.source.name}</a> (retrieved {l.source.retrieved})</p>
+      <p class="s"><a href={l.source.url} target="_blank" rel="noopener noreferrer">{l.source.name}</a> (retrieved {l.source.retrieved}){#if l.also}; <a href={l.also.url} target="_blank" rel="noopener noreferrer">{l.also.name}</a>{/if}</p>
     </article>
   {/each}
   <p class="real">Real riders don't get nine lives.</p>

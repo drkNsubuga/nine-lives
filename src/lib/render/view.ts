@@ -1,14 +1,18 @@
 import { Color, FogExp2, HemisphereLight, PerspectiveCamera, Scene, WebGLRenderer } from 'three';
 import type { Level } from '../core/levels';
 import type { State } from '../core/sim';
+import { surfaceAt } from '../core/surface';
 import { zoneIndexAt } from '../core/zones';
+import { buildPath, type PathModel } from '../world/path';
 import { DAWN, themeFor, type Theme } from '../world/themes';
 import { Bike } from './bike';
+import { Furniture } from './furniture';
 import { Ghosts, Rain, Sky } from './ghosts';
 import { Hazards } from './hazards';
 import { PropField } from './props';
 import { TIERS, type Tier } from './quality';
-import { Road } from './road';
+import { Road, toThree } from './road';
+import { Spray } from './spray';
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
@@ -20,19 +24,22 @@ export interface ViewOptions {
   antialias: boolean;
 }
 
-/** Everything three.js lives here. Reads sim state, never changes rules. */
+/** Everything three.js lives here. Reads sim state, never changes rules. Road coordinates map to world through the level path. */
 export class GameView {
   readonly renderer: WebGLRenderer;
   private scene = new Scene();
-  private camera = new PerspectiveCamera(62, 1, 0.3, 190);
+  private camera = new PerspectiveCamera(62, 1, 0.3, 200);
   private hemi: HemisphereLight;
   private fog: FogExp2;
+  private path: PathModel;
   private road: Road;
   private props: PropField;
-  private hazards = new Hazards();
+  private hazards: Hazards;
   private ghosts: Ghosts;
+  private furniture: Furniture;
   private rain: Rain;
   private sky: Sky;
+  private spray: Spray;
   private bike = new Bike();
   private theme: Theme;
   private level: Level;
@@ -44,8 +51,11 @@ export class GameView {
   private shake = 0;
   private camX = 0;
   private lastX = 0;
+  private roll = 0;
   private fogColor = new Color();
   private dawnFog = new Color(DAWN.fogColor);
+  private tmpA = new Color();
+  private tmpB = new Color();
   private contextLost = false;
   private onLost = (e: Event) => { e.preventDefault(); this.contextLost = true; };
   private onRestored = () => { this.contextLost = false; };
@@ -54,6 +64,7 @@ export class GameView {
     this.level = opts.level;
     this.tier = opts.tier;
     this.theme = themeFor(opts.level);
+    this.path = buildPath(opts.level);
     this.renderer = new WebGLRenderer({ canvas: opts.canvas, antialias: opts.antialias, powerPreference: 'high-performance' });
     this.renderer.shadowMap.enabled = false;
     opts.canvas.addEventListener('webglcontextlost', this.onLost);
@@ -67,10 +78,13 @@ export class GameView {
     this.scene.add(this.hemi, this.bike.group);
 
     const ts = TIERS[opts.tier];
-    this.road = new Road(this.scene, this.theme);
-    this.props = new PropField(this.scene, this.theme.id, ts.segmentsAhead);
+    this.road = new Road(this.scene, this.level, this.path, this.theme);
+    this.props = new PropField(this.scene, this.theme.id, ts.segmentsAhead, this.path);
+    this.hazards = new Hazards(this.path);
     this.scene.add(this.hazards.group);
-    this.ghosts = new Ghosts(this.scene, this.level);
+    this.ghosts = new Ghosts(this.scene, this.level, this.path, this.hazards.creatures);
+    this.furniture = new Furniture(this.scene, this.level, this.path);
+    this.spray = new Spray(this.scene);
     this.rain = new Rain(this.scene, this.theme.rain ? ts.rain : 0);
     this.sky = new Sky(this.scene, ts.stars);
     this.resize();
@@ -78,6 +92,11 @@ export class GameView {
 
   get drawCalls(): number {
     return this.renderer.info.render.calls;
+  }
+
+  /** Estimated draw calls by layer, for the debug overlay. */
+  get layerCalls(): Record<string, number> {
+    return { road: this.road.drawCalls, props: this.props.drawCalls, hazards: this.hazards.drawCalls, ghosts: this.ghosts.drawCalls, furniture: this.furniture.drawCalls };
   }
 
   setQuality(tier: Tier, scale: number): void {
@@ -108,34 +127,44 @@ export class GameView {
     if (this.contextLost) return;
     this.t += dt;
     const inZone = zoneIndexAt(s.z, this.level) >= 0;
-    // fog thickens inside a zone; dawn transition over 3 s on win
+    const surface = surfaceAt(this.level, s.z);
     this.fogMul = lerp(this.fogMul, inZone ? 1.7 : 1, Math.min(1, dt * 2));
     if (s.phase === 'win') this.dawn = Math.min(1, this.dawn + dt / 3);
     const d = this.dawn;
-    this.fog.density = lerp(this.theme.fogDensity * this.fogMul, 0.008, d);
+    // dust hangs in the air on murram and gravel
+    const dustFog = surface.dust ? 1.12 : 1;
+    this.fog.density = lerp(this.theme.fogDensity * this.fogMul * dustFog, 0.008, d);
     this.fog.color.setHex(this.theme.fogColor).lerp(this.dawnFog, d);
     (this.scene.background as Color).copy(this.fog.color);
-    this.hemi.color.setHex(this.theme.hemiSky).lerp(new Color(DAWN.hemiSky), d);
-    this.hemi.groundColor.setHex(this.theme.hemiGround).lerp(new Color(DAWN.hemiGround), d);
+    this.hemi.color.copy(this.tmpA.setHex(this.theme.hemiSky).lerp(this.tmpB.setHex(DAWN.hemiSky), d));
+    this.hemi.groundColor.copy(this.tmpA.setHex(this.theme.hemiGround).lerp(this.tmpB.setHex(DAWN.hemiGround), d));
     this.hemi.intensity = lerp(this.theme.hemiIntensity, DAWN.hemiIntensity, d);
 
     const laneVel = (s.x - this.lastX) / Math.max(dt, 1e-3);
     this.lastX = s.x;
     const blink = s.invuln > 0 && Math.floor(this.t * 10) % 2 === 0; // 5 Hz, under the 6 Hz cap
-    this.bike.update(s.x, s.z, laneVel, this.t, blink);
-    this.road.follow(s.z);
+    const bw = toThree(this.path, s.z, s.x);
+    this.bike.update(bw.x, bw.z, bw.yaw, s.vx, this.t, blink, s.sliding ? 1 : 0);
     this.props.update(s.z);
-    this.hazards.update(s.hazards, this.t);
-    this.ghosts.update(s.z, this.t, inZone);
-    this.rain.update(s.z, running ? dt : 0);
+    this.hazards.update(s.hazards, this.t, running ? dt : 0);
+    this.ghosts.update(s.z, this.t, inZone, running ? dt : 0);
+    this.furniture.update(s.t);
+    this.rain.update(bw.x, bw.z, bw.yaw, running ? dt : 0);
+    const back = { x: Math.sin(bw.yaw), z: Math.cos(bw.yaw) };
+    this.spray.emit(bw.x, bw.z, back.x, back.z, running ? s.speed : 0, surface.dust ? 'dust' : surface.splash ? 'splash' : 'none', dt, s.sliding);
 
-    // chase camera follows lateral motion smoothly
+    // chase camera follows the road path and lateral motion smoothly
     this.camX = lerp(this.camX, s.x * 0.6, Math.min(1, dt * 5));
     this.shake = Math.max(0, this.shake - dt);
-    const sh = this.shake > 0 ? (Math.sin(this.t * 90) * this.shake * 0.25) : 0;
-    this.camera.position.set(this.camX + sh, 3.5 + Math.abs(sh) * 0.4, -s.z + 7.2);
-    this.camera.lookAt(this.camX * 0.5, 1.3, -s.z - 14);
-    this.sky.update(this.camera.position, lerp(this.theme.starAlpha, 0, d));
+    const rough = !this.opts.reducedMotion && s.speed > 6 && (surface.id === 'potholed' || surface.id === 'gravel' || surface.id === 'murram') ? (surface.id === 'potholed' ? 0.025 : 0.035) : 0;
+    const sh = (this.shake > 0 ? Math.sin(this.t * 90) * this.shake * 0.25 : 0) + (rough ? Math.sin(this.t * 53) * rough : 0);
+    const cp = toThree(this.path, s.z - 7.2, this.camX);
+    const lp = toThree(this.path, s.z + 14, this.camX * 0.5);
+    this.camera.position.set(cp.x + sh, 3.5 + Math.abs(sh) * 0.4, cp.z);
+    this.camera.lookAt(lp.x, 1.3, lp.z);
+    this.roll = lerp(this.roll, s.sliding && !this.opts.reducedMotion ? Math.max(-0.08, Math.min(0.08, -s.vx * 0.02)) : 0, Math.min(1, dt * 6));
+    this.camera.rotateZ(this.roll);
+    this.sky.update(this.camera.position, lerp(this.theme.starAlpha, 0, d), bw.yaw);
     this.renderer.render(this.scene, this.camera);
   }
 
@@ -147,6 +176,8 @@ export class GameView {
     this.props.dispose();
     this.hazards.dispose();
     this.ghosts.dispose();
+    this.furniture.dispose();
+    this.spray.dispose();
     this.rain.dispose();
     this.sky.dispose();
     this.renderer.dispose();

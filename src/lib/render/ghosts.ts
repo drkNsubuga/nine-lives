@@ -1,89 +1,65 @@
-import {
-  AdditiveBlending, BufferGeometry, Color, Float32BufferAttribute, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, Object3D, PlaneGeometry, Points, PointsMaterial, Scene, SphereGeometry, type BufferAttribute,
-} from 'three';
+import { AdditiveBlending, BufferGeometry, Euler, Float32BufferAttribute, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, PlaneGeometry, Points, PointsMaterial, Quaternion, Scene, Vector3 } from 'three';
 import type { Level } from '../core/levels';
+import type { PathModel } from '../world/path';
 import { palette as P } from '../world/palette';
-import { Builder } from './geo';
+import type { Creatures } from './creatures';
+import { toThree } from './road';
 
-/** Haunted junction visuals: teal glow strips at both ends and bobbing ghosts at the roadside. */
+/** Haunted junction visuals: teal glow strips at both ends and bobbing ghost figures at the roadside. */
 export class Ghosts {
   readonly group = new Group();
-  private ghosts: InstancedMesh;
   private strips: InstancedMesh;
-  private ghostMat: MeshBasicMaterial;
   private stripMat: MeshBasicMaterial;
-  private tmp = new Object3D();
-  private geos: BufferGeometry[] = [];
+  private stripGeo: BufferGeometry;
   private level: Level;
 
-  constructor(scene: Scene, level: Level) {
+  constructor(scene: Scene, level: Level, private path: PathModel, private creatures: Creatures) {
     this.level = level;
-    const g = new Builder();
-    g.cone(0.55, 1.8, 0xffffff, 0, 0, 0, 7);
-    g.blob(0.3, 0xffffff, 0, 2.0, 0);
-    const ghostGeo = g.build();
-    const stripGeo = new PlaneGeometry(9.6, 0.5);
-    stripGeo.rotateX(-Math.PI / 2);
-    this.geos.push(ghostGeo, stripGeo);
-    this.ghostMat = new MeshBasicMaterial({ vertexColors: true, color: P.ghost, transparent: true, opacity: 0.5, depthWrite: false });
+    this.stripGeo = new PlaneGeometry(9.6, 0.5);
+    this.stripGeo.rotateX(-Math.PI / 2);
     this.stripMat = new MeshBasicMaterial({ color: P.ghost, transparent: true, opacity: 0.6, blending: AdditiveBlending, depthWrite: false });
-    this.ghosts = new InstancedMesh(ghostGeo, this.ghostMat, 16);
-    this.strips = new InstancedMesh(stripGeo, this.stripMat, 8);
-    this.ghosts.frustumCulled = false;
+    this.strips = new InstancedMesh(this.stripGeo, this.stripMat, 16);
     this.strips.frustumCulled = false;
-    this.ghosts.count = 0;
     this.strips.count = 0;
-    this.group.add(this.ghosts, this.strips);
+    this.group.add(this.strips);
     scene.add(this.group);
   }
 
-  setLevel(level: Level): void {
-    this.level = level;
-  }
-
-  /** `inZone` pulses the strips brighter. */
-  update(simZ: number, t: number, inZone: boolean): void {
+  update(simZ: number, t: number, inZone: boolean, dt: number): void {
     const L = this.level;
     let gi = 0, si = 0;
-    for (const start of L.zones) {
-      const end = start + L.zoneLength;
-      if (end < simZ - 20 || start > simZ + 170) continue;
-      for (const z of [start, end]) {
-        if (si < 8) {
-          this.tmp.position.set(0, 0.04, -z);
-          this.tmp.rotation.set(0, 0, 0);
-          this.tmp.scale.set(1, 1, 1);
-          this.tmp.updateMatrix();
-          this.strips.setMatrixAt(si++, this.tmp.matrix);
-        }
+    const q = new Quaternion(), e = new Euler(), one = new Vector3(1, 1, 1);
+    this.creatures.begin('ghost');
+    for (const zone of L.zones) {
+      const end = zone.at + zone.length;
+      if (end < simZ - 20 || zone.at > simZ + 170) continue;
+      for (const z of [zone.at, end]) {
+        if (si >= 16) break;
+        const p = toThree(this.path, z, 0);
+        q.setFromEuler(e.set(0, p.yaw, 0));
+        this.strips.setMatrixAt(si++, new Matrix4().compose(new Vector3(p.x, 0.05, p.z), q, one));
       }
-      for (const [k, zz] of [start + 4, start + L.zoneLength * 0.5, end - 4].entries()) {
+      for (const [k, zz] of [zone.at + 4, zone.at + zone.length * 0.5, end - 4].entries()) {
         for (const side of [-1, 1]) {
-          if (gi >= 16) break;
-          const bob = Math.sin(t * 1.3 + k * 2 + side) * 0.35;
-          this.tmp.position.set(side * (6.2 + (k % 2) * 0.8), 0.6 + bob, -zz);
-          this.tmp.rotation.set(0, side > 0 ? -0.6 : 0.6, Math.sin(t + k) * 0.06);
-          this.tmp.scale.setScalar(1);
-          this.tmp.updateMatrix();
-          this.ghosts.setMatrixAt(gi++, this.tmp.matrix);
+          if (gi >= this.creatures.capacity('ghost')) break;
+          const bob = Math.sin(t * 1.3 + k * 2 + side) * 0.3;
+          const p = toThree(this.path, zz, side * (6.4 + (k % 2) * 0.9));
+          this.creatures.place('ghost', gi++, p.x, 0.25 + bob, p.z, p.yaw + (side > 0 ? -Math.PI / 2 : Math.PI / 2) + Math.sin(t + k) * 0.1, dt);
         }
       }
     }
-    this.ghosts.count = gi;
+    this.creatures.finish('ghost');
     this.strips.count = si;
-    this.ghosts.instanceMatrix.needsUpdate = true;
     this.strips.instanceMatrix.needsUpdate = true;
     this.stripMat.opacity = inZone ? 0.65 + Math.sin(t * 3) * 0.2 : 0.5;
-    this.ghostMat.opacity = inZone ? 0.62 : 0.42;
   }
 
   get drawCalls(): number {
-    return (this.ghosts.count > 0 ? 1 : 0) + (this.strips.count > 0 ? 1 : 0);
+    return this.strips.count > 0 ? 1 : 0;
   }
 
   dispose(): void {
-    this.geos.forEach((g) => g.dispose());
-    this.ghostMat.dispose();
+    this.stripGeo.dispose();
     this.stripMat.dispose();
     this.group.removeFromParent();
   }
@@ -92,7 +68,7 @@ export class Ghosts {
 /** Rain streak points following the player (Rainy Ridge). */
 export class Rain {
   readonly points: Points;
-  private pos: BufferAttribute;
+  private pos: Float32BufferAttribute;
   private geo = new BufferGeometry();
   private mat = new PointsMaterial({ color: 0x9ac4d0, size: 0.09, transparent: true, opacity: 0.55, depthWrite: false });
   private n: number;
@@ -103,7 +79,7 @@ export class Rain {
     for (let i = 0; i < count; i++) {
       arr[i * 3] = (Math.random() - 0.5) * 40;
       arr[i * 3 + 1] = Math.random() * 14;
-      arr[i * 3 + 2] = -Math.random() * 60;
+      arr[i * 3 + 2] = -Math.random() * 60 + 20;
     }
     this.pos = new Float32BufferAttribute(arr, 3);
     this.geo.setAttribute('position', this.pos);
@@ -113,7 +89,8 @@ export class Rain {
     scene.add(this.points);
   }
 
-  update(simZ: number, dt: number): void {
+  /** Follows the bike's world position and heading. */
+  update(x: number, z: number, yaw: number, dt: number): void {
     if (!this.points.visible) return;
     const a = this.pos.array as Float32Array;
     for (let i = 0; i < this.n; i++) {
@@ -121,7 +98,8 @@ export class Rain {
       if (y < 0) y += 14;
       a[i * 3 + 1] = y;
     }
-    this.points.position.z = -simZ;
+    this.points.position.set(x, 0, z);
+    this.points.rotation.y = yaw;
     this.pos.needsUpdate = true;
   }
 
@@ -136,14 +114,14 @@ export class Rain {
   }
 }
 
-/** Stars and moon on a fixed dome that follows the camera (no fog). */
+/** Stars and moon on a dome that follows the camera (no fog). */
 export class Sky {
   readonly group = new Group();
   private starMat = new PointsMaterial({ color: 0xdfe8ff, size: 1.6, sizeAttenuation: false, transparent: true, fog: false, depthWrite: false });
   private geo = new BufferGeometry();
-  private moon: Mesh;
-  private moonGeo = new SphereGeometry(7, 12, 8);
+  private moonGeo = new PlaneGeometry(14, 14);
   private moonMat = new MeshBasicMaterial({ color: 0xf3ecd2, fog: false });
+  private moon: Mesh;
 
   constructor(scene: Scene, count: number) {
     const arr = new Float32Array(count * 3);
@@ -153,7 +131,7 @@ export class Sky {
       const r = 300;
       arr[i * 3] = Math.cos(th) * Math.sin(ph) * r;
       arr[i * 3 + 1] = Math.cos(ph) * r;
-      arr[i * 3 + 2] = -Math.abs(Math.sin(th) * Math.sin(ph) * r);
+      arr[i * 3 + 2] = Math.sin(th) * Math.sin(ph) * r;
     }
     this.geo.setAttribute('position', new Float32BufferAttribute(arr, 3));
     const pts = new Points(this.geo, this.starMat);
@@ -164,10 +142,11 @@ export class Sky {
     scene.add(this.group);
   }
 
-  update(camPos: { x: number; z: number }, alpha: number): void {
+  update(camPos: { x: number; z: number }, alpha: number, yaw: number): void {
     this.group.position.set(camPos.x, 0, camPos.z);
+    this.group.rotation.y = yaw;
     this.starMat.opacity = alpha;
-    this.moonMat.color.set(new Color(0xf3ecd2).lerp(new Color(0xffe2b0), 1 - alpha));
+    this.moon.lookAt(camPos.x, 8, camPos.z);
   }
 
   dispose(): void {
@@ -179,4 +158,3 @@ export class Sky {
   }
 }
 
-export { Matrix4 };

@@ -56,7 +56,7 @@
       if (!alive) return;
       loading = 0.7;
       await new Promise((r) => requestAnimationFrame(() => r(null)));
-      game = mod.startGame({
+      game = await mod.startGame({
         canvas,
         root,
         levelId: level.id,
@@ -70,7 +70,8 @@
           snap = s;
           ready = true;
         },
-        onWhisper: (text) => (whisper = { text, id: whisper.id + 1 }),
+        onProgress: (p) => (loading = 0.3 + p * 0.65),
+        onWhisper: (text) => { if (text) whisper = { text, id: whisper.id + 1 }; },
         onCue: (c) => { const l = CUE_LABEL[c]; if (l) cue = l; },
         onEnd: (r) => {
           result = r;
