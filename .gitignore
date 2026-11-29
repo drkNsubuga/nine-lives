@@ -5,4 +5,9 @@ build
 .env.*
 !.env.example
 .DS_Store
+dist
+dev-dist
+*.log
+coverage
+.vite
 # NOTE: never ignore .kiro/ (Kiroween rule)
