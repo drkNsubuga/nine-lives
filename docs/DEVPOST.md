@@ -1,0 +1,54 @@
+# Devpost submission text (Kiroween 2026)
+Copy each block into the matching Devpost field. Replace the `<...>` placeholders. Everything here is true of the code in this repo; keep it that way when you edit.
+
+## Name and tagline
+**Nine Lives: Night Boda**
+A haunted 3D boda ride that teaches the rules of the road by letting you break them, gently.
+
+## Category
+Costume Contest (a haunting interface that carries function).
+
+## Description (paste into "What it does")
+Bodas (motorcycle taxis) are everyday transport in Uganda, and riders face hazards that no driving test covers: potholes, mud, overloaded bikes, matatus that stop without warning, bag snatchers, fake roadblocks. Nine Lives turns a night ride into a lesson. You get nine lanterns (lives) and one passenger to deliver home.
+
+**Why it is haunted, and why that helps.** Nothing spooky is decoration. Nine lanterns show your lives. Ghosts stand where you must slow down (junctions, schools, zebra crossings). Fog thickens inside those zones. A whisper line, now a spoken voice, teaches one rule at a time. Dawn is the reward. The ghosts are memorials, never mockery. There is no gore.
+
+**What you can do**
+- Ride three roads (Stage Night, Rainy Ridge, Dawn Highway) with hills, bridges, bends, tarmac, wet tarmac, murram, mud and gravel. Grip and braking change with the surface and the grade. Go too fast into a bend on mud and the bike slides to the outside.
+- Choose a **petrol, electric or hybrid** boda. Each runs low differently: petrol coughs then stalls, electric drops into limp mode then cuts out silently (and regains charge braking and downhill), hybrid uses its battery first then petrol. Refuel or recharge at stations, which are also safe zones.
+- Handle the traffic Ugandan riders know: matatus, buses, trucks, tractors, taxis that cut in from behind, goats, cattle and dogs, police checkpoints, traffic lights, school and zebra zones. Check the **rear-view mirrors** before you move.
+- Face **highway criminals** with real remedies: flash your headlight at a snatcher, ride on instead of stopping at a fake roadblock or a "broken-down" decoy, reach a lit safe zone, or call for help (SOS, limited by your phone battery). They are shown as silhouettes only.
+- Earn points, spend them in the **garage** on safety gear (good helmet, reflective vest, grippy tyres, brighter headlight, spare power, power bank), and climb the on-device **leaderboard** (all rides, per road, daily ride).
+- Hear **voice guidance** from your browser's own speech voices instead of reading text. Bring your **own background music**. A full **settings dialog** controls sound, voice, captions, graphics, motion and theme.
+
+**Facts it teaches (each cited in the game)**: riders and passengers must wear and fasten helmets (Uganda S.I. 2023 No. 34 and the Traffic and Road Safety Act guide), careless overtaking and driving on shoulders are prohibited, stop for people at zebra crossings, and WHO statistics on speed and helmets.
+
+## Built with
+TypeScript (strict), Svelte 5, Vite, three.js, Web Audio, Web Speech, IndexedDB, fast-check, Vitest, gltfpack. Kiro (specs, steering, hooks, custom agents, MCP).
+
+## How we used Kiro (short answer for "Explain how your project meets the main technology requirement")
+Kiro IDE built and extended this project with spec-driven development: seven specs (requirements, design with correctness properties, tasks) cover the pure ride engine, world, haunting, UI, audio, performance, and levels. Eight steering files fix the architecture (pure deterministic core), the Ugandan style guide, the haunted design system and the ethics rules. Twelve agent hooks automate docs, licence checks, tests and design review. Three custom agents (haunt-designer, game-balancer, grave-keeper) handle UI, balance and tone review. Property-based tests (fast-check) check determinism, fairness, energy bounds, the voice queue and more. MCP servers (Devpost, fetch, Playwright, OKF, agentmemory) supported research and checks. Full write-up: `docs/KIRO_USAGE.md`.
+
+## Links
+- Live app: `<https://drknsubuga.github.io/nine-lives/>` (confirm after the Pages deploy)
+- Public repo: `<https://github.com/drkNsubuga/nine-lives>` (License: MIT, visible in About; `.kiro/` committed)
+- Demo video (YouTube, public, under 3 minutes): `<url>`
+- Blog post (bonus): `<url>` ; Social post starting #KiroweenHackathon26 (bonus): `<url>`
+
+## Field answers
+| Devpost field | Answer |
+|---|---|
+| Category | Costume Contest |
+| Public GitHub repo | `<repo url>` |
+| Working demo URL | `<live url>` |
+| Testing instructions | Open the live URL, press Ride, pick a road and bike, press Start. Keys: arrows or WASD, Space flashes the headlight, E calls SOS. No login needed. |
+| Pre-existing code | `reference/prototype.html` is a single-file look-and-feel prototype made before the Kiro build. Standard libraries only (three.js, Svelte, Vite). CC0 models and sounds are listed in CREDITS.md. |
+| Bonus prizes | Social Blitz, Blog Prize (add URLs). Others only if true for you. |
+| Registered for Kiroween 2025 | `<yes or no>` |
+| Submitter type | `<individual or team>` |
+
+## Honest limits (say them before judges find them)
+- The boda model is our own procedural work, because no suitable CC0 motorbike was found.
+- Voice uses the browser's built-in voices, so quality depends on the device.
+- The leaderboard is local to the device (no server).
+- Measured frame rates are from a software renderer; real-phone numbers are in `docs/REVIEW.md` once measured.

@@ -7,6 +7,8 @@
     "sim": "tsx scripts/sim.ts",
     "check": "svelte-check --tsconfig ./tsconfig.json",
     "assets": "tsx scripts/assets.ts",
+    "credits": "tsx scripts/credits.ts",
+    "docs": "tsx scripts/docs-sync.ts",
     "build": "vite build && tsx scripts/budget-check.ts",
     "lint": "tsc --noEmit -p tsconfig.node.json"
   },
