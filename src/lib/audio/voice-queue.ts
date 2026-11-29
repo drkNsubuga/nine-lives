@@ -39,6 +39,7 @@ export class VoiceQueue {
   }
 
   private start(line: Line, now: number): void {
+    for (let i = this.queue.length - 1; i >= 0; i--) if (this.queue[i]!.line.key === line.key) this.queue.splice(i, 1);
     this.current = line;
     this.lastSpoken.set(line.key, now);
   }
