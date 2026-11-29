@@ -1,9 +1,12 @@
 import { getLevel } from './lib/core/levels';
 import { FIXED_DT, init, step, type SimEvent, type State } from './lib/core/sim';
-import { zoneIndexAt } from './lib/core/zones';
+import { zoneIndexAt, zoneAt } from './lib/core/zones';
+import { SURFACES, surfaceAt } from './lib/core/surface';
+import { assets } from './lib/assets/loader';
 import { AudioEngine } from './lib/audio/engine';
 import type { SfxName } from './lib/audio/synth';
 import { WHISPERS } from './lib/content/whispers.en';
+import { LESSONS, lessonForHit } from './lib/content/lessons';
 import { bindKeyboard } from './lib/input/keyboard';
 import { Controls } from './lib/input/controls';
 import { bindSwipe } from './lib/input/touch';
@@ -23,6 +26,10 @@ export interface Snapshot {
   zonesPassed: number;
   muted: boolean;
   paused: boolean;
+  surface: string;
+  zoneKind: string | null;
+  zoneLimitKmh: number;
+  sliding: boolean;
 }
 export interface RideResult {
   won: boolean;
@@ -32,6 +39,7 @@ export interface RideResult {
   levelId: number;
   seed: number;
   worst: string | null;
+  violations: Record<string, number>;
 }
 export interface GameOptions {
   canvas: HTMLCanvasElement;
@@ -46,6 +54,8 @@ export interface GameOptions {
   onWhisper(text: string): void;
   onCue(cue: SfxName): void;
   onEnd(r: RideResult): void;
+  /** 0..1 progress while models load. */
+  onProgress?(p: number): void;
 }
 export interface GameHandle {
   controls: Controls;
@@ -59,8 +69,9 @@ export interface GameHandle {
   dispose(): void;
 }
 
-export function startGame(o: GameOptions): GameHandle {
+export async function startGame(o: GameOptions): Promise<GameHandle> {
   const level = getLevel(o.levelId);
+  await assets.loadModels((p) => o.onProgress?.(p));
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const tier0: Tier = o.dataLight ? 'low' : 'medium';
   const view = new GameView({ canvas: o.canvas, level, tier: tier0, reducedMotion: reduced, antialias: false });
@@ -103,6 +114,10 @@ export function startGame(o: GameOptions): GameHandle {
     [15, 'At haunted junctions, slow to 30 km/h.'],
   ];
 
+  const SURFACE_WHISPER: Record<string, string> = {
+    tarmac: SURFACES.tarmac.warning, wet: SURFACES.wet.warning, murram: SURFACES.murram.warning, mud: SURFACES.mud.warning, gravel: SURFACES.gravel.warning, potholed: SURFACES.potholed.warning,
+  };
+
   function snapshot(): Snapshot {
     return {
       lives: state.lives,
@@ -115,6 +130,10 @@ export function startGame(o: GameOptions): GameHandle {
       zonesPassed,
       muted: audio.isMuted,
       paused,
+      surface: surfaceAt(level, state.z).name,
+      zoneKind: zoneAt(state.z, level)?.kind ?? null,
+      zoneLimitKmh: (zoneAt(state.z, level)?.limit ?? 15) * 2,
+      sliding: state.sliding,
     };
   }
 
@@ -122,10 +141,14 @@ export function startGame(o: GameOptions): GameHandle {
     for (const e of events) {
       audio.handle(e);
       switch (e.type) {
-        case 'hit': view.hitShake(); whisper(WHISPERS.hit); break;
+        case 'hit': view.hitShake(); whisper(e.kind === 'offroad' ? LESSONS.offroad.whisper : WHISPERS.hit); break;
         case 'helmet': whisper(WHISPERS.helmet); break;
         case 'zone_warning': whisper(WHISPERS.zoneWarning); break;
-        case 'zone_speeding': view.hitShake(); whisper(WHISPERS.zoneSpeeding); break;
+        case 'zone_speeding': view.hitShake(); whisper(lessonForHit(e.rule).whisper); break;
+        case 'violation': view.hitShake(); whisper(lessonForHit(e.rule).whisper); break;
+        case 'surface_warning': o.onWhisper(SURFACE_WHISPER[e.surface] ?? ''); break;
+        case 'signal_warning': o.onWhisper(e.red ? 'Red light ahead. Slow and stop.' : 'Traffic light ahead. Watch the colour.'); break;
+        case 'slide': o.onWhisper('The bike slides. Ease off, do not brake hard.'); break;
         case 'win': whisper(WHISPERS.win); break;
         case 'over': whisper(WHISPERS.over); break;
       }
@@ -139,7 +162,7 @@ export function startGame(o: GameOptions): GameHandle {
     let max = 0;
     for (const [k, v] of Object.entries(state.hitCounts)) if (v > max) { max = v; worst = k; }
     setTimeout(() => {
-      if (!disposed) o.onEnd({ won: state.phase === 'win', lives: state.lives, hitCounts: { ...state.hitCounts }, zonesPassed, levelId: level.id, seed: o.seed, worst });
+      if (!disposed) o.onEnd({ won: state.phase === 'win', lives: state.lives, hitCounts: { ...state.hitCounts }, zonesPassed, levelId: level.id, seed: o.seed, worst, violations: { ...state.violations } });
     }, state.phase === 'win' ? 2200 : 1400);
   }
 

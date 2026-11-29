@@ -1,4 +1,4 @@
-import { Group, type Object3D } from 'three';
+import { Group, type AnimationClip, type Object3D } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { MANIFEST, type AssetEntry } from './manifest';
@@ -7,6 +7,7 @@ import { MANIFEST, type AssetEntry } from './manifest';
 export class Assets {
   private loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   private cache = new Map<string, Object3D>();
+  private clipCache = new Map<string, AnimationClip[]>();
 
   entries(kind: AssetEntry['kind'] = 'model'): AssetEntry[] {
     return MANIFEST.filter((e) => e.kind === kind);
@@ -25,6 +26,7 @@ export class Assets {
           if (ev.lengthComputable && ev.total > 0) { done.set(e.id, ev.loaded / ev.total); report(); }
         });
         this.cache.set(e.id, gltf.scene);
+        this.clipCache.set(e.id, gltf.animations);
       } catch {
         /* missing or corrupt file: procedural fallback is used */
       }
@@ -44,6 +46,10 @@ export class Assets {
     const g = new Group();
     g.add(src.clone(true));
     return g;
+  }
+
+  clips(id: string): AnimationClip[] {
+    return this.clipCache.get(id) ?? [];
   }
 
   raw(id: string): Object3D | null {

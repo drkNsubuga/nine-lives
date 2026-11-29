@@ -1,4 +1,8 @@
 import { BufferGeometry, DynamicDrawUsage, InstancedMesh, MeshBasicMaterial, MeshLambertMaterial, Object3D } from 'three';
+import { assets } from '../assets/loader';
+import type { PathModel } from '../world/path';
+import { mergeStatic } from './models';
+import { toThree } from './road';
 import { CATALOG, SEGMENT_LENGTH, type PropId } from '../world/catalog';
 import { palette as P } from '../world/palette';
 import { segmentLayout } from '../world/segments';
@@ -17,7 +21,7 @@ function corrugated(b: Builder, w: number, d: number, y: number, x = 0, z = 0): 
   b.box(w + 0.4, 0.08, d / 2 + 0.3, 0x7d8592, x, y + 0.25, z - d / 4, 0.22, 0, 0);
 }
 
-const builders: Record<Exclude<PropId, 'hill'> | 'hill', () => PropGeo> = {
+const builders: Partial<Record<PropId, () => PropGeo>> = {
   pole: () => {
     const b = new Builder();
     b.cyl(0.11, 0.15, 7.5, P.wood, 0, 0, 0, 5);
@@ -141,17 +145,30 @@ export class PropField {
   private lastKey = '';
   private tmp = new Object3D();
   private materials: (MeshLambertMaterial | MeshBasicMaterial)[] = [];
+  private geos: BufferGeometry[] = [];
 
-  constructor(parent: Object3D, private theme: ThemeId, private ahead: number, private behind = 1) {
+  constructor(parent: Object3D, private theme: ThemeId, private ahead: number, private path: PathModel, private behind = 1) {
     this.group = new Object3D();
     const litMat = new MeshLambertMaterial({ vertexColors: true, flatShading: true });
     const glowMat = new MeshBasicMaterial({ vertexColors: true });
     this.materials.push(litMat, glowMat);
     for (const id of Object.keys(CATALOG) as PropId[]) {
-      const geo = builders[id]();
-      const cap = CATALOG[id].cap;
-      const lit = new InstancedMesh(geo.lit, litMat, cap);
-      const glow = geo.glow ? new InstancedMesh(geo.glow, glowMat, cap) : undefined;
+      const def = CATALOG[id];
+      let lit: InstancedMesh | undefined;
+      let glow: InstancedMesh | undefined;
+      const src = def.model ? assets.raw(def.model.id) : null;
+      const merged = src && def.model ? mergeStatic(src, def.model.fit) : null;
+      if (merged) {
+        this.materials.push(merged.material);
+        this.geos.push(merged.geometry);
+        lit = new InstancedMesh(merged.geometry, merged.material, def.cap);
+      } else if (builders[id]) {
+        const geo = builders[id]!();
+        this.geos.push(geo.lit);
+        lit = new InstancedMesh(geo.lit, litMat, def.cap);
+        if (geo.glow) { this.geos.push(geo.glow); glow = new InstancedMesh(geo.glow, glowMat, def.cap); }
+      }
+      if (!lit) continue;
       for (const m of [lit, glow]) {
         if (!m) continue;
         m.instanceMatrix.setUsage(DynamicDrawUsage);
@@ -159,7 +176,7 @@ export class PropField {
         m.count = 0;
         this.group.add(m);
       }
-      this.meshes.set(id, { lit, glow, cap });
+      this.meshes.set(id, { lit, glow, cap: def.cap });
     }
     parent.add(this.group);
   }
@@ -169,22 +186,24 @@ export class PropField {
     this.lastKey = '';
   }
 
-  /** Rebuilds instance matrices only when the player crosses a segment boundary. Three z = -sim z. */
+  /** Rebuilds instance matrices only when the player crosses a segment boundary. */
   update(simZ: number): void {
     const seg = Math.floor(simZ / SEGMENT_LENGTH);
     const key = `${this.theme}:${seg}`;
     if (key === this.lastKey) return;
     this.lastKey = key;
     const counts = new Map<PropId, number>();
-    for (let i = seg - this.behind; i <= seg + this.ahead; i++) {
+    for (let i = Math.max(0, seg - this.behind); i <= seg + this.ahead; i++) {
       for (const p of segmentLayout(i, this.theme)) {
-        const entry = this.meshes.get(p.type)!;
+        const entry = this.meshes.get(p.type);
+        if (!entry) continue;
         const n = counts.get(p.type) ?? 0;
         if (n >= entry.cap) continue;
         counts.set(p.type, n + 1);
+        const w = toThree(this.path, i * SEGMENT_LENGTH + p.z, p.x);
         const t = this.tmp;
-        t.position.set(p.x, 0, -(i * SEGMENT_LENGTH + p.z));
-        t.rotation.set(0, p.rotY, 0);
+        t.position.set(w.x, 0, w.z);
+        t.rotation.set(0, p.rotY + w.yaw, 0);
         t.scale.setScalar(p.scale);
         t.updateMatrix();
         entry.lit.setMatrixAt(n, t.matrix);
@@ -214,11 +233,10 @@ export class PropField {
 
   dispose(): void {
     for (const e of this.meshes.values()) {
-      e.lit.geometry.dispose();
-      e.glow?.geometry.dispose();
       e.lit.dispose();
       e.glow?.dispose();
     }
+    this.geos.forEach((g) => g.dispose());
     this.materials.forEach((m) => m.dispose());
     this.group.removeFromParent();
   }

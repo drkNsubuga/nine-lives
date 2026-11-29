@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { LESSONS } from '../content/lessons';
+  import { lessonForRide } from '../content/lessons';
   import { getLevel, starsFor } from '../core/levels';
   import type { RideResult } from '../../game';
   import { shareCard } from './share-card';
@@ -8,7 +8,8 @@
   interface Props { result: RideResult; onagain: () => void }
   let { result, onagain }: Props = $props();
   const level = $derived(getLevel(result.levelId));
-  const lesson = $derived(LESSONS[(result.worst as keyof typeof LESSONS) ?? (result.won ? 'helmet' : 'zone')] ?? LESSONS.zone);
+  const lesson = $derived(lessonForRide(result.hitCounts, result.violations));
+  const rules = $derived(Object.entries(result.violations).filter(([, n]) => n > 0));
   const stars = $derived(result.won ? Math.max(1, starsFor(result.lives)) : 0);
   let btn: HTMLButtonElement | undefined = $state();
   onMount(() => btn?.focus());
@@ -24,8 +25,10 @@
     <p class="stars" aria-label="{stars} of 3 stars">{'★'.repeat(stars)}{'☆'.repeat(3 - stars)}</p>
     <p class="meta">{level.name} · {result.lives} of 9 lanterns left · {result.zonesPassed} haunted junctions passed</p>
     {#if !result.won && result.worst}<p class="meta">Most lives lost to: <b>{result.worst}</b></p>{/if}
+    {#if rules.length}<p class="meta">Rules broken: {rules.map(([k, n]) => k.replace(/_/g, ' ') + ' x' + n).join(', ')}</p>{/if}
+    <p class="meta"><b>{lesson.title}</b></p>
     <p class="lesson">{lesson.endText}</p>
-    <p class="src"><a href={lesson.source.url} target="_blank" rel="noopener noreferrer">{lesson.source.name}</a></p>
+    <p class="src"><a href={lesson.source.url} target="_blank" rel="noopener noreferrer">{lesson.source.name}</a>{#if lesson.also}; <a href={lesson.also.url} target="_blank" rel="noopener noreferrer">{lesson.also.name}</a>{/if}</p>
     <p class="real">Real riders don't get nine lives.</p>
     <div class="actions">
       <button class="btn primary" bind:this={btn} onclick={onagain}>Ride again</button>
