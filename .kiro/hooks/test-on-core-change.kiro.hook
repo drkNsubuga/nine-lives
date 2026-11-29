@@ -1,0 +1,8 @@
+{
+  "enabled": true,
+  "name": "Test on core change",
+  "description": "When the pure simulation core changes, run related unit and property tests and fix failures.",
+  "version": "1",
+  "when": { "type": "fileEdited", "patterns": ["src/lib/core/**/*.ts"] },
+  "then": { "type": "askAgent", "prompt": "A file in src/lib/core changed. Run its unit and property-based tests (npm run test -- <module>). If a property fails, show the shrunk counterexample, decide whether the code or the property is wrong, and fix it. Never weaken a property just to pass; explain any change. Confirm the core still has no three.js, DOM, Math.random or Date.now usage." }
+}

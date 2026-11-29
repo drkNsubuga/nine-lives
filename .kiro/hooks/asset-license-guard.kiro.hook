@@ -1,0 +1,8 @@
+{
+  "enabled": true,
+  "name": "Asset license guard",
+  "description": "Every new model, texture or audio file must be licensed and credited.",
+  "version": "1",
+  "when": { "type": "fileCreated", "patterns": ["public/models/**", "public/audio/**", "public/textures/**", "src/assets/**"] },
+  "then": { "type": "askAgent", "prompt": "A new asset file was added. Confirm it has an entry in CREDITS.md and in the matching manifest (assets/manifest.ts or audio/assets.ts) with author, license and source URL. Allowed licenses: CC0, own work, CC-BY (credit). If the license is unknown, CC-BY-NC, GPL or LGPL, tell me and remove or replace the file. Also check it fits the size budget in tech.md." }
+}

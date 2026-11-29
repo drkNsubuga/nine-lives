@@ -1,0 +1,8 @@
+{
+  "enabled": true,
+  "name": "Keep .kiro committed",
+  "description": "Hackathon rule: /.kiro must never be in .gitignore.",
+  "version": "1",
+  "when": { "type": "fileEdited", "patterns": [".gitignore"] },
+  "then": { "type": "askAgent", "prompt": "Check .gitignore. If it ignores .kiro or any of its sub-folders (specs, steering, hooks, agents, settings), remove that rule immediately and tell me. Kiroween rules say this can disqualify the submission. Also confirm .env and any token files ARE ignored." }
+}
