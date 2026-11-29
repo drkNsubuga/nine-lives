@@ -7,6 +7,7 @@ import { mulberry32 } from '../core/rng';
 import { roadElevation, toWorld, type PathModel } from '../world/path';
 import type { Theme } from '../world/themes';
 import { palette as P } from '../world/palette';
+import { assets } from '../assets/loader';
 
 const SLICE = 4;
 const BEHIND = 24;
@@ -25,24 +26,28 @@ export function toThree(m: PathModel, s: number, lateral: number): { x: number; 
   return { x: p.x, y: roadElevation(m, s), z: -p.z, yaw: -p.heading };
 }
 
-function ribbon(m: PathModel, level: Level, from: number, to: number, innerLat: number, outerLat: number, color: (s: number) => Color, y: number): BufferGeometry {
-  void level;
-  const pos: number[] = [], col: number[] = [], idx: number[] = [];
+function ribbon(m: PathModel, from: number, to: number, innerLat: number, outerLat: number, color: (s: number) => Color, y: number, uvScale = 4.5): BufferGeometry {
+  const pos: number[] = [], col: number[] = [], uv: number[] = [], idx: number[] = [];
   let n = 0;
-  for (let s = from; s <= to + 1e-6; s += SLICE) {
+  for (let s = from; ; s += SLICE) {
+    const last = s >= to;
+    if (last) s = to;
     const a = toThree(m, s, innerLat), b = toThree(m, s, outerLat);
     const c = color(s);
     pos.push(a.x, a.y + y, a.z, b.x, b.y + y, b.z);
     col.push(c.r, c.g, c.b, c.r, c.g, c.b);
+    uv.push(innerLat / uvScale, s / uvScale, outerLat / uvScale, s / uvScale);
     if (n > 0) {
       const i = n * 2;
       idx.push(i - 2, i - 1, i, i - 1, i + 1, i);
     }
     n++;
+    if (last) break;
   }
   const g = new BufferGeometry();
   g.setAttribute('position', new Float32BufferAttribute(pos, 3));
   g.setAttribute('color', new Float32BufferAttribute(col, 3));
+  g.setAttribute('uv', new Float32BufferAttribute(uv, 2));
   g.setIndex(idx);
   g.computeVertexNormals();
   // ensure up-facing normals regardless of winding
@@ -51,28 +56,47 @@ function ribbon(m: PathModel, level: Level, from: number, to: number, innerLat: 
   return g;
 }
 
+/** Tile and tint per surface. Tints darken the bright daylight textures for night and wet roads. */
+const SURFACE_LOOK: Record<SurfaceId, { tex: string; tint: number; specular: number; shininess: number }> = {
+  tarmac: { tex: 'tarmac', tint: 0x5a5d66, specular: 0x242c38, shininess: 30 },
+  potholed: { tex: 'tarmac', tint: 0x4e5058, specular: 0x1c222c, shininess: 20 },
+  wet: { tex: 'tarmac', tint: 0x2c3340, specular: 0x6f8aa6, shininess: 90 },
+  murram: { tex: 'murram', tint: 0x9a6a56, specular: 0x080808, shininess: 6 },
+  mud: { tex: 'mud', tint: 0x6b5a4c, specular: 0x2a3a48, shininess: 55 },
+  gravel: { tex: 'gravel', tint: 0x77736c, specular: 0x0e0e0e, shininess: 8 },
+};
 /** Whole-level road ribbon built once: surface colours per section, lane dashes, pothole and puddle decals. */
 export class Road {
   readonly group = new Group();
   private geos: BufferGeometry[] = [];
   private mats: (MeshBasicMaterial | MeshLambertMaterial)[] = [];
-  private ground: MeshLambertMaterial;
-  private tarmac: MeshLambertMaterial;
   private drawn = 0;
 
   constructor(scene: Scene, private level: Level, private path: PathModel, theme: Theme) {
     const from = -BEHIND;
     const to = level.length + AHEAD;
     const secOf = (s: number) => level.sections.find((x) => s >= x.from && s < x.to) ?? level.sections.at(-1)!;
-    this.tarmac = new MeshPhongMaterial({ vertexColors: true, specular: 0x2a3340, shininess: 38 }) as unknown as MeshLambertMaterial;
-    this.ground = new MeshLambertMaterial({ vertexColors: true });
-    this.mats.push(this.tarmac, this.ground);
-    const roadGeo = ribbon(path, level, from, to, -HALF, HALF, (s) => new Color(SURFACE_COLOR[secOf(s).surface]), 0);
+
     void VERGE; void theme;
-    this.geos.push(roadGeo);
-    const road = new Mesh(roadGeo, this.tarmac);
-    road.frustumCulled = false;
-    this.group.add(road);
+    // one ribbon per section so each surface gets its own tiled texture
+    const looks = new Map<SurfaceId, MeshPhongMaterial>();
+    level.sections.forEach((sec, i) => {
+      const look = SURFACE_LOOK[sec.surface];
+      let mat = looks.get(sec.surface);
+      if (!mat) {
+        const map = assets.texture(look.tex);
+        mat = new MeshPhongMaterial({ map, color: map ? look.tint : SURFACE_COLOR[sec.surface], specular: look.specular, shininess: look.shininess });
+        looks.set(sec.surface, mat);
+        this.mats.push(mat as unknown as MeshLambertMaterial);
+      }
+      const a = i === 0 ? from : sec.from;
+      const b = i === level.sections.length - 1 ? to : sec.to;
+      const geo = ribbon(path, a, b, -HALF, HALF, () => new Color(1, 1, 1), 0);
+      this.geos.push(geo);
+      const road = new Mesh(geo, mat);
+      road.frustumCulled = false;
+      this.group.add(road);
+    });
 
     // lane dashes and edge lines on marked surfaces
     const dashGeo = new PlaneGeometry(0.16, 3.2);
@@ -135,11 +159,6 @@ export class Road {
     }
     this.drawn = this.group.children.length;
     scene.add(this.group);
-  }
-
-  setTheme(theme: Theme): void {
-    this.ground.color.set(0xffffff);
-    void theme;
   }
 
   get drawCalls(): number {

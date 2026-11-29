@@ -38,6 +38,12 @@ Every asset in the game is listed here and in the in-game About screen. Allowed 
 | Kenney Nature Kit: maize | Kenney (kenney.nl) | CC0-1.0 | https://kenney.nl/assets/nature-kit | model: models/maize.glb |
 | Kenney Nature Kit: large rock | Kenney (kenney.nl) | CC0-1.0 | https://kenney.nl/assets/nature-kit | model: models/rock.glb |
 | Kenney Nature Kit: log | Kenney (kenney.nl) | CC0-1.0 | https://kenney.nl/assets/nature-kit | model: models/log.glb |
+| ambientCG Asphalt031 (tarmac tile) | ambientCG (Lennart Demes) | CC0-1.0 | https://ambientcg.com/view?id=Asphalt031 | texture: textures/tarmac.webp |
+| ambientCG Ground111 (murram tile) | ambientCG (Lennart Demes) | CC0-1.0 | https://ambientcg.com/view?id=Ground111 | texture: textures/murram.webp |
+| ambientCG Ground106 (mud tile) | ambientCG (Lennart Demes) | CC0-1.0 | https://ambientcg.com/view?id=Ground106 | texture: textures/mud.webp |
+| ambientCG Gravel043 (gravel tile) | ambientCG (Lennart Demes) | CC0-1.0 | https://ambientcg.com/view?id=Gravel043 | texture: textures/gravel.webp |
+| ambientCG Grass004 (grass tile) | ambientCG (Lennart Demes) | CC0-1.0 | https://ambientcg.com/view?id=Grass004 | texture: textures/grass.webp |
+| ambientCG Rock051 (rock tile) | ambientCG (Lennart Demes) | CC0-1.0 | https://ambientcg.com/view?id=Rock051 | texture: textures/rock.webp |
 | Motor Sound Effect (looping) | EZduzziteh (OpenGameArt) | CC0-1.0 | https://opengameart.org/content/motor-sound-effect | audio: audio/sfx-engine.mp3 |
 | 30 CC0 SFX loops: rain | rubberduck (OpenGameArt) | CC0-1.0 | https://opengameart.org/content/30-cc0-sfx-loops | audio: audio/sfx-rain.mp3 |
 | 100 CC0 SFX #2: thunder | rubberduck (OpenGameArt) | CC0-1.0 | https://opengameart.org/content/100-cc0-sfx-2 | audio: audio/sfx-thunder.mp3 |

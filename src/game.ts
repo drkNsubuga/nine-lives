@@ -125,7 +125,7 @@ export interface GameHandle {
 
 export async function startGame(o: GameOptions): Promise<GameHandle> {
   const level = getLevel(o.levelId);
-  await assets.loadModels((p) => o.onProgress?.(p));
+  await Promise.all([assets.loadModels((p) => o.onProgress?.(p)), assets.loadTextures()]);
   let settings = o.settings;
   const reduced = settings.motion === 'reduced' || (settings.motion === 'system' && matchMedia('(prefers-reduced-motion: reduce)').matches);
   const dataLight = settings.dataLight || (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true;
