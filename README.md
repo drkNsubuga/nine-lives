@@ -14,12 +14,12 @@
 [![TypeScript strict](https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
 [![Conventional Commits](https://img.shields.io/badge/commits-conventional-fe5196)](CONTRIBUTING.md)
 
-[**Play**](https://drknsubuga.github.io/nine-lives/) · [Docs](docs/) · [Credits](CREDITS.md)
+[**Play**](https://drknsubuga.github.io/nine-lives/) · [Docs](docs/) · [Credits](CREDITS.md) · [Kiro usage](docs/KIRO_USAGE.md) · [Architecture](docs/ARCHITECTURE.md) · [Ethics](docs/ETHICS.md) · [Changelog](docs/CHANGELOG.md)
 
 </div>
 
 ## What it is
-Ride a boda through a stylised, warm, slightly haunted Ugandan night on tarmac, wet roads, murram, mud and gravel, through real bends. Dodge potholes, overloaded bodas, wrong-way riders, matatus that stop without warning, buses, trucks, tractors, cutting-in taxis, goats and cattle, and people crossing. Obey the lights, slow for police checkpoints, school zones and zebra crossings, and pass on the right. Slow to 30 km/h at haunted junctions, where the ghosts stand. Collect helmets to relight a lantern. Reach home before the nine lanterns go out and the sky turns to dawn.
+Ride a boda through a stylised, warm, slightly haunted Ugandan night on tarmac, wet roads, murram, mud and gravel, through real bends. Dodge potholes, overloaded bodas, wrong-way riders, matatus that stop without warning, buses, trucks, tractors, cutting-in taxis, goats and cattle, and people crossing. Obey the lights, slow for police checkpoints, school zones and zebra crossings, and pass on the right. Slow to 30 km/h at haunted junctions, where the ghosts stand. Collect helmets to relight a lantern. Pick a petrol, electric or hybrid bike and watch the gauge: each runs low in its own way. Watch your mirrors, spot snatchers and fake roadblocks, and use the remedies the game teaches. Earn points, spend them on safety gear, and climb the leaderboard. Reach home before the nine lanterns go out and the sky turns to dawn.
 
 The ghosts are memorials, not mockery. Every end screen teaches one cited lesson. *Real riders don't get nine lives.*
 
@@ -33,6 +33,7 @@ Open the printed URL. Choose **Start with sound** or **Start silent**.
 | Input | Keyboard | Touch |
 |---|---|---|
 | Change lane | ← → or A D | Swipe left/right, or ◀ ▶ |
+| Flash headlight / call SOS | Space or F / E | FLASH and SOS buttons |
 | Speed up / slow down | ↑ ↓ or W S | Hold GO / SLOW |
 
 Add `?debug=1` to see fps, draw calls, triangles, quality tier and resolution scale.
@@ -74,6 +75,20 @@ scripts/    sim.ts, assets.ts, budget-check.ts
 ```
 
 ## Built with Kiro
+<!-- stats:start -->
+| Measure | Value |
+|---|---|
+| Specs (requirements, design, tasks) | 7 |
+| Steering files | 8 |
+| Agent hooks | 7 |
+| Custom agents | 3 |
+| Test files / tests / property tests | 8 / 64 / 27 |
+| Source files / lines (TS + Svelte) | 87 / 7723 |
+| 3D models | 31 (818 KB) |
+| Audio files | 7 (184 KB) |
+| Fonts | 3 (130 KB) |
+<!-- stats:end -->
+
 Seven specs (`ride-engine`, `ugandan-world`, `haunted-world`, `spooky-ui`, `audio-system`, `performance-ux`, `levels-and-lessons`), steering, hooks and agents. See [`docs/KIRO_USAGE.md`](docs/KIRO_USAGE.md) and [`docs/KIRO_USAGE_LOG.md`](docs/KIRO_USAGE_LOG.md).
 
 ## Contributing
