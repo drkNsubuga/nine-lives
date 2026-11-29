@@ -32,6 +32,8 @@ export class Bike {
   private flashT = 0;
   private cone: HeadlightCone;
   private bright = false;
+  private crashT = -1;
+  private crashSide = 1;
 
   constructor() {
     const litMat = new MeshLambertMaterial({ vertexColors: true, flatShading: true });
@@ -123,6 +125,42 @@ export class Bike {
     this.bright = on;
   }
 
+  /** Collision: the bike tumbles away and lands on its side; the riders are thrown ahead. side +1 throws to the right. */
+  crash(side: number): void {
+    this.crashT = 0;
+    this.crashSide = side >= 0 ? 1 : -1;
+    this.group.attach(this.riders);
+  }
+
+  get crashing(): boolean {
+    return this.crashT >= 0;
+  }
+
+  private crashUpdate(dt: number): void {
+    this.crashT += dt;
+    const t = this.crashT, s = this.crashSide;
+    const e = 1 - Math.pow(1 - Math.min(1, t / 1.1), 3); // fast start, slides to rest
+    const air = Math.min(1, t / 0.6);
+    // the bike: lifted, cartwheels one and a quarter turns, lands on its side and slides
+    this.lean.position.set(s * 3.4 * e, Math.max(0, Math.sin(Math.PI * air) * 1.1) + (t > 0.6 ? Math.abs(Math.sin(t * 14)) * 0.12 * Math.max(0, 1 - (t - 0.6) * 2) : 0), -2.2 * e);
+    this.lean.rotation.set(Math.sin(e * Math.PI) * 0.6, s * 0.9 * e, -s * Math.PI * 2.5 * e);
+    // the riders: thrown forward over the bars, a somersault, then lying still on the road
+    const ra = Math.min(1, t / 0.8);
+    const re = 1 - Math.pow(1 - Math.min(1, t / 1.3), 2);
+    this.riders.position.set(-s * 1.2 * re, Math.max(0, Math.sin(Math.PI * ra) * 1.8) - 0.75 * Math.min(1, t / 0.8), -5.5 * re);
+    this.riders.rotation.set(-Math.PI * 1.5 * Math.min(1, t / 0.8), 0, s * 0.4 * re);
+    this.frontWheel.rotation.x -= dt * 30 * (1 - e);
+    this.rear.rotation.x -= dt * 30 * (1 - e);
+    if (t >= 1.9) {
+      this.crashT = -1;
+      this.lean.position.set(0, 0, 0);
+      this.lean.rotation.set(0, 0, 0);
+      this.body.add(this.riders);
+      this.riders.position.set(0, 0, 0);
+      this.riders.rotation.set(0, 0, 0);
+    }
+  }
+
   /** Brief bright pulse when the rider flashes the headlight. */
   flash(): void {
     this.flashT = 0.35;
@@ -135,6 +173,12 @@ export class Bike {
   update(x: number, y: number, z: number, yaw: number, vx: number, curve: number, speed: number, t: number, blink: boolean, wobble: number, dt: number, reduced = false): void {
     this.group.position.set(x, y, z);
     this.group.rotation.y = yaw + Math.sin(t * 18) * 0.1 * wobble;
+    if (this.crashT >= 0) {
+      this.crashUpdate(dt);
+      this.body.visible = true;
+      this.headlight.intensity = Math.random() < 0.3 ? 4 : 18; // the lamp flickers as the bike rolls
+      return;
+    }
     const k = reduced ? 0.5 : 1;
     // bends push the bike over: lean angle follows lateral acceleration (curve x speed^2) and lane-change velocity
     const target = Math.max(-0.6, Math.min(0.6, (curve * speed * speed * 0.06 + vx * 0.045) * k));

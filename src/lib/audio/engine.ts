@@ -11,7 +11,7 @@ import { loadNamed, loadSamples, type Samples } from './samples';
 import { createAmbience, createEngineHum, createEvWhine, playSfx, type EngineHum, type SfxName } from './synth';
 
 export interface CueListener {
-  (cue: SfxName): void;
+  (cue: SfxName | 'crash'): void;
 }
 
 export interface Volumes {
@@ -208,6 +208,20 @@ export class AudioEngine {
     if (name === 'skid') this.oneShot(this.samples.crunch, 0.5, 0.7);
   }
 
+  /** Thrown off the bike: a heavy impact, metal scraping along the road, glass, then the heartbeat. */
+  crash(): void {
+    this.onCue('crash');
+    const m = this.mixer;
+    if (!m || this.muted) return;
+    this.oneShot(this.samples.hit, 1, 0.7);
+    this.oneShot(this.samples.crunch, 0.9, 0.8);
+    playSfx(m, 'hit');
+    window.setTimeout(() => { if (this.mixer === m && !this.muted) { playSfx(m, 'skid'); this.oneShot(this.samples.crunch, 0.6, 1.25); } }, 140);
+    window.setTimeout(() => { if (this.mixer === m && !this.muted) playSfx(m, 'zoneSpeeding'); }, 900);
+    ramp(m.duck.gain, 0.15, m.ctx, 0.05);
+    window.setTimeout(() => { if (this.mixer === m) ramp(m.duck.gain, 1, m.ctx, 0.6); }, 1600);
+  }
+
   /** A vehicle passes the rider. Doppler glide down as it goes by; louder for a larger closing speed. */
   passBy(closingSpeed: number, pan: number): void {
     const m = this.mixer;
@@ -236,7 +250,7 @@ export class AudioEngine {
 
   handle(e: SimEvent): void {
     switch (e.type) {
-      case 'hit': this.cue(e.kind === 'pothole' ? 'pothole' : 'hit'); setTimeout(() => this.cue('lifeLost'), 180); break;
+      case 'hit': if (!e.crash) this.cue(e.kind === 'pothole' ? 'pothole' : 'hit'); setTimeout(() => this.cue('lifeLost'), e.crash ? 700 : 180); break;
       case 'helmet': this.cue('helmet'); break;
       case 'helmet_saved': this.cue('helmet'); break;
       case 'zone_warning': this.cue('zoneWarning'); break;

@@ -159,6 +159,12 @@ export class GameView {
     this.bike.flash();
   }
 
+  /** Thrown off the bike: the bike tumbles, the camera jolts hard. */
+  crash(side: number): void {
+    this.bike.crash(side);
+    if (!this.opts.reducedMotion) this.shake = 1.1;
+  }
+
   hitShake(): void {
     if (!this.opts.reducedMotion) this.shake = 0.45;
   }
