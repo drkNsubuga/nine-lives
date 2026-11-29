@@ -1,0 +1,11 @@
+# Tasks: Ugandan World
+- [ ] 1. `catalog.ts`, `palette.ts`, `segments.ts` + properties P1-P5
+- [ ] 2. RNG isolation test P6 against `core/sim.ts`
+- [ ] 3. `assets/manifest.ts` + `scripts/assets.ts` validation (P7); download chosen CC0 kits, record licenses in `CREDITS.md`
+- [ ] 4. Procedural props: kiosk, rolex stand, mabati shop, boda stage signboard, banana plant, power pole + lines, market stall
+- [ ] 5. Matatu from the CC0 van (recolour + simple painted stripe), parked bodas
+- [ ] 6. Instanced renderer for props; segment recycling; draw-call and triangle budget check
+- [ ] 7. Three themes (Stage Night, Rainy Ridge, Dawn Highway) with palette and prop weights
+- [ ] 8. Texture atlas (1024 / 512) and low-tier simplifications
+- [ ] 9. About screen credits and `CREDITS.md` generation
+- [ ] 10. Cultural review with at least one Ugandan reviewer; log feedback and fixes

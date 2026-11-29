@@ -1,0 +1,8 @@
+{
+  "enabled": true,
+  "name": "Content and tone check",
+  "description": "Keep lessons accurate, sourced and respectful of road-crash victims.",
+  "version": "1",
+  "when": { "type": "fileEdited", "patterns": ["src/lib/content/**/*.ts", "src/lib/ui/**/*.svelte"] },
+  "then": { "type": "askAgent", "prompt": "Review the changed copy against .kiro/steering/content-and-ethics.md: no gore, no jokes about death, no victim-blaming; every statistic has a cited source and date; whispers are <= 12 words; the end screens include 'Real riders don't get nine lives.'. Fix violations and list any claim I should verify." }
+}

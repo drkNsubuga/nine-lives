@@ -1,0 +1,8 @@
+{
+  "enabled": true,
+  "name": "Kiro usage log",
+  "description": "After each spec task, append evidence for the hackathon write-up.",
+  "version": "1",
+  "when": { "type": "postTaskExecution" },
+  "then": { "type": "askAgent", "prompt": "Append one entry to docs/KIRO_USAGE_LOG.md with: date, spec and task id, what Kiro generated, what I had to correct or re-prompt, any steering/hook/MCP/PBT feature that mattered, and a rough time-saved estimate. Be honest about misses; judges value real evidence." }
+}

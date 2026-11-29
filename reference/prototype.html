@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nine Lives: Night Boda</title>
+<style>
+:root{--ink:#0b0d14;--ink2:#161a28;--bone:#ece6d8;--lantern:#ffb547;--ghost:#7fe0d0;--ember:#ff5a3c;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+html,body{height:100%;margin:0;background:var(--ink);color:var(--bone);font-family:Georgia,"Times New Roman",serif;overflow:hidden;-webkit-user-select:none;user-select:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+#hud{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 10px);display:flex;justify-content:space-between;align-items:center;pointer-events:none}
+#lan{display:flex;gap:6px}
+#lan b{width:13px;height:19px;border-radius:5px 5px 7px 7px;background:var(--lantern);box-shadow:0 0 10px var(--lantern);transition:all .6s}
+#lan b.off{background:#2a2e3d;box-shadow:none}
+#spd{font-size:15px;letter-spacing:.06em;opacity:.85}
+#bar{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 40px);height:4px;background:#ffffff22;border-radius:2px}
+#prog{display:block;height:100%;width:0;background:var(--ghost);border-radius:2px}
+#wh{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 96px);text-align:center;font-size:19px;font-style:italic;color:var(--ghost);text-shadow:0 0 12px #000;opacity:0;transition:opacity .5s;padding:0 16px;pointer-events:none}
+#wh.on{opacity:1}
+#zone{position:fixed;left:12px;top:calc(env(safe-area-inset-top,0px) + 52px);font-size:13px;color:var(--ghost);opacity:0;transition:opacity .4s}
+#zone.on{opacity:1}
+#ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,#0b0d14cc,#0b0d14f2);padding:20px;text-align:center}
+#ov.hide{display:none}
+.card{max-width:420px}
+h1{font-size:44px;margin:0 0 4px;letter-spacing:.08em;color:var(--lantern);text-shadow:0 0 22px #ffb54766}
+h2{font-size:30px;margin:0 0 10px;color:var(--lantern)}
+.sub{color:var(--ghost);letter-spacing:.2em;text-transform:uppercase;font-size:13px;margin-bottom:18px}
+p{line-height:1.5;margin:8px 0;font-size:16px}
+.tip{color:var(--ghost);font-style:italic}
+button{min-height:48px;min-width:48px;font:inherit;font-size:18px;background:var(--lantern);color:#1a1205;border:0;border-radius:24px;padding:10px 28px;margin-top:14px;cursor:pointer}
+#pad{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);display:none;justify-content:space-between;pointer-events:none}
+#pad div{display:flex;gap:10px;pointer-events:auto}
+#pad button{margin:0;min-width:64px;min-height:64px;padding:0 14px;background:#ffffff1f;color:var(--bone);border:1px solid #ffffff33;touch-action:none}
+@media (pointer:coarse){#pad{display:flex}}
+.k{font-size:13px;opacity:.7}
+@media (pointer:coarse){.k{display:none}}
+</style></head><body>
+<canvas id="c"></canvas>
+<div id="hud"><div id="lan" role="img" aria-label="9 lives left"></div><div id="spd">0 km/h</div></div>
+<div id="bar"><i id="prog"></i></div>
+<div id="zone">Haunted junction: limit 30 km/h</div>
+<div id="wh" aria-live="polite"></div>
+<div id="pad"><div><button id="bl" aria-label="Move left">◀</button><button id="br" aria-label="Move right">▶</button></div><div><button id="bs">SLOW</button><button id="bg">GO</button></div></div>
+<div id="ov"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+var reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+function rng(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+var R=rng(7);
+var GOAL=1500,LANES=[-3,0,3],ZONES=[300,750,1150],LIMIT=15;
+var TIPS={pot:"Look ahead. Potholes throw riders and passengers off.",slow:"Never overload a boda, and never tailgate one.",wrong:"Wrong-way riders are real. Keep a steady line and slow down.",ped:"People cross where they shouldn’t. Slow down near roadsides.",zone:"At junctions, slow down before you can see the danger."};
+var scene=new THREE.Scene(),BG=new THREE.Color(0x0b0d14);
+scene.background=BG.clone();scene.fog=new THREE.FogExp2(0x0b0d14,0.02);
+var cam=new THREE.PerspectiveCamera(65,1,0.1,220);
+var ren=new THREE.WebGLRenderer({canvas:$("c"),antialias:true});
+ren.setPixelRatio(Math.min(devicePixelRatio,2));
+function resize(){ren.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
+addEventListener("resize",resize);resize();
+scene.add(new THREE.AmbientLight(0x5a6a9a,0.8));
+function M(g,c,e,o){var m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:c,emissive:e||0,roughness:.85,transparent:!!o,opacity:o||1}));return m}
+function B(w,h,d,c,e){return M(new THREE.BoxGeometry(w,h,d),c,e)}
+/* world */
+var ground=B(120,.1,400,0x0e1018);ground.position.set(0,-.1,-120);scene.add(ground);
+var road=B(10,.1,400,0x1c202c);road.position.set(0,-.04,-120);scene.add(road);
+var dashes=[],env=[];
+for(var i=0;i<28;i++){[-1.5,1.5].forEach(function(x){var d=B(.15,.02,2.6,0x9a917a);d.position.set(x,.02,-i*8+8);scene.add(d);dashes.push(d)})}
+for(var s=-1;s<=1;s+=2){for(var j=0;j<16;j++){var h=3+R()*8,b=B(3+R()*3,h,4+R()*3,0x141826,R()<.5?0x2a1c0a:0x05060a);b.position.set(s*(8.5+R()*5),h/2,-j*14);scene.add(b);env.push(b)}}
+for(var k=0;k<10;k++){[-1,1].forEach(function(s){var p=new THREE.Group(),pole=B(.12,4.2,.12,0x222633),bulb=new THREE.Mesh(new THREE.SphereGeometry(.28,8,8),new THREE.MeshBasicMaterial({color:0xffc870}));bulb.position.y=4.3;p.add(pole);p.add(bulb);p.position.set(s*5.6,2.1,-k*24);scene.add(p);env.push(p)})}
+/* bikes */
+function bike(n,col){var g=new THREE.Group(),body=B(.5,.5,1.6,col||0x2a2f3f);body.position.y=.6;g.add(body);
+[-.8,.8].forEach(function(z){var w=M(new THREE.CylinderGeometry(.38,.38,.18,14),0x0a0a0a);w.rotation.z=Math.PI/2;w.position.set(0,.38,z);g.add(w)});
+for(var i=0;i<n;i++){var r=M(new THREE.CylinderGeometry(.2,.24,.75,8),i%2?0xa6804f:0xb78d5a);r.position.set(i%2?.28:0,1.2+(i>1?.1:0),.1+i*.38-(n>2?.3:0));g.add(r);var hd=M(new THREE.SphereGeometry(.19,10,8),0xe0c9a6);hd.position.set(r.position.x,1.72,r.position.z);g.add(hd)}
+return g}
+var me=bike(2,0x3a2a14);scene.add(me);
+var head=new THREE.PointLight(0xffe2b0,1.6,38);head.position.set(0,1.5,-2);me.add(head);
+var lant=new THREE.Mesh(new THREE.SphereGeometry(.13,8,8),new THREE.MeshBasicMaterial({color:0xffb547}));lant.position.set(.45,.9,.9);me.add(lant);
+var gmat=new THREE.MeshBasicMaterial({color:0x7fe0d0,transparent:true,opacity:.5}),emat=new THREE.MeshBasicMaterial({color:0x0b0d14});
+function ghost(){var g=new THREE.Group(),c=new THREE.Mesh(new THREE.ConeGeometry(.9,2.4,12),gmat);c.position.y=1.2;g.add(c);var h=new THREE.Mesh(new THREE.SphereGeometry(.45,10,8),gmat);h.position.y=2.7;g.add(h);[-.15,.15].forEach(function(x){var e=new THREE.Mesh(new THREE.BoxGeometry(.1,.14,.05),emat);e.position.set(x,2.75,.42);g.add(e)});return g}
+/* state */
+var state="menu",speed=10,dist=0,lives=9,li=1,inv=0,shake=0,drain=0,nextSpawn=0,zi=0,lastTip="zone",passed=0,objs=[],ctl={up:0,down:0},tmr=0,time=0;
+function mk(t,x,z,v){var m,r=.8;
+ if(t==="pot"){m=new THREE.Group();var p=M(new THREE.CylinderGeometry(.75,.75,.06,16),0x050506);p.position.y=.04;var rm=M(new THREE.TorusGeometry(.78,.05,6,16),0x3a3326);rm.rotation.x=Math.PI/2;rm.position.y=.06;m.add(p);m.add(rm)}
+ else if(t==="slow"){m=bike(4,0x4a2020);r=.95}
+ else if(t==="wrong"){m=bike(1,0x203a4a);m.rotation.y=Math.PI;var hl=new THREE.PointLight(0xfff0c0,1.2,26);hl.position.set(0,1.2,-1.4);m.add(hl);r=.95}
+ else if(t==="ped"){m=new THREE.Group();var bd=M(new THREE.CylinderGeometry(.22,.3,1.5,8),0xcfd8dc,0x203030,.7);bd.position.y=.8;var hd=M(new THREE.SphereGeometry(.22,8,8),0xcfd8dc,0x203030,.7);hd.position.y=1.8;m.add(bd);m.add(hd)}
+ else if(t==="helmet"){m=new THREE.Group();var hh=M(new THREE.SphereGeometry(.4,12,8,0,Math.PI*2,0,Math.PI/2),0xffb547,0xffb547);hh.position.y=1;m.add(hh);r=1}
+ else if(t==="zone"){m=new THREE.Group();[-20,20].forEach(function(zz){var st=new THREE.Mesh(new THREE.PlaneGeometry(10,.5),new THREE.MeshBasicMaterial({color:0x7fe0d0,transparent:true,opacity:.45}));st.rotation.x=-Math.PI/2;st.position.set(0,.05,zz);m.add(st)});[-6.2,6.2].forEach(function(gx,i){var g=ghost();g.position.x=gx;g.userData.i=i;m.add(g)})}
+ var o={t:t,m:m,x:x,z:z,pz:z,v:v||0,r:r,vx:0,done:false};
+ if(t==="ped"){o.x=(R()<.5?-1:1)*6.2;o.vx=-Math.sign(o.x)*2.2}
+ m.position.set(t==="zone"?0:o.x,0,z);scene.add(m);objs.push(o);return o}
+function lane(){return LANES[(R()*3)|0]}
+function spawn(){var r=R(),a=lane(),t=r<.3?"pot":r<.52?"slow":r<.68?"wrong":r<.84?"ped":"helmet",z=-130;
+ mk(t,a,z,t==="slow"?9:t==="wrong"?-13:0);
+ if(t!=="helmet"&&R()<.35){var b=lane();if(b!==a)mk(R()<.5?"pot":"slow",b,z-6,0)}}
+function whisper(s){var w=$("wh");w.textContent=s;w.classList.add("on");clearTimeout(tmr);tmr=setTimeout(function(){w.classList.remove("on")},2600)}
+function setLives(){var h="";for(var i=0;i<9;i++)h+="<b"+(i>=lives?' class="off"':"")+"></b>";$("lan").innerHTML=h;$("lan").setAttribute("aria-label",lives+" lives left")}
+function hit(o){if(inv>0)return;lives=Math.max(0,lives-(o.t==="ped"?2:1));lastTip=o.t;inv=1.4;shake=reduce?0:.5;setLives();whisper(TIPS[o.t]);if(lives<=0)finish(false)}
+function lose(t,msg){lives=Math.max(0,lives-1);lastTip=t;setLives();whisper(msg);shake=reduce?0:.3;if(lives<=0)finish(false)}
+/* input */
+function mv(d){if(state==="play")li=Math.max(0,Math.min(2,li+d))}
+addEventListener("keydown",function(e){var k=e.key;if(k==="ArrowLeft"||k==="a")mv(-1);if(k==="ArrowRight"||k==="d")mv(1);if(k==="ArrowUp"||k==="w")ctl.up=1;if(k==="ArrowDown"||k==="s")ctl.down=1;if(k==="Enter"&&state!=="play")start()});
+addEventListener("keyup",function(e){var k=e.key;if(k==="ArrowUp"||k==="w")ctl.up=0;if(k==="ArrowDown"||k==="s")ctl.down=0});
+function hold(id,f){var b=$(id);b.addEventListener("pointerdown",function(e){e.preventDefault();f(1)});["pointerup","pointerleave","pointercancel"].forEach(function(n){b.addEventListener(n,function(){f(0)})})}
+hold("bl",function(d){if(d)mv(-1)});hold("br",function(d){if(d)mv(1)});hold("bs",function(d){ctl.down=d});hold("bg",function(d){ctl.up=d});
+/* flow */
+function overlay(h){$("ov").innerHTML='<div class="card">'+h+"</div>";$("ov").classList.remove("hide")}
+function menu(){state="menu";overlay('<h1>NINE LIVES</h1><div class="sub">Night Boda</div><p>Carry your passenger home through a haunted Kampala night. Nine lanterns, nine lives.</p><p class="tip">The ghosts mark places where people were lost. Ride calmly and give them room.</p><p class="k">← → change lane · ↑ ↓ speed</p><button id="go">Start ride</button>');$("go").onclick=start}
+function start(){objs.forEach(function(o){scene.remove(o.m)});objs=[];R=rng((Math.random()*1e6)|0);state="play";dist=0;lives=9;li=1;inv=0;drain=0;nextSpawn=40;zi=0;passed=0;me.position.x=0;scene.background.copy(BG);scene.fog.color.copy(BG);setLives();$("ov").classList.add("hide");whisper("Hold steady. Get them home.")}
+function finish(win){state=win?"win":"over";ctl.up=ctl.down=0;
+ if(win){overlay('<h2>Delivered.</h2><div class="sub">Passenger safe</div><p>You reached the end with <b>'+lives+'</b> '+(lives===1?"life":"lives")+" left and passed "+passed+' haunted junctions.</p><p class="tip">Real riders don’t get nine lives. Helmet on, no overloading, slow at junctions.</p><button id="go">Ride again</button>')}
+ else{overlay('<h2>The road took your last light.</h2><div class="sub">You joined the ghosts</div><p class="tip">'+TIPS[lastTip]+'</p><p>Real riders don’t get nine lives. Try again, slower.</p><button id="go">Ride again</button>')}
+ $("go").onclick=start}
+/* loop */
+var last=performance.now();
+function loop(t){var dt=Math.min(.05,(t-last)/1000);last=t;time+=dt;update(dt);ren.render(scene,cam);requestAnimationFrame(loop)}
+function update(dt){
+ var tgt=state==="menu"?10:state==="play"?(ctl.up?30:ctl.down?8:20):0;
+ speed+=(tgt-speed)*Math.min(1,dt*(state==="play"?3:1.5));
+ var inZone=false;inv=Math.max(0,inv-dt);
+ if(state==="play"){dist+=speed*dt;
+  if(dist>=nextSpawn){spawn();nextSpawn=dist+20+R()*18}
+  if(zi<ZONES.length&&dist>=ZONES[zi]){mk("zone",0,-130,0).len=40;zi++}
+  if(dist>=GOAL){finish(true);scene.background.setHex(0x3b4a6b);scene.fog.color.setHex(0x3b4a6b)}}
+ dashes.forEach(function(d){d.position.z+=speed*dt;if(d.position.z>10)d.position.z-=224});
+ env.forEach(function(e){e.position.z+=speed*dt;if(e.position.z>14)e.position.z-=e.userData.span||(e.children.length?240:224)});
+ for(var i=objs.length-1;i>=0;i--){var o=objs[i];o.pz=o.z;o.z+=(speed-o.v)*dt;
+  if(o.t==="ped"&&o.z>-45)o.x+=o.vx*dt;
+  o.m.position.set(o.t==="zone"?0:o.x,0,o.z);
+  if(o.t==="zone"){o.m.children.forEach(function(c){if(c.userData.i!==undefined)c.position.y=.3+Math.sin(time*2+c.userData.i*2)*.2});
+   if(Math.abs(o.z)<20)inZone=true;
+   if(state==="play"&&!o.warned&&o.z>-75){o.warned=true;whisper("Haunted junction ahead. Slow to 30 km/h.")}
+   if(!o.cnt&&o.z>20){o.cnt=1;passed++}}
+  else if(state==="play"&&!o.done&&Math.max(o.pz,o.z)>=-1.4&&Math.min(o.pz,o.z)<=1.4&&Math.abs(o.x-me.position.x)<o.r){
+   if(o.t==="helmet"){o.done=true;scene.remove(o.m);if(lives<9){lives++;setLives()}whisper("Helmet for your passenger. +1 life.")}
+   else{o.done=true;hit(o)}}
+  if(o.z>14||o.done&&o.t==="helmet"){scene.remove(o.m);objs.splice(i,1)}}
+ var lim=document.getElementById("zone");lim.classList.toggle("on",inZone&&state==="play");
+ if(state==="play"&&inZone&&speed>LIMIT+1.5){drain+=dt;if(drain>=1.6){drain=0;lose("zone","Mpola… slow down.")}}else drain=Math.max(0,drain-dt);
+ var fog=inZone?.034:.02;scene.fog.density+=(fog-scene.fog.density)*Math.min(1,dt*2);
+ me.position.x+=(LANES[li]-me.position.x)*Math.min(1,dt*9);
+ me.rotation.z=(me.position.x-LANES[li])*.12;
+ me.visible=inv<=0||Math.floor(time*12)%2===0;
+ lant.position.y=.9+Math.sin(time*5)*.03;
+ shake=Math.max(0,shake-dt);var sx=(Math.random()-.5)*shake*.5,sy=(Math.random()-.5)*shake*.5;
+ cam.position.set(me.position.x*.7+sx,3.4+sy,7.8);cam.lookAt(me.position.x*.5,1.2,-14);
+ $("spd").textContent=Math.round(speed*2)+" km/h";
+ $("prog").style.width=Math.min(100,dist/GOAL*100)+"%"}
+for(var q=0;q<env.length;q++){if(env[q].children.length)env[q].userData.span=240}
+setLives();menu();requestAnimationFrame(loop);
+})();
+</script></body></html>

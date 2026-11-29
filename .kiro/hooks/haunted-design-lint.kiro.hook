@@ -1,0 +1,8 @@
+{
+  "enabled": true,
+  "name": "Haunted design lint",
+  "description": "Check Svelte/CSS edits against the haunted design system and accessibility rules.",
+  "version": "1",
+  "when": { "type": "fileEdited", "patterns": ["src/**/*.svelte", "src/**/*.css"] },
+  "then": { "type": "askAgent", "prompt": "Review the changed UI file against .kiro/steering/haunted-design.md: no hard-coded colours (use tokens), contrast AA in Night and Dawn, touch targets >= 48px, labels and text alternatives, prefers-reduced-motion respected, no flashing above 1Hz, memorial tone (no individual victims, no gore, no flashing above 1Hz). Fix violations directly and summarise in two lines." }
+}

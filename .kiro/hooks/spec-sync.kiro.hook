@@ -1,0 +1,8 @@
+{
+  "enabled": true,
+  "name": "Spec sync",
+  "description": "Keep design.md and tasks.md consistent when requirements change.",
+  "version": "1",
+  "when": { "type": "fileEdited", "patterns": [".kiro/specs/*/requirements.md"] },
+  "then": { "type": "askAgent", "prompt": "Requirements changed. Update the sibling design.md (modules, routes, correctness properties) and tasks.md so every requirement is covered by a design element, a property where applicable, and at least one task. List what you changed and any requirement that still has no task." }
+}
