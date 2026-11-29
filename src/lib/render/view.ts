@@ -5,7 +5,7 @@ import { sectionAt, surfaceAt } from '../core/surface';
 import { zoneIndexAt } from '../core/zones';
 import { buildPath, type PathModel } from '../world/path';
 import { DAWN, themeFor, type Theme } from '../world/themes';
-import { Backdrops, Halos, SkyDome } from './atmosphere';
+import { Backdrops, Halos, LightPools, SkyDome } from './atmosphere';
 import { Bike } from './bike';
 import { Furniture } from './furniture';
 import { Ghosts, Rain, Sky } from './ghosts';
@@ -48,6 +48,7 @@ export class GameView {
   private halos: Halos;
   private dome: SkyDome;
   private backdrops: Backdrops;
+  private pools: LightPools;
   private horizonCol = new Color();
   private zenithCol = new Color();
   private bike = new Bike();
@@ -103,6 +104,8 @@ export class GameView {
     this.sky = new Sky(this.scene, ts.stars);
     this.halos = new Halos(this.scene, this.path, this.level.id, this.theme.id, ts.segmentsAhead);
     this.dome = new SkyDome(this.scene, this.theme.fogColor, 0x03040a, opts.tier !== 'low');
+    this.pools = new LightPools(this.scene, this.path, this.level.id, this.theme.id, ts.segmentsAhead);
+    this.pools.mesh.visible = opts.tier !== 'low';
     this.backdrops = new Backdrops(this.scene, this.horizonCol, opts.tier);
     this.bike.setBright(!!opts.brightLight);
     this.resize();
@@ -127,6 +130,7 @@ export class GameView {
     this.scale = scale;
     this.resize();
     this.rain.setVisible(this.theme.rain && TIERS[tier].rain > 0);
+    this.pools.mesh.visible = tier !== 'low';
   }
 
   resize(): void {
@@ -175,6 +179,7 @@ export class GameView {
     this.bike.update(bw.x, bw.y, bw.z, bw.yaw, s.vx, sectionAt(this.level, s.z).curve, running ? s.speed : 0, this.t, blink, s.sliding ? 1 : 0, dt, this.opts.reducedMotion);
     this.props.update(s.z);
     this.halos.update(s.z);
+    this.pools.update(s.z);
     this.hazards.update(s.hazards, this.t, running ? dt : 0);
     this.ghosts.update(s.z, this.t, inZone, running ? dt : 0);
     this.furniture.update(s.t);
@@ -223,6 +228,7 @@ export class GameView {
     this.halos.dispose();
     this.dome.dispose();
     this.backdrops.dispose();
+    this.pools.dispose();
     this.renderer.dispose();
   }
 }
