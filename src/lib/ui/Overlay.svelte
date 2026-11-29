@@ -1,0 +1,50 @@
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import { LESSONS } from '../content/lessons';
+  import { getLevel, starsFor } from '../core/levels';
+  import type { RideResult } from '../../game';
+  import { shareCard } from './share-card';
+
+  interface Props { result: RideResult; onagain: () => void }
+  let { result, onagain }: Props = $props();
+  const level = $derived(getLevel(result.levelId));
+  const lesson = $derived(LESSONS[(result.worst as keyof typeof LESSONS) ?? (result.won ? 'helmet' : 'zone')] ?? LESSONS.zone);
+  const stars = $derived(result.won ? Math.max(1, starsFor(result.lives)) : 0);
+  let btn: HTMLButtonElement | undefined = $state();
+  onMount(() => btn?.focus());
+  function key(e: KeyboardEvent) {
+    if (e.key === 'Enter' && document.activeElement?.tagName !== 'A') { e.preventDefault(); onagain(); }
+  }
+</script>
+
+<svelte:window onkeydown={key} />
+<section class="end fadein" class:win={result.won} aria-labelledby="t">
+  <div class="card">
+    <h2 id="t">{result.won ? 'Delivered' : 'You joined the ghosts'}</h2>
+    <p class="stars" aria-label="{stars} of 3 stars">{'★'.repeat(stars)}{'☆'.repeat(3 - stars)}</p>
+    <p class="meta">{level.name} · {result.lives} of 9 lanterns left · {result.zonesPassed} haunted junctions passed</p>
+    {#if !result.won && result.worst}<p class="meta">Most lives lost to: <b>{result.worst}</b></p>{/if}
+    <p class="lesson">{lesson.endText}</p>
+    <p class="src"><a href={lesson.source.url} target="_blank" rel="noopener noreferrer">{lesson.source.name}</a></p>
+    <p class="real">Real riders don't get nine lives.</p>
+    <div class="actions">
+      <button class="btn primary" bind:this={btn} onclick={onagain}>Ride again</button>
+      <button class="btn ghost" onclick={() => shareCard({ won: result.won, lives: result.lives, level: level.name, url: location.origin + location.pathname })}>Share card</button>
+      <a class="btn" href="#/">Menu</a>
+    </div>
+  </div>
+</section>
+
+<style>
+  .end { position: absolute; inset: 0; display: grid; place-items: center; background: radial-gradient(ellipse at center, #0b0d14cc, #0b0d14f0); padding: 16px; overflow-y: auto; }
+  .end.win { background: radial-gradient(ellipse at center, #3a2a1acc, #1a1428f0); }
+  .card { max-width: 32rem; text-align: center; padding: 28px 22px; border: 1px solid color-mix(in srgb, var(--lantern) 35%, transparent); border-radius: 18px; background: color-mix(in srgb, var(--ink2) 85%, transparent); box-shadow: 0 0 60px #000a; }
+  h2 { font-size: clamp(1.8rem, 6vw, 2.6rem); color: var(--lantern); text-shadow: 0 0 22px #ffb54766; }
+  .stars { font-size: 1.8rem; letter-spacing: .3em; color: var(--lantern); margin: 6px 0; }
+  .meta { margin: 4px 0; opacity: .9; }
+  .lesson { margin: 16px 0 4px; font-style: italic; color: var(--ghost); font-family: var(--font-display); font-size: 1.1rem; }
+  .src { margin: 0 0 12px; font-size: .85rem; } .src a { color: color-mix(in srgb, var(--bone) 75%, transparent); }
+  .real { margin: 14px 0 18px; font: italic 600 1.05rem var(--font-display); color: var(--bone); }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+  a.btn { text-decoration: none; display: inline-grid; place-items: center; }
+</style>
