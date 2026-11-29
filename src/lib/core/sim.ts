@@ -33,7 +33,8 @@ const SNATCH_SECONDS_VEST = 3.4;
 const TRAP_SECONDS = 3;
 const TRAP_SECONDS_VEST = 4.2;
 
-export type Throttle = 'go' | 'slow' | 'none';
+/** stop = brake all the way to a standstill (slow only crawls at SPEED_SLOW). */
+export type Throttle = 'go' | 'slow' | 'none' | 'stop';
 export interface Input {
   /** One-shot lane change request: -1 left, +1 right, 0 none. */
   lane: -1 | 0 | 1;
@@ -249,6 +250,7 @@ function cloneState(s: State): State {
 }
 
 export function targetSpeed(throttle: Throttle, level: Level, surfaceTop = SPEED_GO): number {
+  if (throttle === 'stop') return 0;
   return throttle === 'go' ? surfaceTop : throttle === 'slow' ? Math.min(SPEED_SLOW, surfaceTop) : Math.min(level.cruise, surfaceTop);
 }
 

@@ -16,11 +16,11 @@ export class UiAudio {
   private master: GainNode | null = null;
   private amb: GainNode | null = null;
   private ambNodes: { stop(): void }[] = [];
-  private chirp = 0;
   private chime = 0;
   private samples: Record<string, AudioBuffer> = {};
   private vol: UiVolumes = { sfx: 0.9, music: 0.7, enabled: true };
   private lastHover = 0;
+  private lastLevel = 0;
   private wantAmbience = false;
 
   /** Call from a user gesture. Safe to call many times. */
@@ -125,7 +125,32 @@ export class UiAudio {
     }
   }
 
-  /** Night wind, crickets, a faint lantern hum and rare soft chimes. */
+  /**
+   * Feedback while dragging a volume slider: a short bell whose pitch and loudness follow the level (0..1),
+   * with one more partial per quarter, so the setting can be heard. Throttled; ignores the sfx volume on purpose.
+   */
+  level(v: number): void {
+    if (!this.ctx || !this.master || !this.vol.enabled) return;
+    const now = performance.now();
+    if (now - this.lastLevel < 90) return;
+    this.lastLevel = now;
+    const x = Math.max(0, Math.min(1, v));
+    const t = this.ctx.currentTime + 0.005;
+    const f = 196 * 2 ** (x * 2.2); // about G3 up to A5
+    const peak = 0.03 + 0.3 * x;
+    for (let k = 0; k <= Math.floor(x * 4); k++) {
+      const o = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      o.type = 'sine';
+      o.frequency.value = f * (k + 1) * (k ? 1.003 : 1);
+      this.env(g, t, 0.004, (peak / (k + 1)) * (k ? 0.6 : 1), 0.22);
+      o.connect(g).connect(this.master);
+      o.start(t);
+      o.stop(t + 0.3);
+    }
+  }
+
+  /** Night wind, a faint lantern hum and rare soft chimes. No crickets: the menu stays quiet and calm. */
   startAmbience(): void {
     this.wantAmbience = true;
     if (!this.ctx || !this.amb || this.ambNodes.length) { this.setVolumes(this.vol); return; }
@@ -148,11 +173,6 @@ export class UiAudio {
     // lantern hum: two close sines
     const hum: OscillatorNode[] = [110, 110.8].map((f) => { const o = c.createOscillator(); o.type = 'sine'; o.frequency.value = f; const g = c.createGain(); g.gain.value = 0.05; o.connect(g).connect(this.amb!); o.start(); return o; });
     this.ambNodes.push({ stop: () => { try { wind.stop(); lfo.stop(); hum.forEach((o) => o.stop()); } catch { /* stopped */ } } });
-    this.chirp = window.setInterval(() => {
-      if (!this.ctx || this.ctx.state !== 'running' || Math.random() > 0.55) return;
-      const t = this.ctx.currentTime + 0.01, f = 4300 + Math.random() * 900;
-      for (let i = 0; i < 3; i++) this.tone('sine', f, t + i * 0.07, 0.004, 0.012, 0.04);
-    }, 1400);
     this.chime = window.setInterval(() => {
       if (!this.ctx || this.ctx.state !== 'running' || Math.random() > 0.4) return;
       const f = [587, 659, 784, 880, 1175][Math.floor(Math.random() * 5)]!;
@@ -164,7 +184,6 @@ export class UiAudio {
   stopAmbience(): void {
     this.wantAmbience = false;
     if (this.amb && this.ctx) this.amb.gain.setTargetAtTime(0, this.ctx.currentTime, 0.25);
-    window.clearInterval(this.chirp);
     window.clearInterval(this.chime);
     const nodes = this.ambNodes.splice(0);
     window.setTimeout(() => nodes.forEach((n) => n.stop()), 1500);

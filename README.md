@@ -34,6 +34,8 @@ Open the printed URL. Choose **Start with sound** or **Start silent**.
 |---|---|---|
 | Change lane | ← → or A D | Swipe left/right, or ◀ ▶ |
 | Flash headlight / call SOS | Space or F / E | FLASH and SOS buttons |
+| Brake to a full stop | Shift, X or B (or hold S / Down) | Hold SLOW |
+| Pause, mute, restart | P or Esc, M, R | Pause button |
 | Speed up / slow down | ↑ ↓ or W S | Hold GO / SLOW |
 
 Add `?debug=1` to see fps, draw calls, triangles, quality tier and resolution scale.
