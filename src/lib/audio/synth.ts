@@ -151,7 +151,8 @@ export function playSfx(m: Mixer, name: SfxName): void {
 }
 
 export interface EngineHum {
-  update(speed: number): void;
+  /** level 0..1 scales the whole voice (0 = silent, e.g. when a real engine sample plays). */
+  update(speed: number, level?: number): void;
   stop(): void;
 }
 
@@ -180,13 +181,13 @@ export function createEngineHum(m: Mixer): EngineHum {
   b.start();
   trem.start();
   return {
-    update(speed) {
+    update(speed, level = 1) {
       const k = Math.min(1, speed / 30);
       const f = 55 + k * 85;
       ramp(a.frequency, f, ctx, 0.1);
       ramp(b.frequency, f * 1.005, ctx, 0.1);
       ramp(lp.frequency, 240 + k * 380, ctx, 0.15);
-      ramp(g.gain, 0.03 + k * 0.1, ctx, 0.15);
+      ramp(g.gain, level * (0.03 + k * 0.1), ctx, 0.15);
       ramp(trem.frequency, 7 + k * 24, ctx, 0.2);
       ramp(tremGain.gain, 0.012 + k * 0.03, ctx, 0.2);
     },

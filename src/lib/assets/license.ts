@@ -1,7 +1,7 @@
 import type { AssetEntry } from './manifest.types';
 
 export const ALLOWED_LICENSES = ['CC0-1.0', 'CC-BY-4.0', 'OFL-1.1', 'MIT', 'own', 'generated-elevenlabs', 'generated-ai'] as const;
-const FORBIDDEN = /(\bNC\b|-NC|\bGPL|LGPL|AGPL|unknown|unlicensed|all rights)/i;
+const FORBIDDEN = /(\bNC\b|-NC|-ND|\bND\b|-SA\b|ShareAlike|\bGPL|LGPL|AGPL|unknown|unlicensed|all rights)/i;
 
 export interface Problem {
   id: string;
