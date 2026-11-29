@@ -1,5 +1,5 @@
 import {
-  AdditiveBlending, BackSide, BufferGeometry, CanvasTexture, Color, Float32BufferAttribute, Mesh, PlaneGeometry, MeshBasicMaterial, Object3D, Points, PointsMaterial, ShaderMaterial, SphereGeometry, type Scene,
+  AdditiveBlending, BackSide, BufferGeometry, CanvasTexture, ClampToEdgeWrapping, Color, CylinderGeometry, DoubleSide, Float32BufferAttribute, Mesh, PlaneGeometry, MeshBasicMaterial, Object3D, Points, PointsMaterial, ShaderMaterial, SphereGeometry, type Scene,
 } from 'three';
 import type { PathModel } from '../world/path';
 import { segmentLayout } from '../world/segments';
@@ -7,6 +7,7 @@ import { SEGMENT_LENGTH } from '../world/catalog';
 import { terrainOffset } from '../world/terrain';
 import type { ThemeId } from '../world/themes';
 import { toThree } from './road';
+import { assets } from '../assets/loader';
 
 function radialTexture(stops: [number, string][]): CanvasTexture {
   if (typeof document === 'undefined') return new CanvasTexture({ width: 1, height: 1 } as unknown as HTMLCanvasElement); // tests (no DOM)
@@ -156,5 +157,42 @@ export class SkyDome {
     this.geo.dispose();
     this.mat.dispose();
     this.mesh.removeFromParent();
+  }
+}
+
+/** Optional AI-made silhouettes (hills, town glow, treeline) on open cylinders that follow the camera, so they cost 3 draw calls. Missing images are skipped. */
+export class Backdrops {
+  private items: { mesh: Mesh; geo: CylinderGeometry; mat: MeshBasicMaterial }[] = [];
+
+  constructor(scene: Scene, tint: Color, tier: 'low' | 'medium' | 'high') {
+    // [id, radius, height, base y, arc fraction, brightness]
+    const layers: [string, number, number, number, number, number][] = [
+      ['bg-hills', 320, 90, 20, 1, 0.55],
+      ['bg-town', 300, 40, 4, 0.25, 0.8],
+      ['bg-trees', 240, 28, 6, 1, 0.35],
+    ];
+    for (const [id, r, h, y, arc, b] of layers) {
+      if (tier === 'low' && id !== 'bg-hills') continue;
+      const tex = assets.texture(id);
+      if (!tex) continue;
+      tex.wrapS = tex.wrapT = ClampToEdgeWrapping;
+      const geo = new CylinderGeometry(r, r, h, 32, 1, true, 0, Math.PI * 2 * arc);
+      const mat = new MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, side: DoubleSide, fog: false, color: new Color(b, b, b).lerp(tint, 0.25) });
+      const mesh = new Mesh(geo, mat);
+      mesh.position.y = y + h / 2;
+      mesh.frustumCulled = false;
+      mesh.renderOrder = -9;
+      scene.add(mesh);
+      this.items.push({ mesh, geo, mat });
+    }
+  }
+
+  update(x: number, z: number): void {
+    for (const i of this.items) { i.mesh.position.x = x; i.mesh.position.z = z; }
+  }
+
+  dispose(): void {
+    for (const i of this.items) { i.geo.dispose(); i.mat.dispose(); i.mesh.removeFromParent(); }
+    this.items = [];
   }
 }
