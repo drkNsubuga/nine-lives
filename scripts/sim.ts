@@ -8,6 +8,7 @@ export interface RideResult {
   seconds: number;
   hits: Record<string, number>;
   zoneDrains: number;
+  violations: Record<string, number>;
 }
 
 export function ride(seed: number, levelId: number, bot: BotName): RideResult {
@@ -21,7 +22,7 @@ export function ride(seed: number, levelId: number, bot: BotName): RideResult {
     state = r.state;
     zoneDrains += r.events.filter((e) => e.type === 'zone_speeding').length;
   }
-  return { won: state.phase === 'win', lives: state.lives, seconds: state.t, hits: state.hitCounts, zoneDrains };
+  return { won: state.phase === 'win', lives: state.lives, seconds: state.t, hits: state.hitCounts, zoneDrains, violations: state.violations };
 }
 
 export type { Hazard };

@@ -1,42 +1,70 @@
 import { mulberry32 } from '../core/rng';
-import { LANE_X } from '../core/spawn';
+import { LANE_X, SLOW_VEHICLES } from '../core/spawn';
 import type { Level } from '../core/levels';
-import type { Input, State, Throttle } from '../core/sim';
-import { zoneIndexAt } from '../core/zones';
+import { KIND_SPEC, STOP_SPEED, type Input, type State, type Throttle } from '../core/sim';
+import { SURFACES, safeBendSpeed } from '../core/surface';
+import { isRed, zoneAt } from '../core/zones';
 
 export type Bot = (s: State, level: Level) => Input;
 export type BotName = 'cautious' | 'reckless' | 'random';
 
-/** Lane-level danger score: small = safe. Considers time-to-contact for moving hazards. */
+const laneOf = (x: number) => (x < -1.5 ? 0 : x > 1.5 ? 2 : 1);
+
+/** Time until contact with the nearest hazard in a lane (small = dangerous). */
 function laneDanger(s: State, lane: number): number {
   let best = Infinity;
   for (const h of s.hazards) {
     if (h.done || h.kind === 'helmet') continue;
     const rel = h.z - s.z;
-    if (rel < -1) continue;
-    const crossing = h.kind === 'pedestrian' && h.walking && Math.abs(h.x - LANE_X[lane]!) < 3.2;
+    const cutting = h.kind === 'taxi' && rel > -8 && rel < 0;
+    if (rel < -1 && !cutting) continue;
+    const walking = (h.kind === 'pedestrian' || h.kind === 'animal') && h.walking;
+    const crossing = walking && Math.abs(h.x - LANE_X[lane]!) < 3.2;
     const sameLane = Math.abs(h.x - LANE_X[lane]!) < 2;
     if (!sameLane && !crossing) continue;
     const relSpeed = Math.max(1, s.speed - h.vz);
-    best = Math.min(best, rel / relSpeed);
+    best = Math.min(best, Math.max(0, rel - KIND_SPEC[h.kind].halfLen - 1.2) / relSpeed);
   }
   return best;
 }
 
+/** Would moving to `lane` make the bot pass a slow vehicle on its left? (Overtake on the right in Uganda.) */
+function leftOvertakeRisk(s: State, lane: number): boolean {
+  return s.hazards.some((h) => SLOW_VEHICLES.includes(h.kind) && !h.done && h.z - s.z > -3 && h.z - s.z < 28 && h.vz < s.speed && laneOf(h.x) > lane);
+}
+
+function speedCap(s: State, level: Level): number {
+  let cap = Infinity;
+  const zone = zoneAt(s.z + 20, level) ?? zoneAt(s.z, level);
+  if (zone) cap = Math.min(cap, zone.limit - 2);
+  for (const sec of level.sections) {
+    if (s.z + 55 < sec.from || s.z > sec.to) continue;
+    const grip = SURFACES[sec.surface].grip;
+    cap = Math.min(cap, safeBendSpeed(grip, sec.curve) * 0.88);
+  }
+  for (const sig of level.signals) {
+    if (sig.at - s.z > 0 && sig.at - s.z < 45 && isRed(s.t + (sig.at - s.z) / Math.max(8, s.speed), sig.cycle, sig.red)) cap = Math.min(cap, STOP_SPEED - 3);
+  }
+  for (const cp of level.checkpoints) if (cp - s.z > -2 && cp - s.z < 45) cap = Math.min(cap, STOP_SPEED - 3);
+  return cap;
+}
+
 export function cautiousBot(s: State, level: Level): Input {
-  const inZoneSoon = level.zones.some((z) => s.z >= z - 25 && s.z <= z + level.zoneLength + 2);
+  const cap = speedCap(s, level);
   let throttle: Throttle = 'none';
-  if (inZoneSoon || zoneIndexAt(s.z, level) >= 0) throttle = s.speed > 13.5 ? 'slow' : 'none';
+  if (s.speed > cap) throttle = 'slow';
+  else if (cap < 20 && s.speed > cap - 1) throttle = 'none';
+  // never pass a slow vehicle on its left: wait behind until there is room on the right
+  if (s.hazards.some((h) => SLOW_VEHICLES.includes(h.kind) && !h.done && h.z - s.z > 0 && h.z - s.z < 55 && h.vz + 3 < s.speed && laneOf(h.x) > s.lane)) throttle = 'slow';
   const danger = [0, 1, 2].map((l) => laneDanger(s, l));
   const here = danger[s.lane]!;
   let lane: -1 | 0 | 1 = 0;
-  if (here < 2.6) {
-    const options = [s.lane - 1, s.lane + 1].filter((l) => l >= 0 && l <= 2);
-    // prefer adjacent lane with the larger gap; only step one lane at a time
+  if (here < 2.8) {
+    const options = [s.lane - 1, s.lane + 1].filter((l) => l >= 0 && l <= 2 && !leftOvertakeRisk(s, l));
     options.sort((a, b) => danger[b]! - danger[a]!);
     const pick = options[0];
     if (pick !== undefined && danger[pick]! > here + 0.3) lane = pick > s.lane ? 1 : -1;
-    else if (here < 1.2) throttle = 'slow';
+    else if (here < 1.6) throttle = 'slow';
   }
   return { lane, throttle };
 }
