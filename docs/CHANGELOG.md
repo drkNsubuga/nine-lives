@@ -8,6 +8,7 @@ Conventional Commits style. Newest first. The `Keep submission docs current` hoo
 - Volume sliders play a bell whose pitch and loudness follow the level; the voice slider speaks a sample.
 - New brake-to-stop: Shift, X or B, or hold S/Down for 0.6 s. The bike now reaches a full standstill.
 - Keyboard shortcuts (P/Esc pause, M mute, V voice, R restart, Enter, comma/period volume) listed in Settings.
+- Traffic never collides with traffic: followers hold a gap, taxis pull out to overtake, wrong-way vehicles dodge or stop, spawns and lane changes are refused when they would overlap (property-tested).
 - CC0 road and ground textures, optional backdrop layers, per-actor positional sound, ElevenLabs generator script.
 
 ## 2026-11-29 (v2)
