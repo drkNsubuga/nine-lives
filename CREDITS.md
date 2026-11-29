@@ -21,6 +21,9 @@ Every asset in the game is listed here and in the in-game About screen. Allowed 
 | Gobkit Holstein Cow | Gobkit (gobkit.com) | CC0-1.0 | https://gobkit.com/api/free | model: models/cow.glb (Stated CC0 1.0 in the gobkit.com/api/free manifest) |
 | Gobkit Corgi | Gobkit (gobkit.com) | CC0-1.0 | https://gobkit.com/api/free | model: models/dog.glb (Stated CC0 1.0 in the gobkit.com/api/free manifest) |
 | Gobkit Office Lady | Gobkit (gobkit.com) | CC0-1.0 | https://gobkit.com/api/free | model: models/person.glb (Stated CC0 1.0 in the gobkit.com/api/free manifest) |
+| Gobkit Grandma Shopper (ghost) | Gobkit (gobkit.com) | CC0-1.0 | https://gobkit.com/api/free | model: models/ghostA.glb (Stated CC0 1.0 in the gobkit.com/api/free manifest) |
+| Gobkit Food Courier (ghost) | Gobkit (gobkit.com) | CC0-1.0 | https://gobkit.com/api/free | model: models/ghostB.glb (Stated CC0 1.0 in the gobkit.com/api/free manifest) |
+| Gobkit Priestess (ghost) | Gobkit (gobkit.com) | CC0-1.0 | https://gobkit.com/api/free | model: models/ghostC.glb (Stated CC0 1.0 in the gobkit.com/api/free manifest) |
 | Kenney City Kit Roads: traffic light | Kenney (kenney.nl) | CC0-1.0 | https://kenney.nl/assets/city-kit-roads | model: models/trafficlight.glb |
 | Kenney City Kit Roads: stop sign | Kenney (kenney.nl) | CC0-1.0 | https://kenney.nl/assets/city-kit-roads | model: models/signstop.glb |
 | Kenney City Kit Roads: warning sign | Kenney (kenney.nl) | CC0-1.0 | https://kenney.nl/assets/city-kit-roads | model: models/signwarn.glb |

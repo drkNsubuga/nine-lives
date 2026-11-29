@@ -28,7 +28,7 @@ export class Ghosts {
 
   update(simZ: number, t: number, inZone: boolean, dt: number): void {
     const L = this.level;
-    let gi = 0, si = 0;
+    let gi = 0, si = 0, nearest = Infinity;
     const q = new Quaternion(), e = new Euler(), one = new Vector3(1, 1, 1);
     this.creatures.begin('ghost');
     for (const zone of L.zones) {
@@ -44,13 +44,18 @@ export class Ghosts {
         for (const side of [-1, 1]) {
           if (gi >= this.creatures.capacity('ghost')) break;
           const bob = Math.sin(t * 1.3 + k * 2 + side) * 0.3;
-          const lat = side * (6.4 + (k % 2) * 0.9);
+          // they drift toward the road edge and back, as if waiting to cross
+          const lat = side * (6.4 + (k % 2) * 0.9 - 0.8 * (0.5 + 0.5 * Math.sin(t * 0.35 + k * 1.7 + side)));
+          nearest = Math.min(nearest, Math.abs(zz - simZ));
           const p = toThree(this.path, zz, lat);
           this.creatures.place('ghost', gi++, p.x, p.y + terrainOffset(L.id, zz, lat) + 0.25 + bob, p.z, p.yaw + (side > 0 ? -Math.PI / 2 : Math.PI / 2) + Math.sin(t + k) * 0.1, dt);
         }
       }
     }
     this.creatures.finish('ghost');
+    // seen from afar they are clear; up close they thin out, as if they were never there
+    const fade = nearest < 10 ? 0.25 + 0.75 * (nearest / 10) : 1;
+    this.creatures.ghostTick(t, fade * (inZone ? 1.15 : 1));
     this.strips.count = si;
     this.strips.instanceMatrix.needsUpdate = true;
     this.stripMat.opacity = inZone ? 0.65 + Math.sin(t * 3) * 0.2 : 0.5;

@@ -30,6 +30,10 @@ const T = [
   ['cow', '.assets-cache/gob/HolsteinCow.glb', 'Gobkit Holstein Cow', gob],
   ['dog', '.assets-cache/gob/Corgi.glb', 'Gobkit Corgi', gob],
   ['person', '.assets-cache/gob/OfficeLady.glb', 'Gobkit Office Lady', gob],
+  // ghosts: different people so the roadside dead are not clones (rendered as translucent, faceless figures)
+  ['ghostA', '.assets-cache/gob/GrandmaShopper.glb', 'Gobkit Grandma Shopper (ghost)', gob],
+  ['ghostB', '.assets-cache/gob/FoodCourier.glb', 'Gobkit Food Courier (ghost)', gob],
+  ['ghostC', '.assets-cache/gob/Priestess.glb', 'Gobkit Priestess (ghost)', gob],
   // road furniture (Kenney City Kit Roads)
   ['trafficlight', K('city-kit-roads', 'traffic-light'), 'Kenney City Kit Roads: traffic light', { ...kenney, url: url('city-kit-roads') }],
   ['signstop', K('city-kit-roads', 'road-sign-stop'), 'Kenney City Kit Roads: stop sign', { ...kenney, url: url('city-kit-roads') }],
