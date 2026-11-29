@@ -9,6 +9,8 @@ Conventional Commits style. Newest first. The `Keep submission docs current` hoo
 - New brake-to-stop: Shift, X or B, or hold S/Down for 0.6 s. The bike now reaches a full standstill.
 - Keyboard shortcuts (P/Esc pause, M mute, V voice, R restart, Enter, comma/period volume) listed in Settings.
 - Traffic never collides with traffic: followers hold a gap, taxis pull out to overtake, wrong-way vehicles dodge or stop, spawns and lane changes are refused when they would overlap (property-tested).
+- Instanced lamp light pools on medium/high; mirror tip in the tutorial; CI end-to-end smoke test (
+pm run e2e); scripts/fetch-sketchfab.mjs for a licensed bike model (needs your token).
 - CC0 road and ground textures, optional backdrop layers, per-actor positional sound, ElevenLabs generator script.
 
 ## 2026-11-29 (v2)
