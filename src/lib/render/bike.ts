@@ -1,4 +1,5 @@
-import { Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, PointLight, type BufferGeometry } from 'three';
+import { Box3, BufferGeometry, DoubleSide, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, PointLight, Vector3, type Material, type Object3D } from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { palette as P } from '../world/palette';
 import { Builder } from './geo';
 import { HeadlightCone } from './atmosphere';
@@ -20,8 +21,10 @@ export class Bike {
   private body = new Group();
   private front = new Group();
   private riders = new Group();
-  private rear: Mesh;
-  private frontWheel: Mesh;
+  private rear: Object3D;
+  private frontWheel: Object3D;
+  /** Procedural parts hidden when a licensed model replaces them. */
+  private proc: Object3D[] = [];
   readonly headlight: PointLight;
   private geos: BufferGeometry[] = [];
   private mats: (MeshLambertMaterial | MeshBasicMaterial)[] = [];
@@ -76,6 +79,7 @@ export class Bike {
     this.frontWheel.position.set(0, -0.59, 0.08); // axle sits below the head, on the fork
     this.front.add(this.frontWheel);
     this.body.add(this.front);
+    this.proc.push(this.body.children[0]!, this.front.children[0]!, this.rear, this.frontWheel);
 
     // swinging lantern from the handlebar (does not steer)
     const lg = new Builder().blob(0.12, P.sodium, 0, 0, 0).build();
@@ -93,6 +97,25 @@ export class Bike {
     this.headlight.position.set(0, 1.0, -2.8);
     this.group.add(this.headlight);
     this.cone = new HeadlightCone(this.group);
+  }
+
+  /**
+   * Swaps the procedural frame, fork and wheels for a CC-BY model (oda): wheels spin and the front end steers as before.
+   * Parts are found by name and position; returns false (keeping the procedural bike) if the model is not the expected one.
+   */
+  useModel(src: Object3D): boolean {
+    const built = buildBodaParts(src);
+    if (!built) return false;
+    for (const o of this.proc) o.visible = false;
+    for (const m of built.body) this.body.add(m);
+    for (const m of built.front) this.front.add(m);
+    this.rear = built.rear;
+    this.body.add(built.rear);
+    this.frontWheel = built.frontWheel;
+    this.front.add(built.frontWheel);
+    this.geos.push(...built.geos);
+    this.mats.push(...built.mats);
+    return true;
   }
 
   /** A brighter headlight (shop item) widens the cone. */
@@ -138,4 +161,96 @@ export class Bike {
     this.mats.forEach((m) => m.dispose());
     this.group.removeFromParent();
   }
+}
+
+/** Looks of the model's material names (the file ships near-black colours; a night game needs them lifted). */
+const LOOK: Record<string, number> = { 'front-support': 0x7a2a24, 'body-cover2': 0x2a2a33, engine: 0x34343c, cylincer: 0x9aa0ab, Tyre: 0x121216, 'Tyre-Middle': 0x555b66, Connection: 0x6a707c, 'inner-connect': 0x2a2a30, seat: 0x1c1418 };
+const WHEEL = /^(Tyre|Rim|Middle-Tyre|Inner-Tyre)/;
+const HEAD = new Vector3(0, 0.95, 0.72); // steering head in bike space (same as the procedural fork)
+const REAR_AXLE_Z = -0.82;
+const WHEELBASE = 1.62;
+
+interface BodaParts { body: Mesh[]; front: Mesh[]; rear: Group; frontWheel: Group; geos: BufferGeometry[]; mats: MeshLambertMaterial[] }
+interface Piece { name: string; mat: string; pos: Vector3[]; index: number[] }
+
+export function buildBodaParts(src: Object3D): BodaParts | null {
+  const root = src.clone(true);
+  root.updateMatrixWorld(true);
+  const pieces: Piece[] = [];
+  root.traverse((o) => {
+    const m = o as Mesh;
+    if (!m.isMesh) return;
+    const a = m.geometry.getAttribute('position');
+    const pos: Vector3[] = [];
+    for (let i = 0; i < a.count; i++) pos.push(new Vector3(a.getX(i), a.getY(i), a.getZ(i)).applyMatrix4(m.matrixWorld));
+    const idx = m.geometry.index ? Array.from(m.geometry.index.array) : pos.map((_, i) => i);
+    const mat = (Array.isArray(m.material) ? m.material[0] : m.material) as Material | undefined;
+    let named: Object3D | null = m;
+    while (named && (!named.name || /^mesh_\d+$/.test(named.name))) named = named.parent; // gltfpack moves meshes into unnamed children
+    pieces.push({ name: named?.name ?? '', mat: mat?.name ?? '', pos, index: idx });
+  });
+  const wheels = pieces.filter((p) => WHEEL.test(p.name));
+  const handles = pieces.filter((p) => /^Handle/.test(p.name));
+  if (wheels.length < 4 || handles.length === 0) return null;
+  const boxOf = (ps: Piece[]) => { const b = new Box3(); for (const p of ps) for (const v of p.pos) b.expandByPoint(v); return b; };
+  const wb = boxOf(wheels);
+  const sz = wb.getSize(new Vector3());
+  const lenAxis: 'x' | 'z' = sz.x >= sz.z ? 'x' : 'z';
+  const sideAxis: 'x' | 'z' = lenAxis === 'x' ? 'z' : 'x';
+  const mid = (wb.min[lenAxis] + wb.max[lenAxis]) / 2;
+  const hc = boxOf(handles).getCenter(new Vector3());
+  const sign = hc[lenAxis] >= mid ? 1 : -1;
+  const fwd = (v: Vector3) => sign * v[lenAxis];
+  const rearW = wheels.filter((p) => fwd(boxOf([p]).getCenter(new Vector3())) < sign * mid);
+  const frontW = wheels.filter((p) => !rearW.includes(p));
+  if (rearW.length === 0 || frontW.length === 0) return null;
+  const rb = boxOf(rearW), fb = boxOf(frontW);
+  const rc = rb.getCenter(new Vector3()), fc = fb.getCenter(new Vector3());
+  const base = wheels.length ? wb.min.y : 0;
+  const s = WHEELBASE / Math.abs(fwd(fc) - fwd(rc));
+  const toBike = (v: Vector3): Vector3 => new Vector3((v[sideAxis] - rc[sideAxis]) * s * (sideAxis === 'x' ? 1 : 1), (v.y - base) * s, (fwd(v) - fwd(rc)) * s + REAR_AXLE_Z);
+  const rearAxle = toBike(rc), frontAxle = toBike(fc);
+
+  const mats = new Map<string, MeshLambertMaterial>();
+  const matFor = (name: string): MeshLambertMaterial => {
+    let m = mats.get(name);
+    if (!m) { m = new MeshLambertMaterial({ color: LOOK[name] ?? 0x30303a, side: DoubleSide }); mats.set(name, m); }
+    return m;
+  };
+  const geos: BufferGeometry[] = [];
+  /** Merges pieces into one mesh per material, moved so that `origin` becomes (0,0,0). */
+  const bake = (ps: Piece[], origin: Vector3): Mesh[] => {
+    const byMat = new Map<string, BufferGeometry[]>();
+    for (const p of ps) {
+      const g = new BufferGeometry();
+      const arr: number[] = [];
+      for (const v of p.pos) { const b = toBike(v).sub(origin); arr.push(b.x, b.y, b.z); }
+      g.setAttribute('position', new Float32BufferAttribute(arr, 3));
+      g.setIndex(p.index);
+      g.computeVertexNormals();
+      (byMat.get(p.mat) ?? byMat.set(p.mat, []).get(p.mat)!).push(g);
+    }
+    const out: Mesh[] = [];
+    for (const [name, list] of byMat) {
+      const merged = list.length === 1 ? list[0]! : mergeGeometries(list, false);
+      if (!merged) continue;
+      geos.push(merged);
+      out.push(new Mesh(merged, matFor(name)));
+    }
+    return out;
+  };
+
+  const rest = pieces.filter((p) => !wheels.includes(p));
+  const frontEnd: Piece[] = [], bodyParts: Piece[] = [];
+  for (const p of rest) {
+    const z = p.pos.reduce((a, v) => a + toBike(v).z, 0) / Math.max(1, p.pos.length);
+    (z > 0.35 ? frontEnd : bodyParts).push(p);
+  }
+  const rear = new Group();
+  rear.position.copy(rearAxle);
+  for (const m of bake(rearW, rearAxle)) rear.add(m);
+  const frontWheel = new Group();
+  frontWheel.position.copy(frontAxle).sub(HEAD);
+  for (const m of bake(frontW, frontAxle)) frontWheel.add(m);
+  return { body: bake(bodyParts, new Vector3()), front: bake(frontEnd, HEAD), rear, frontWheel, geos, mats: [...mats.values()] };
 }

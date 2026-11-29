@@ -1,5 +1,6 @@
 <script lang="ts">
   import PageHeader from '../lib/ui/PageHeader.svelte';
+  import ItemPreview from '../lib/ui/ItemPreview.svelte';
   import { BIKES, BIKE_TYPES } from '../lib/core/energy';
   import { ITEMS } from '../lib/core/shop';
   import { profile, purchase, setBike, toggleEquip } from '../lib/settings.svelte';
@@ -34,9 +35,12 @@
     <ul class="shop">
       {#each ITEMS as i}
         <li>
-          <div>
+          <div class="info">
+            <ItemPreview id={i.id} />
+            <div>
             <b>{i.name}</b> <span class="tag">{i.durable ? 'keeps' : 'single use'}</span>
             <p>{i.blurb}</p>
+            </div>
           </div>
           <div class="act">
             <span class="own" aria-label="owned">Owned: {profile.owned[i.id]}</span>
@@ -63,6 +67,7 @@
   .note { opacity: .85; }
   .shop { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
   .shop li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; border-left: 3px solid var(--ghost); background: color-mix(in srgb, var(--ink2) 75%, transparent); border-radius: 0 12px 12px 0; }
+  .info { display: flex; align-items: center; gap: 12px; }
   .shop p { margin: 2px 0 0; opacity: .85; font-size: .92rem; }
   .tag { font-size: .75rem; padding: 2px 8px; border-radius: 999px; border: 1px solid #ffffff33; opacity: .85; }
   .act { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }

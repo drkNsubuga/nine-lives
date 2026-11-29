@@ -26,6 +26,13 @@ if (['menu', 'ride', 'garage', 'board'].includes(tag)) {
   await p.keyboard.down('ArrowUp');
   await p.waitForTimeout(Number(hold) * 1000);
   await p.screenshot({ path: out(`play-${tag}`) });
+  if (process.env.CLOSE) {
+    await p.evaluate(() => window.__nl.set({ invuln: 0 })); await p.waitForTimeout(700); await p.keyboard.press('KeyP'); await p.waitForTimeout(300);
+    for (const [i, off] of [[0, [2.6, 1.0, 0.2]], [1, [0.6, 1.3, -3.2]], [2, [-2, 0.9, -2.2]]]) {
+      await p.evaluate(([o]) => { const v = window.__nl.view; const bike = v.debugBike; const w = new v.camera.position.constructor(); bike.getWorldPosition(w); v.camera.position.set(w.x + o[0], w.y + o[1], w.z + o[2]); v.camera.lookAt(w.x, w.y + 0.7, w.z); v.camera.fov = 45; v.camera.updateProjectionMatrix(); const L = new (v.debugScene.children.find((q) => q.isLight).constructor)(0xffffff, 3); v.debugScene.add(L); document.querySelectorAll('.pause,.hud,header,.alert').forEach((e) => (e.style.display = 'none')); v.debugScene.fog = null; v.renderer.render(v.debugScene, v.camera); v.debugScene.remove(L); }, [off]);
+      await p.screenshot({ path: out(`close${i}`) });
+    }
+  }
 }
 console.log(logs.slice(0, 10).join('\n'));
 await b.close();

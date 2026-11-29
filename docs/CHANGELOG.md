@@ -11,6 +11,8 @@ Conventional Commits style. Newest first. The `Keep submission docs current` hoo
 - Traffic never collides with traffic: followers hold a gap, taxis pull out to overtake, wrong-way vehicles dodge or stop, spawns and lane changes are refused when they would overlap (property-tested).
 - Instanced lamp light pools on medium/high; mirror tip in the tutorial; CI end-to-end smoke test (
 pm run e2e); scripts/fetch-sketchfab.mjs for a licensed bike model (needs your token).
+- Player boda is now a CC-BY Sketchfab model (LowPoly-Bike by hamzasaghir098), with spinning wheels and a steering fork; the procedural boda stays as fallback. scripts/pack-sketchfab.mjs packs it with gltfpack (54 KB).
+- ElevenLabs-generated UI, vehicle, snatcher, ghost and animal sounds (23 files, provenance in CREDITS.md).
 - CC0 road and ground textures, optional backdrop layers, per-actor positional sound, ElevenLabs generator script.
 
 ## 2026-11-29 (v2)
