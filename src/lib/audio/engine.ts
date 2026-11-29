@@ -4,19 +4,26 @@ import { surfaceAt } from '../core/surface';
 import type { Level } from '../core/levels';
 import { musicState } from './director';
 import { LoopVoice, SurfaceNoise } from './layers';
-import { createMixer, ramp, type Mixer } from './mixer';
+import { BUS_GAINS, createMixer, ramp, type Mixer } from './mixer';
 import { createMusic } from './music';
 import { loadSamples, type Samples } from './samples';
-import { createAmbience, createEngineHum, playSfx, type EngineHum, type SfxName } from './synth';
+import { createAmbience, createEngineHum, createEvWhine, playSfx, type EngineHum, type SfxName } from './synth';
 
 export interface CueListener {
   (cue: SfxName): void;
+}
+
+export interface Volumes {
+  master: number;
+  music: number;
+  sfx: number;
 }
 
 /** Thin façade: the game never touches Web Audio directly. Works with zero samples; CC0 samples layer on top. */
 export class AudioEngine {
   private mixer: Mixer | null = null;
   private hum: EngineHum | null = null;
+  private whine: EngineHum | null = null;
   private ambience: { stop(): void } | null = null;
   private music: ReturnType<typeof createMusic> | null = null;
   private surfaceNoise: SurfaceNoise | null = null;
@@ -24,10 +31,13 @@ export class AudioEngine {
   private engineLoop: LoopVoice | null = null;
   private rainLoop: LoopVoice | null = null;
   private bedLoop: LoopVoice | null = null;
+  private custom: { src: AudioBufferSourceNode; gain: GainNode } | null = null;
   private thunderTimer = 0;
   private rainy = false;
   private muted = false;
   private lastMusic = '';
+  private wasCoughing = false;
+  private volumes: Volumes = { master: 1, music: 0.7, sfx: 0.9 };
   /** Called for every audible cue so the UI can show a visual twin. */
   onCue: CueListener = () => {};
   private onVis = () => {
@@ -44,10 +54,12 @@ export class AudioEngine {
     if (!this.mixer) return;
     void this.mixer.ctx.resume();
     this.hum = createEngineHum(this.mixer);
+    this.whine = createEvWhine(this.mixer);
     this.ambience = createAmbience(this.mixer);
     this.music = createMusic(this.mixer);
     this.surfaceNoise = new SurfaceNoise(this.mixer);
     document.addEventListener('visibilitychange', this.onVis);
+    this.setVolumes(this.volumes);
     this.applyMute();
     // samples load after the first frame; the procedural layers play meanwhile
     const ctx = this.mixer.ctx;
@@ -55,15 +67,54 @@ export class AudioEngine {
       if (!this.mixer || this.mixer.ctx !== ctx) return;
       this.samples = s;
       const m = this.mixer;
-      if (s.engine) {
-        this.engineLoop = new LoopVoice(m, s.engine, m.sfx, 0);
-        this.hum?.stop(); // the recorded engine replaces the synthetic hum
-        this.hum = null;
-      }
+      if (s.engine) this.engineLoop = new LoopVoice(m, s.engine, m.sfx, 0);
       if (s.ambience) this.bedLoop = new LoopVoice(m, s.ambience, m.ambience, 0.25);
       if (s.rain && this.rainy) this.rainLoop = new LoopVoice(m, s.rain, m.ambience, 0.5);
     });
     if (this.rainy) this.scheduleThunder();
+  }
+
+  /** Applies the three player volumes (0..1) on top of the built-in bus levels. */
+  setVolumes(v: Volumes): void {
+    this.volumes = v;
+    const m = this.mixer;
+    if (!m) return;
+    ramp(m.music.gain, BUS_GAINS.music * (v.music / 0.7), m.ctx, 0.05);
+    ramp(m.sfx.gain, BUS_GAINS.sfx * (v.sfx / 0.9), m.ctx, 0.05);
+    if (!this.muted) ramp(m.master.gain, v.master, m.ctx, 0.05);
+  }
+
+  /** Lower the music while a voice line is spoken. */
+  duck(on: boolean): void {
+    const m = this.mixer;
+    if (m) ramp(m.duck.gain, on ? 0.35 : 1, m.ctx, 0.1);
+  }
+
+  /** Plays the player's own track on the music bus instead of the built-in music. Pass null to go back. */
+  async setCustomTrack(blob: Blob | null): Promise<boolean> {
+    const m = this.mixer;
+    if (!m) return false;
+    if (this.custom) {
+      const old = this.custom;
+      ramp(old.gain.gain, 0, m.ctx, 0.2);
+      setTimeout(() => { try { old.src.stop(); } catch { /* already stopped */ } }, 600);
+      this.custom = null;
+    }
+    if (!blob) { this.music?.setEnabled(true); return true; }
+    const { decodeTrack } = await import('./custommusic');
+    const buf = await decodeTrack(m.ctx, blob);
+    if (!buf || this.mixer !== m) return false;
+    const src = m.ctx.createBufferSource();
+    src.buffer = buf;
+    src.loop = true;
+    const gain = m.ctx.createGain();
+    gain.gain.value = 0;
+    src.connect(gain).connect(m.music);
+    src.start();
+    ramp(gain.gain, 0.9, m.ctx, 0.5);
+    this.custom = { src, gain };
+    this.music?.setEnabled(false);
+    return true;
   }
 
   private scheduleThunder(): void {
@@ -81,6 +132,9 @@ export class AudioEngine {
   get maybeBlocked(): boolean {
     return !!this.mixer && this.mixer.ctx.state !== 'running' && !this.muted;
   }
+  get soundOn(): boolean {
+    return !!this.mixer && !this.muted;
+  }
 
   resumeIfBlocked(): void {
     if (this.mixer && this.mixer.ctx.state !== 'running' && !this.muted) void this.mixer.ctx.resume();
@@ -93,7 +147,7 @@ export class AudioEngine {
   }
   private applyMute(): void {
     if (!this.mixer) return;
-    ramp(this.mixer.master.gain, this.muted ? 0 : 1, this.mixer.ctx, 0.05);
+    ramp(this.mixer.master.gain, this.muted ? 0 : this.volumes.master, this.mixer.ctx, 0.05);
     if (!this.muted) void this.mixer.ctx.resume();
   }
 
@@ -151,20 +205,41 @@ export class AudioEngine {
     switch (e.type) {
       case 'hit': this.cue(e.kind === 'pothole' ? 'pothole' : 'hit'); setTimeout(() => this.cue('lifeLost'), 180); break;
       case 'helmet': this.cue('helmet'); break;
+      case 'helmet_saved': this.cue('helmet'); break;
       case 'zone_warning': this.cue('zoneWarning'); break;
       case 'zone_speeding': this.cue('zoneSpeeding'); break;
       case 'violation': this.cue('violation'); break;
       case 'slide': this.cue('skid'); break;
+      case 'energy_low': this.cue(this.bikeIsElectric ? 'limp' : 'alert'); break;
+      case 'energy_empty': this.cue('stall'); break;
+      case 'refuel_done': this.cue('charge'); break;
+      case 'reserve': this.cue('alert'); break;
+      case 'flash': this.cue('flashclick'); break;
+      case 'sos': this.cue('sosdial'); break;
+      case 'snatcher_near': this.cue('alert'); break;
+      case 'ambush_warning': this.cue('alert'); break;
+      case 'robbed': this.cue('robbed'); break;
       case 'win': this.cue('win'); break;
       case 'over': this.cue('gameOver'); break;
     }
   }
 
+  private bikeIsElectric = false;
+
   update(s: State, level: Level): void {
     const speed = s.phase === 'playing' ? s.speed : 0;
-    this.hum?.update(speed);
+    this.bikeIsElectric = s.bike === 'electric';
+    // which motor is working: petrol engine, or the electric whine
+    const electricActive = s.bike === 'electric' || (s.bike === 'hybrid' && s.charge > 0);
+    const empty = s.phase === 'playing' && ((s.bike === 'fuel' && s.fuel <= 0) || (s.bike === 'electric' && s.charge <= 0) || (s.bike === 'hybrid' && s.charge <= 0 && s.fuel <= 0));
+    const petrolSpeed = electricActive || empty ? 0 : speed;
+    this.hum?.update(petrolSpeed);
+    this.whine?.update(electricActive && !empty ? speed : 0);
     const k = Math.min(1, speed / 30);
-    this.engineLoop?.set(0.12 + k * 0.32, 0.65 + k * 1.15, 0.12);
+    const cut = s.coughing ? 0.15 : 1;
+    this.engineLoop?.set(electricActive || empty ? 0 : (0.12 + k * 0.32) * cut, 0.65 + k * 1.15, 0.08);
+    if (s.coughing && !this.wasCoughing) this.cue('cough');
+    this.wasCoughing = s.coughing;
     const surface = surfaceAt(level, s.z);
     this.surfaceNoise?.update(surface.id, speed, s.sliding);
     const ms = musicState({ lives: s.lives, inZone: zoneIndexAt(s.z, level) >= 0, phase: s.phase });
@@ -178,12 +253,14 @@ export class AudioEngine {
     document.removeEventListener('visibilitychange', this.onVis);
     window.clearTimeout(this.thunderTimer);
     this.hum?.stop();
+    this.whine?.stop();
     this.ambience?.stop();
     this.music?.stop();
     this.surfaceNoise?.stop();
     this.engineLoop?.stop();
     this.rainLoop?.stop();
     this.bedLoop?.stop();
+    if (this.custom) { const c = this.custom; ramp(c.gain.gain, 0, this.mixer!.ctx, 0.2); setTimeout(() => { try { c.src.stop(); } catch { /* done */ } }, 600); }
     const m = this.mixer;
     this.mixer = null;
     if (m) setTimeout(() => void m.ctx.close(), 1500);
