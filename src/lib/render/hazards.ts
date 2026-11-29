@@ -8,7 +8,7 @@ import { Creatures, type CreatureKind } from './creatures';
 import { toThree } from './road';
 import { createVehicle, type Vehicle, type VehicleKind } from './vehicles';
 
-const VEHICLE_POOL: Record<VehicleKind, number> = { matatu: 3, taxi: 3, police: 2, truck: 3, tractor: 2, bus: 2, overloaded: 4, wrongway: 3 };
+const VEHICLE_POOL: Record<VehicleKind, number> = { matatu: 3, taxi: 3, police: 2, truck: 3, tractor: 2, bus: 2, overloaded: 4, wrongway: 3, snatcher: 2, roadblock: 4, decoy: 2 };
 const ANIMALS: CreatureKind[] = ['dog', 'goat', 'cow'];
 
 interface VSlot { v: Vehicle; used: boolean }
@@ -51,7 +51,7 @@ export class Hazards {
 
   private static vehicleKind(k: SpawnKind): VehicleKind | null {
     switch (k) {
-      case 'matatu': case 'taxi': case 'police': case 'truck': case 'tractor': case 'bus': case 'overloaded': case 'wrongway': return k;
+      case 'matatu': case 'taxi': case 'police': case 'truck': case 'tractor': case 'bus': case 'overloaded': case 'wrongway': case 'snatcher': case 'roadblock': case 'decoy': return k;
       default: return null;
     }
   }
@@ -73,8 +73,9 @@ export class Hazards {
         const slot = list[i]!;
         slot.used = true;
         slot.v.root.visible = true;
-        slot.v.root.position.set(w.x, 0, w.z);
+        slot.v.root.position.set(w.x, w.y, w.z);
         slot.v.root.rotation.y = w.yaw + (vk === 'wrongway' ? 0 : Math.PI);
+        slot.v.tick?.(t);
         const spin = h.vz * dt * 2.2;
         for (const wheel of slot.v.wheels) wheel.rotation.x += spin;
         live++;
@@ -83,21 +84,21 @@ export class Hazards {
         const g = this.potholes[i];
         if (!g) continue;
         g.visible = true;
-        g.position.set(w.x, 0, w.z);
+        g.position.set(w.x, w.y, w.z);
         g.rotation.y = w.yaw;
       } else if (h.kind === 'helmet') {
         const i = take('helmet');
         const g = this.helmets[i];
         if (!g) continue;
         g.visible = !h.done;
-        g.position.set(w.x, 0.2 + Math.sin(t * 3 + h.id) * 0.12, w.z);
+        g.position.set(w.x, w.y + 0.2 + Math.sin(t * 3 + h.id) * 0.12, w.z);
         g.rotation.y = t * 1.5;
       } else if (h.kind === 'pedestrian' || h.kind === 'animal') {
         const ck: CreatureKind = h.kind === 'pedestrian' ? 'person' : (ANIMALS[h.variant] ?? 'goat');
         const i = take(ck);
         if (i >= this.creatures.capacity(ck)) continue;
         const yaw = w.yaw + (h.dir >= 0 ? Math.PI / 2 : -Math.PI / 2);
-        this.creatures.place(ck, i, w.x, 0, w.z, yaw, h.walking ? dt : 0);
+        this.creatures.place(ck, i, w.x, w.y, w.z, yaw, h.walking ? dt : 0);
         live++;
       }
     }

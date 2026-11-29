@@ -14,6 +14,7 @@ import { PropField } from './props';
 import { Road } from './road';
 import { Furniture } from './furniture';
 import { Spray } from './spray';
+import { Terrain } from './terrain';
 import { buildPath } from '../world/path';
 import { themeFor } from '../world/themes';
 
@@ -37,9 +38,10 @@ describe('render smoke (no WebGL, no models: procedural fallbacks)', () => {
     for (const level of LEVELS) {
       const theme = themeFor(level);
       const path = buildPath(level);
-      const field = new PropField(scene, theme.id, 4, path);
+      const field = new PropField(scene, theme.id, 4, path, level.id);
       field.update(1234);
       const road = new Road(scene, level, path, theme);
+      const terrain = new Terrain(scene, level, path);
       const hazards = new Hazards(path);
       const ghosts = new Ghosts(scene, level, path, hazards.creatures);
       const furniture = new Furniture(scene, level, path);
@@ -62,10 +64,10 @@ describe('render smoke (no WebGL, no models: procedural fallbacks)', () => {
       furniture.update(3);
       rain.update(0, 0, 0, 0.016);
       sky.update({ x: 0, z: 0 }, 1, 0);
-      spray.emit(0, 0, 0, 1, 20, 'dust', 0.016, false);
-      bike.update(0, 0, 0, 0, 1, false, 0);
+      spray.emit(0, 0, 0, 1, 0, 20, 'dust', 0.016, false);
+      bike.update(0, 0, 0, 0, 0, 0.005, 20, 1, false, 0, 0.016);
       expect(field.drawCalls + road.drawCalls + ghosts.drawCalls + furniture.drawCalls + hazards.drawCalls).toBeLessThanOrEqual(120);
-      for (const d of [field, road, hazards, ghosts, furniture, rain, sky, spray, bike]) d.dispose();
+      for (const d of [terrain, field, road, hazards, ghosts, furniture, rain, sky, spray, bike]) d.dispose();
     }
     expect(Object.keys(CATALOG).length).toBeGreaterThan(8);
     void Object3D;

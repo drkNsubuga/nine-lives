@@ -135,6 +135,7 @@
   {:else}
     {#if !ready}<Loading progress={loading} />{/if}
     {#if snap && ready && game}
+      {#if snap.kmh > 50 && !snap.paused}<div class="streaks" style="opacity:{Math.min(0.5, (snap.kmh - 50) / 40)}" aria-hidden="true"></div>{/if}
       {#key hurt}<div class="vignette" class:pulse={hurt > 0} aria-hidden="true"></div>{/key}
       <Hud {snap} {hurt} onmute={toggleMute} onpause={() => game?.pause()} />
       <Mirrors behind={snap.behind} warn={snap.warnBehind} side="left" />
@@ -157,6 +158,8 @@
 <style>
   .play { position: fixed; inset: 0; background: var(--ink); }
   canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  .streaks { position: absolute; inset: 0; pointer-events: none; background: repeating-conic-gradient(from 0deg at 50% 46%, #ffffff00 0deg 5deg, #ffffff14 5deg 6deg); mask-image: radial-gradient(ellipse at 50% 46%, transparent 38%, #000 82%); -webkit-mask-image: radial-gradient(ellipse at 50% 46%, transparent 38%, #000 82%); }
+  @media (prefers-reduced-motion: reduce) { .streaks { display: none; } }
   .vignette { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, transparent 55%, #000a 100%); }
   .vignette.pulse { animation: ember .9s ease-out 1; }
   @keyframes ember { 0% { box-shadow: inset 0 0 140px 30px #ff5a3caa; } 100% { box-shadow: inset 0 0 140px 30px #ff5a3c00; } }

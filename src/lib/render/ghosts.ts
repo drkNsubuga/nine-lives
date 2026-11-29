@@ -1,9 +1,10 @@
-import { AdditiveBlending, BufferGeometry, Euler, Float32BufferAttribute, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, PlaneGeometry, Points, PointsMaterial, Quaternion, Scene, Vector3 } from 'three';
+import { AdditiveBlending, BufferGeometry, CircleGeometry, Euler, Float32BufferAttribute, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, PlaneGeometry, Points, PointsMaterial, Quaternion, Scene, Vector3 } from 'three';
 import type { Level } from '../core/levels';
 import type { PathModel } from '../world/path';
 import { palette as P } from '../world/palette';
 import type { Creatures } from './creatures';
 import { toThree } from './road';
+import { terrainOffset } from '../world/terrain';
 
 /** Haunted junction visuals: teal glow strips at both ends and bobbing ghost figures at the roadside. */
 export class Ghosts {
@@ -37,14 +38,15 @@ export class Ghosts {
         if (si >= 16) break;
         const p = toThree(this.path, z, 0);
         q.setFromEuler(e.set(0, p.yaw, 0));
-        this.strips.setMatrixAt(si++, new Matrix4().compose(new Vector3(p.x, 0.05, p.z), q, one));
+        this.strips.setMatrixAt(si++, new Matrix4().compose(new Vector3(p.x, p.y + 0.05, p.z), q, one));
       }
       for (const [k, zz] of [zone.at + 4, zone.at + zone.length * 0.5, end - 4].entries()) {
         for (const side of [-1, 1]) {
           if (gi >= this.creatures.capacity('ghost')) break;
           const bob = Math.sin(t * 1.3 + k * 2 + side) * 0.3;
-          const p = toThree(this.path, zz, side * (6.4 + (k % 2) * 0.9));
-          this.creatures.place('ghost', gi++, p.x, 0.25 + bob, p.z, p.yaw + (side > 0 ? -Math.PI / 2 : Math.PI / 2) + Math.sin(t + k) * 0.1, dt);
+          const lat = side * (6.4 + (k % 2) * 0.9);
+          const p = toThree(this.path, zz, lat);
+          this.creatures.place('ghost', gi++, p.x, p.y + terrainOffset(L.id, zz, lat) + 0.25 + bob, p.z, p.yaw + (side > 0 ? -Math.PI / 2 : Math.PI / 2) + Math.sin(t + k) * 0.1, dt);
         }
       }
     }
@@ -90,7 +92,7 @@ export class Rain {
   }
 
   /** Follows the bike's world position and heading. */
-  update(x: number, z: number, yaw: number, dt: number): void {
+  update(x: number, z: number, yaw: number, dt: number, y = 0): void {
     if (!this.points.visible) return;
     const a = this.pos.array as Float32Array;
     for (let i = 0; i < this.n; i++) {
@@ -98,7 +100,7 @@ export class Rain {
       if (y < 0) y += 14;
       a[i * 3 + 1] = y;
     }
-    this.points.position.set(x, 0, z);
+    this.points.position.set(x, y, z);
     this.points.rotation.y = yaw;
     this.pos.needsUpdate = true;
   }
@@ -119,7 +121,7 @@ export class Sky {
   readonly group = new Group();
   private starMat = new PointsMaterial({ color: 0xdfe8ff, size: 1.6, sizeAttenuation: false, transparent: true, fog: false, depthWrite: false });
   private geo = new BufferGeometry();
-  private moonGeo = new PlaneGeometry(14, 14);
+  private moonGeo = new CircleGeometry(7, 28);
   private moonMat = new MeshBasicMaterial({ color: 0xf3ecd2, fog: false });
   private moon: Mesh;
 

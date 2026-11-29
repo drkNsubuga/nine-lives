@@ -13,7 +13,7 @@ const ONE = new Vector3(1, 1, 1);
 
 function mat(path: PathModel, s: number, lat: number, yawExtra = 0, y = 0, scale = 1): Matrix4 {
   const p = toThree(path, s, lat);
-  return new Matrix4().compose(new Vector3(p.x, y, p.z), new Quaternion().setFromEuler(new Euler(0, p.yaw + yawExtra, 0)), new Vector3(scale, scale, scale));
+  return new Matrix4().compose(new Vector3(p.x, p.y + y, p.z), new Quaternion().setFromEuler(new Euler(0, p.yaw + yawExtra, 0)), new Vector3(scale, scale, scale));
 }
 
 /** Traffic lights, stop lines, zebra crossings, warning signs and police-checkpoint cones. Static, instanced, built once per level. */
@@ -52,7 +52,7 @@ export class Furniture {
       for (const side of [-1, 1]) {
         const p = toThree(path, sig.at + 1, side * 5.7);
         const red = new Mesh(discGeo, redMat), green = new Mesh(discGeo, greenMat);
-        for (const d of [red, green]) { d.position.set(p.x, d === red ? 5.2 : 4.5, p.z); d.rotation.y = p.yaw; this.group.add(d); }
+        for (const d of [red, green]) { d.position.set(p.x, p.y + (d === red ? 5.2 : 4.5), p.z); d.rotation.y = p.yaw; this.group.add(d); }
         this.lamps.push({ red, green, cycle: sig.cycle, redFor: sig.red });
       }
     }
@@ -92,7 +92,7 @@ export class Furniture {
     for (const [geo, list] of [[lineGeo, lines], [stripeGeo, zebraStripes]] as const) {
       if (list.length === 0) continue;
       const im = new InstancedMesh(geo, paint, list.length);
-      list.forEach((m, i) => { m.setPosition(m.elements[12]!, 0.025, m.elements[14]!); im.setMatrixAt(i, m); });
+      list.forEach((m, i) => { m.setPosition(m.elements[12]!, m.elements[13]! + 0.025, m.elements[14]!); im.setMatrixAt(i, m); });
       im.frustumCulled = false;
       this.group.add(im);
       this.calls++;

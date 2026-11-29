@@ -63,3 +63,13 @@ export function toWorld(m: PathModel, s: number, lateral: number): PathPoint {
   const c = pathAt(m, s);
   return { x: c.x + Math.cos(c.heading) * lateral, z: c.z - Math.sin(c.heading) * lateral, heading: c.heading };
 }
+
+/** Height of the road centre above its start at distance s (grade percent integrated across sections). Pure. */
+export function roadElevation(m: PathModel, s: number): number {
+  let y = 0;
+  for (const sec of m.sections) {
+    if (s <= sec.from) break;
+    y += ((sec.grade ?? 0) / 100) * (Math.min(s, sec.to) - sec.from);
+  }
+  return y;
+}
