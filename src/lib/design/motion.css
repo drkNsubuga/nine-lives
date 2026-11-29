@@ -1,0 +1,9 @@
+@keyframes flicker { 0%,100% { opacity: 1 } 47% { opacity: .92 } 50% { opacity: .78 } 53% { opacity: .95 } }
+@keyframes drift { from { transform: translate3d(-3%,0,0) } to { transform: translate3d(3%,0,0) } }
+@keyframes fadein { from { opacity: 0; transform: translateY(6px) } to { opacity: 1; transform: none } }
+@keyframes glow { 0%,100% { filter: drop-shadow(0 0 4px var(--lantern)) } 50% { filter: drop-shadow(0 0 12px var(--lantern)) } }
+.flicker { animation: flicker 4s infinite; }
+.fadein { animation: fadein .5s ease both; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
+}
