@@ -1,6 +1,7 @@
 import type { Line } from '../audio/voice-queue';
 import type { BikeType } from '../core/energy';
 import type { RuleId } from '../core/sim';
+import { SIGN_INFO, type SignKind } from '../world/signs';
 
 const L = (key: string, text: string, pri: number): Line => ({ key, text, pri });
 
@@ -66,9 +67,12 @@ export const HIT_VOICE: Record<string, Line> = {
   offroad: L('hit_off', 'Stay on the road.', 6),
 };
 
+/** Spoken the first time the rider reaches each kind of road sign, so players learn them. */
+export const SIGN_VOICE = Object.fromEntries(Object.entries(SIGN_INFO).map(([k, v]) => [k, L(`sign_${k}`, `Sign. ${v.name}. ${v.advice}`, 4)])) as Record<SignKind, Line>;
+
 /** Every line the narrator can say, for pre-recording (scripts/gen-voice.ts). */
 export function allLines(): Line[] {
-  const out: Line[] = [...Object.values(VOICE), ...Object.values(SURFACE_VOICE), ...Object.values(RULE_VOICE), ...Object.values(HIT_VOICE)];
+  const out: Line[] = [...Object.values(VOICE), ...Object.values(SURFACE_VOICE), ...Object.values(RULE_VOICE), ...Object.values(HIT_VOICE), ...Object.values(SIGN_VOICE)];
   for (const b of ['fuel', 'electric', 'hybrid'] as const) out.push(energyLow(b, false), energyLow(b, true));
   const seen = new Set<string>();
   return out.filter((l) => { const id = voiceId(l); if (seen.has(id)) return false; seen.add(id); return true; });

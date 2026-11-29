@@ -71,7 +71,7 @@ export class Furniture {
       }
       if (z.kind === 'school') lines.push(mat(path, z.at, 0));
     }
-    addInstances('signwarn', { height: 3.2 }, signs);
+    void signs; // drawn warning signs now come from render/signs.ts (real symbols)
 
     // police checkpoints: cones in the lane before the car, barriers beside it
     const cones: Matrix4[] = [];
