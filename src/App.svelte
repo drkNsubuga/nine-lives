@@ -3,6 +3,7 @@
   import Play from './screens/Play.svelte';
   import Teach from './screens/Teach.svelte';
   import About from './screens/About.svelte';
+  import GhostLight from './lib/ui/GhostLight.svelte';
   import { settings } from './lib/settings.svelte';
 
   function parse(): { name: string; params: URLSearchParams } {
@@ -21,6 +22,7 @@
   });
 </script>
 
+<GhostLight />
 {#if route.name === 'play'}
   {#key route.params.toString()}
     <Play levelId={Number(route.params.get('level') ?? 2)} daily={route.params.get('daily') === '1'} />

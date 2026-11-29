@@ -81,9 +81,10 @@ export async function startGame(o: GameOptions): Promise<GameHandle> {
   const unbindSwipe = bindSwipe(o.canvas, controls);
   const audio = new AudioEngine();
   audio.onCue = o.onCue;
-  audio.start(o.sound && !o.dataLight ? true : false);
+  audio.start(o.sound && !o.dataLight ? true : false, level.theme === 'ridge');
   if (o.sound && o.dataLight) audio.toggleMute();
   const debug = o.debug ? new DebugOverlay(o.root) : null;
+  if (o.debug) (window as unknown as Record<string, unknown>).__nl = { view, state: () => state, jump: (z: number) => { state = { ...state, z, nextGroupZ: Math.max(state.nextGroupZ, z + 60) }; }, invuln: () => { state = { ...state, invuln: 99 }; } };
 
   let state = init(o.seed, level);
   let gov = initGovernor(tier0);
@@ -137,6 +138,21 @@ export async function startGame(o: GameOptions): Promise<GameHandle> {
     };
   }
 
+  // passing vehicles: Doppler pass-by and horns (render-side, never changes rules)
+  const lastRel = new Map<number, number>();
+  const honked = new Set<number>();
+  function trafficAudio(st: State): void {
+    for (const h of st.hazards) {
+      if (h.kind === 'pothole' || h.kind === 'helmet' || h.kind === 'pedestrian' || h.kind === 'animal') continue;
+      const rel = h.z - st.z;
+      const prev = lastRel.get(h.id);
+      lastRel.set(h.id, rel);
+      if (prev !== undefined && Math.sign(prev) !== Math.sign(rel) && Math.abs(h.x - st.x) < 8) audio.passBy(Math.abs(st.speed - h.vz), (h.x - st.x) / 6);
+      if (h.kind === 'taxi' && (h.variant & 1) === 1 && rel < -6 && rel > -30 && !honked.has(h.id)) { honked.add(h.id); audio.cue('horn'); }
+    }
+    if (lastRel.size > 200) lastRel.clear();
+  }
+
   function onEvents(events: SimEvent[]): void {
     for (const e of events) {
       audio.handle(e);
@@ -181,6 +197,7 @@ export async function startGame(o: GameOptions): Promise<GameHandle> {
       state = r.state;
       if (wasInZone && zoneIndexAt(state.z, level) < 0) zonesPassed++;
       if (r.events.length) onEvents(r.events);
+      trafficAudio(state);
       acc -= FIXED_DT;
     }
     if (guard >= 6) acc = 0;

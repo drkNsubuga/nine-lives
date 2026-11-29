@@ -1,3 +1,4 @@
+// Win rates and what costs lives, per level, for the cautious bot. Run: npx tsx scripts/balance.ts
 import { ride } from './sim';
 for (const l of [1, 2, 3]) {
   let w = 0; const hits: Record<string, number> = {}; const vio: Record<string, number> = {};

@@ -62,7 +62,7 @@
   .lamps { position: absolute; top: 14px; display: flex; gap: 14px; }
   .lamps span { width: 8px; height: 12px; border-radius: 3px 3px 5px 5px; background: var(--lantern); box-shadow: 0 0 12px var(--lantern); animation: flicker 4s infinite; }
   .levels { border: 0; padding: 0; margin: 6px 0; display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; position: relative; }
-  .lvl { position: relative; display: grid; gap: 2px; padding: 12px 18px; min-width: 9.5em; min-height: 48px; border: 1px solid #ffffff22; border-radius: 14px; background: color-mix(in srgb, var(--ink2) 80%, transparent); cursor: pointer; transition: border-color .3s, box-shadow .3s; }
+  .lvl { position: relative; display: grid; gap: 2px; padding: 16px 18px 12px; min-width: 9.5em; min-height: 48px; border: 1px solid #ffffff22; border-radius: 60px 60px 10px 10px / 40px 40px 10px 10px; background: color-mix(in srgb, var(--ink2) 80%, transparent); cursor: pointer; transition: border-color .3s, box-shadow .3s; }
   .lvl input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
   .lvl:has(input:focus-visible) { outline: 2px solid var(--ghost); outline-offset: 3px; }
   .lvl.on { border-color: var(--lantern); box-shadow: 0 0 22px #ffb54755; }

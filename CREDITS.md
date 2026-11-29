@@ -38,6 +38,16 @@ Every asset in the game is listed here and in the in-game About screen. Allowed 
 | Kenney Nature Kit: maize | Kenney (kenney.nl) | CC0-1.0 | https://kenney.nl/assets/nature-kit | model: models/maize.glb |
 | Kenney Nature Kit: large rock | Kenney (kenney.nl) | CC0-1.0 | https://kenney.nl/assets/nature-kit | model: models/rock.glb |
 | Kenney Nature Kit: log | Kenney (kenney.nl) | CC0-1.0 | https://kenney.nl/assets/nature-kit | model: models/log.glb |
+| Motor Sound Effect (looping) | EZduzziteh (OpenGameArt) | CC0-1.0 | https://opengameart.org/content/motor-sound-effect | audio: audio/sfx-engine.mp3 |
+| 30 CC0 SFX loops: rain | rubberduck (OpenGameArt) | CC0-1.0 | https://opengameart.org/content/30-cc0-sfx-loops | audio: audio/sfx-rain.mp3 |
+| 100 CC0 SFX #2: thunder | rubberduck (OpenGameArt) | CC0-1.0 | https://opengameart.org/content/100-cc0-sfx-2 | audio: audio/sfx-thunder.mp3 |
+| 100 CC0 SFX #2: highway loop | rubberduck (OpenGameArt) | CC0-1.0 | https://opengameart.org/content/100-cc0-sfx-2 | audio: audio/sfx-highway.mp3 |
+| 100 CC0 SFX #2: hit | rubberduck (OpenGameArt) | CC0-1.0 | https://opengameart.org/content/100-cc0-sfx-2 | audio: audio/sfx-hit.mp3 |
+| 100 CC0 SFX #2: stones | rubberduck (OpenGameArt) | CC0-1.0 | https://opengameart.org/content/100-cc0-sfx-2 | audio: audio/sfx-crunch.mp3 |
+| 100 CC0 SFX #2: ambient loop 2 | rubberduck (OpenGameArt) | CC0-1.0 | https://opengameart.org/content/100-cc0-sfx-2 | audio: audio/sfx-ambience.mp3 |
+| IM Fell English (italic 400) | Igino Marini | OFL-1.1 | https://fonts.google.com/specimen/IM+Fell+English | font: fonts/imfell-italic-400.woff2 |
+| IM Fell English (normal 400) | Igino Marini | OFL-1.1 | https://fonts.google.com/specimen/IM+Fell+English | font: fonts/imfell-normal-400.woff2 |
+| Cinzel (normal 600) | Natanael Gama | OFL-1.1 | https://fonts.google.com/specimen/Cinzel | font: fonts/cinzel-normal-600.woff2 |
 
 ## Data and references
 - Road safety figures in `src/lib/content/lessons.ts`: each lesson cites its source with the retrieval date. Cited, not redistributed.

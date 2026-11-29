@@ -16,7 +16,7 @@
 
   const CUE_LABEL: Record<string, string> = {
     hit: '[ thud ]', lifeLost: '[ a bell, falling ]', pothole: '[ bump ]', helmet: '[ chime ]', zoneWarning: '[ low drone ]',
-    zoneSpeeding: '[ heartbeat ]', gameOver: '[ a quiet tone ]', win: '[ birdsong ]',
+    zoneSpeeding: '[ heartbeat ]', gameOver: '[ a quiet tone ]', win: '[ birdsong ]', horn: '[ a horn ]', skid: '[ tyres slide ]', violation: '[ a low chime ]', thunder: '[ distant thunder ]', passby: '[ a vehicle passes ]',
   };
 
   let canvas: HTMLCanvasElement;
@@ -110,9 +110,9 @@
     </section>
   {:else}
     {#if !ready}<Loading progress={loading} />{/if}
-    {#if snap && ready}
+    {#if snap && ready && game}
       {#key hurt}<div class="vignette" class:pulse={hurt > 0} aria-hidden="true"></div>{/key}
-      <Hud {snap} onmute={toggleMute} onpause={() => game?.pause()} />
+      <Hud {snap} {hurt} onmute={toggleMute} onpause={() => game?.pause()} />
       <Whisper text={whisper.text} id={whisper.id} {cue} />
       <button class="skip" onclick={() => game?.skipTutorial()}>Skip tips</button>
       {#if hint}<p class="hint" role="status">No sound? Check your phone's silent switch, then tap the screen.</p>{/if}

@@ -19,7 +19,7 @@
 </div>
 
 ## What it is
-Ride a boda through a stylised, warm, slightly haunted Ugandan night. Dodge potholes, overloaded bodas, wrong-way riders and crossing pedestrians. Slow to 30 km/h at haunted junctions, where the ghosts stand. Collect helmets to relight a lantern. Reach home before the nine lanterns go out and the sky turns to dawn.
+Ride a boda through a stylised, warm, slightly haunted Ugandan night on tarmac, wet roads, murram, mud and gravel, through real bends. Dodge potholes, overloaded bodas, wrong-way riders, matatus that stop without warning, buses, trucks, tractors, cutting-in taxis, goats and cattle, and people crossing. Obey the lights, slow for police checkpoints, school zones and zebra crossings, and pass on the right. Slow to 30 km/h at haunted junctions, where the ghosts stand. Collect helmets to relight a lantern. Reach home before the nine lanterns go out and the sky turns to dawn.
 
 The ghosts are memorials, not mockery. Every end screen teaches one cited lesson. *Real riders don't get nine lives.*
 
@@ -51,11 +51,19 @@ Add `?debug=1` to see fps, draw calls, triangles, quality tier and resolution sc
 ## How it is built
 - **Pure core** (`src/lib/core`): deterministic simulation, seeded RNG, swept collisions, junction zones. No `three`, DOM, `Math.random` or `Date.now`. Correctness properties tested with fast-check.
 - **Render** (`src/lib/render`): three.js with instanced procedural props on recycled 40 m segments, exponential fog as the draw distance and the spooky look, at most 2 lights, no real-time shadows.
-- **Audio** (`src/lib/audio`): raw Web Audio. Procedural SFX, adaptive pad/pluck/pulse music and ambience, limiter near -3 dBFS, 0 KB of samples. Every cue has a visual twin.
+- **Audio** (`src/lib/audio`): raw Web Audio. CC0 engine, rain, thunder and traffic samples (184 KB) over procedural SFX, horns, tyre noise per surface and adaptive pad/pluck/pulse music; limiter near -3 dBFS. The game still plays with zero samples. Every cue has a caption.
 - **Performance** (`src/lib/perf`): a 2 s benchmark picks the quality tier, then a pure governor adapts resolution scale and tier with 3 s hysteresis.
 - **UI** (`src/lib/ui`, `src/screens`): Svelte 5, design tokens, calm motion, `prefers-reduced-motion`, 48 px+ touch targets.
 
 Budgets (checked by `npm run build`): menu JS ≤ 60 KB gzip, game chunk ≤ 350 KB gzip, 3D assets ≤ 2.5 MB, audio ≤ 600 KB.
+
+## Assets and licences
+Every model, sound and font is listed in [CREDITS.md](CREDITS.md) (generated from src/lib/assets/manifest*.ts). 
+pm run assets fails on unknown, NC, GPL or ShareAlike licences. Sources are CC0 (Kenney, OpenGameArt, Gobkit) and OFL fonts. To rebuild the packs from the source downloads in .assets-cache/: 
+ode scripts/pack-models.mjs, 
+ode scripts/pack-audio.mjs (needs ffmpeg), 
+ode scripts/fetch-fonts.mjs, then 
+px tsx scripts/credits.ts. Kenney packs: pwsh scripts/fetch-kenney.ps1 car-kit city-kit-roads .... Review notes: [docs/REVIEW.md](docs/REVIEW.md).
 
 ## Project layout
 ```

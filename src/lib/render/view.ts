@@ -90,6 +90,11 @@ export class GameView {
     this.resize();
   }
 
+  /** Debug access to the scene graph (?debug=1). */
+  get debugScene(): Scene {
+    return this.scene;
+  }
+
   get drawCalls(): number {
     return this.renderer.info.render.calls;
   }
