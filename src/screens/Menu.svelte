@@ -11,12 +11,12 @@
   });
   const best = $derived(profile.board[0]?.score ?? 0);
   const stars = $derived(LEVELS.reduce((a, l) => a + (profile.stars[l.id] ?? 0), 0));
-  function quickRide(sound: boolean) {
-    settings.sound = sound ? 'sound' : 'silent';
+  /** RIDE always starts a ride: the last road and bike, sound on unless the rider chose silent. */
+  function ride() {
+    if (settings.sound === 'ask') settings.sound = 'sound';
     persistSettings();
-    location.hash = '#/ride';
+    location.hash = `#/play?level=${settings.lastLevel}`;
   }
-  void quickRide;
 </script>
 
 <main class="menu">
@@ -33,7 +33,8 @@
   <p class="sub">Night Boda</p>
   <p class="tag">Nine lanterns. One passenger. Take the long way home.</p>
 
-  <a class="ride" href="#/ride"><span>Ride</span><small>{BIKES[profile.bike].name} · pick a road</small></a>
+  <button class="ride" data-sound="start" onclick={ride}><span>Ride</span><small>{BIKES[profile.bike].name} · {LEVELS.find((l) => l.id === settings.lastLevel)?.name ?? 'Rainy Ridge'}</small></button>
+  <a class="change" href="#/ride">Change road, bike or kit</a>
 
   <nav class="tiles" aria-label="Main menu">
     <a href="#/garage"><b>Garage</b><small>Bike type and safety kit</small></a>
@@ -61,10 +62,11 @@
   .m1 { top: 10%; } .m2 { bottom: 5%; animation-duration: 26s; animation-direction: alternate-reverse; }
   .lamps { position: absolute; top: 14px; display: flex; gap: 14px; }
   .lamps span { width: 8px; height: 12px; border-radius: 3px 3px 5px 5px; background: var(--lantern); box-shadow: 0 0 12px var(--lantern); animation: flicker 4s infinite; }
-  .ride { position: relative; display: grid; gap: 2px; padding: 16px 64px; min-width: min(86vw, 22rem); border-radius: 999px; text-decoration: none; color: #1a0f02; background: linear-gradient(180deg, #ffd27a, #ff9a3c); box-shadow: 0 0 40px #ffb54766, inset 0 -4px 0 #0003; transition: transform .15s, box-shadow .3s; }
+  .ride { position: relative; display: grid; gap: 2px; padding: 16px 64px; min-width: min(86vw, 22rem); border-radius: 999px; text-decoration: none; color: #1a0f02; border: 0; cursor: pointer; font: inherit; background: linear-gradient(180deg, #ffd27a, #ff9a3c); box-shadow: 0 0 40px #ffb54766, inset 0 -4px 0 #0003; transition: transform .15s, box-shadow .3s; }
   .ride span { font: 700 clamp(1.8rem, 6vw, 2.4rem) var(--font-title); letter-spacing: .2em; }
   .ride small { opacity: .75; font-size: .9rem; }
   .ride:hover, .ride:focus-visible { transform: translateY(-2px) scale(1.02); box-shadow: 0 0 60px #ffb547aa; outline: none; }
+  .change { color: var(--ghost); font-size: .95rem; min-height: 44px; display: inline-grid; place-items: center; }
   .tiles { position: relative; display: grid; grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr)); gap: 10px; width: min(92vw, 44rem); margin-top: 10px; }
   .tiles a, .tiles button { display: grid; gap: 2px; padding: 14px 12px 12px; min-height: 76px; text-align: center; text-decoration: none; color: var(--bone); border: 1px solid #ffffff22; border-radius: 40px 40px 10px 10px / 28px 28px 10px 10px; background: color-mix(in srgb, var(--ink2) 80%, transparent); transition: border-color .3s, box-shadow .3s, transform .15s; }
   .tiles b { font-family: var(--font-title); letter-spacing: .08em; color: var(--lantern); }

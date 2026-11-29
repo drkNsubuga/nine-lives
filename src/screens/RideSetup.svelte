@@ -5,12 +5,13 @@
   import { ITEMS } from '../lib/core/shop';
   import { profile, settings, persistSettings, setBike, toggleEquip } from '../lib/settings.svelte';
 
-  let selected = $state(2);
+  let selected = $state(settings.lastLevel);
   const THEME: Record<number, string> = { 1: 'Stage Night', 2: 'Rainy Ridge', 3: 'Dawn Highway' };
   const BLURB: Record<number, string> = { 1: 'Gentle hills. Learn the controls.', 2: 'Wet roads, murram and mud. Criminals on the dark stretches.', 3: 'Gravel, steep grades and sharp bends. The long way.' };
   const owned = $derived(ITEMS.filter((i) => profile.owned[i.id] > 0));
   function start(sound: boolean) {
     settings.sound = sound ? 'sound' : 'silent';
+    settings.lastLevel = selected;
     persistSettings();
     location.hash = `#/play?level=${selected}`;
   }

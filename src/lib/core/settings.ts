@@ -25,11 +25,13 @@ export interface Settings {
   /** Name of the player's own background track, if one is loaded. */
   customMusic: string | null;
   customMusicOn: boolean;
+  /** Road the RIDE button starts (1..3). */
+  lastLevel: number;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
   v: 1, sound: 'ask', master: 1, music: 0.7, sfx: 0.9, voice: 1, voiceOn: true, voiceUri: null,
-  captions: 'auto', quality: 'auto', dataLight: false, haptics: true, motion: 'system', theme: 'night', customMusic: null, customMusicOn: true,
+  captions: 'auto', quality: 'auto', dataLight: false, haptics: true, motion: 'system', theme: 'night', customMusic: null, customMusicOn: true, lastLevel: 2,
 };
 
 const KEY = 'nine-lives:settings';
@@ -60,6 +62,7 @@ export function parseSettings(raw: string | null): Settings {
       theme: pick(o.theme, ['night', 'dawn'], d.theme),
       customMusic: typeof o.customMusic === 'string' ? o.customMusic.slice(0, 120) : null,
       customMusicOn: typeof o.customMusicOn === 'boolean' ? o.customMusicOn : d.customMusicOn,
+      lastLevel: typeof o.lastLevel === 'number' && [1, 2, 3].includes(o.lastLevel) ? o.lastLevel : d.lastLevel,
     };
   } catch {
     return { ...DEFAULT_SETTINGS };

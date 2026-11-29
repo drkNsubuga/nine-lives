@@ -2,6 +2,9 @@
   import { settings, persistSettings, ui, hooks, resetProfile, persistProfile } from '../settings.svelte';
   import { clearTrack, loadTrack, saveTrack } from '../audio/custommusic';
   import { Voice } from '../audio/voice';
+  import { uiAudio } from '../audio/ui';
+  import { GAME_KEYS, RIDING_KEYS } from '../input/shortcuts';
+  const beep = (e: Event) => uiAudio.level(Number((e.currentTarget as HTMLInputElement).value));
 
   let dlg: HTMLDialogElement;
   let note = $state('');
@@ -77,15 +80,15 @@
       <label class="row"><span>Sound on start</span>
         <select bind:value={settings.sound}><option value="ask">Ask me</option><option value="sound">Always on</option><option value="silent">Always silent</option></select>
       </label>
-      <label class="row"><span>Master volume</span><input type="range" min="0" max="1" step="0.05" bind:value={settings.master} /></label>
-      <label class="row"><span>Music</span><input type="range" min="0" max="1" step="0.05" bind:value={settings.music} /></label>
-      <label class="row"><span>Effects</span><input type="range" min="0" max="1" step="0.05" bind:value={settings.sfx} /></label>
+      <label class="row"><span>Master volume</span><input type="range" min="0" max="1" step="0.05" bind:value={settings.master} oninput={beep} /></label>
+      <label class="row"><span>Music</span><input type="range" min="0" max="1" step="0.05" bind:value={settings.music} oninput={beep} /></label>
+      <label class="row"><span>Effects</span><input type="range" min="0" max="1" step="0.05" bind:value={settings.sfx} oninput={beep} /></label>
     </section>
 
     <section>
       <h3>Voice guidance</h3>
       <label class="row"><span>Spoken warnings</span><input type="checkbox" bind:checked={settings.voiceOn} /></label>
-      <label class="row"><span>Voice volume</span><input type="range" min="0" max="1" step="0.05" bind:value={settings.voice} /></label>
+      <label class="row"><span>Voice volume</span><input type="range" min="0" max="1" step="0.05" bind:value={settings.voice} oninput={beep} onchange={preview} /></label>
       <label class="row"><span>Voice</span>
         <select bind:value={settings.voiceUri} onfocus={refreshVoices}>
           <option value={null}>Best available</option>
@@ -126,8 +129,12 @@
     </section>
 
     <section>
-      <h3>Controls</h3>
-      <p class="hint">Keys: ← → lane · ↑ go · ↓ slow · Space or F flash headlight · E SOS. Touch: swipe, hold GO or SLOW, FLASH and SOS buttons.</p>
+      <h3>Keyboard shortcuts</h3>
+      <p class="hint">Touch: swipe for lanes, hold GO or SLOW (hold SLOW longer to stop), FLASH and SOS buttons.</p>
+      <h4>Riding</h4>
+      <dl class="keys">{#each RIDING_KEYS as k}<dt>{k.keys}</dt><dd>{k.does}</dd>{/each}</dl>
+      <h4>Game</h4>
+      <dl class="keys">{#each GAME_KEYS as k}<dt>{k.keys}</dt><dd>{k.does}</dd>{/each}</dl>
     </section>
 
     <section>
@@ -152,6 +159,10 @@
   .row input[type='range'] { width: 100%; accent-color: var(--lantern); }
   .row input[type='checkbox'] { width: 24px; height: 24px; justify-self: end; accent-color: var(--lantern); }
   select { min-height: 44px; border-radius: 10px; border: 1px solid #ffffff33; background: #12141f; color: var(--bone); padding: 0 8px; width: 100%; }
+  h4 { font-size: .9rem; margin: 10px 0 4px; opacity: .9; }
+  .keys { display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; margin: 0; font-size: .9rem; }
+  .keys dt { color: var(--lantern); font-family: var(--font-title); white-space: nowrap; }
+  .keys dd { margin: 0; opacity: .9; }
   .hint { opacity: .8; font-size: .88rem; margin: 4px 0 8px; }
   .track { color: var(--lantern); margin: 6px 0; word-break: break-all; }
   .file { position: relative; display: inline-grid; place-items: center; overflow: hidden; cursor: pointer; }

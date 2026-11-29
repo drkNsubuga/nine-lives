@@ -3,8 +3,10 @@
   import type { GameHandle, RideResult, Snapshot } from '../game';
   import { getLevel, dailySeed, starsFor } from '../lib/core/levels';
   import { buildLoadout } from '../lib/core/shop';
-  import { settle, addStars, hooks, profile, settings, todayUtc, ui, persistProfile } from '../lib/settings.svelte';
+  import { settle, addStars, hooks, profile, settings, todayUtc, ui, persistProfile, persistSettings } from '../lib/settings.svelte';
   import { isDebug } from '../lib/perf/debug';
+  import { shortcutAction } from '../lib/input/shortcuts';
+  import { uiAudio } from '../lib/audio/ui';
   import Hud from '../lib/ui/Hud.svelte';
   import Loading from '../lib/ui/Loading.svelte';
   import Mirrors from '../lib/ui/Mirrors.svelte';
@@ -61,6 +63,7 @@
     const unlock = () => game?.resumeAudio();
     window.addEventListener('pointerdown', unlock);
     window.addEventListener('keydown', unlock);
+    window.addEventListener('keydown', hotkey);
     (async () => {
       loading = 0.2;
       const mod = await import('../game');
@@ -103,11 +106,27 @@
       alive = false;
       window.removeEventListener('pointerdown', unlock);
       window.removeEventListener('keydown', unlock);
+      window.removeEventListener('keydown', hotkey);
       hooks.customTrack = undefined;
       hooks.preview = undefined;
       game?.dispose();
     };
   });
+
+  function hotkey(e: KeyboardEvent) {
+    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || ui.settingsOpen || !game || !snap) return;
+    const t = e.target as HTMLElement | null;
+    if (t && /^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName)) return;
+    const a = shortcutAction(e.code);
+    if (!a || (a === 'enter' && t && /^(BUTTON|A)$/.test(t.tagName))) return;
+    if (a === 'pause') { if (result) return; if (snap.paused) game.resume(); else game.pause(); }
+    else if (a === 'mute') toggleMute();
+    else if (a === 'voice') settings.voiceOn = !settings.voiceOn;
+    else if (a === 'restart') { if (snap.paused || result) again(); else return; }
+    else if (a === 'enter') { if (result) again(); else if (snap.paused) game.resume(); else return; }
+    else { settings.master = Math.max(0, Math.min(1, Math.round((settings.master + (a === 'volUp' ? 0.1 : -0.1)) * 10) / 10)); persistSettings(); uiAudio.level(settings.master); }
+    e.preventDefault();
+  }
 
   function again() {
     result = null;

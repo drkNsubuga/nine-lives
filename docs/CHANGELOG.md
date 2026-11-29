@@ -1,6 +1,15 @@
 # Changelog
 Conventional Commits style. Newest first. The `Keep submission docs current` hook appends entries after each spec task.
 
+## Unreleased (v3)
+
+- RIDE on the menu now starts a ride at once on the last road and bike; a link under it opens road, bike and kit choice.
+- Menu ambience no longer has crickets.
+- Volume sliders play a bell whose pitch and loudness follow the level; the voice slider speaks a sample.
+- New brake-to-stop: Shift, X or B, or hold S/Down for 0.6 s. The bike now reaches a full standstill.
+- Keyboard shortcuts (P/Esc pause, M mute, V voice, R restart, Enter, comma/period volume) listed in Settings.
+- CC0 road and ground textures, optional backdrop layers, per-actor positional sound, ElevenLabs generator script.
+
 ## 2026-11-29 (v2)
 - feat(core): petrol, electric and hybrid bikes with different low-energy behaviour; fuel and charging stations that double as safe zones; road grade; highway criminals (snatcher, fake roadblock, decoy) with remedies (flash, SOS, safe zones, ride on); scoring.
 - feat(data): points, safety shop, per-device leaderboard (all, per road, daily), tolerant settings and progress parsing.
