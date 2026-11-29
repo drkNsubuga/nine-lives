@@ -1,10 +1,11 @@
-import { ACESFilmicToneMapping, Color, FogExp2, HemisphereLight, PerspectiveCamera, Scene, SRGBColorSpace, WebGLRenderer } from 'three';
+import { ACESFilmicToneMapping, Color, FogExp2, HemisphereLight, Object3D, PerspectiveCamera, Scene, SRGBColorSpace, WebGLRenderer } from 'three';
 import type { Level } from '../core/levels';
 import type { State } from '../core/sim';
 import { sectionAt, surfaceAt } from '../core/surface';
 import { zoneIndexAt } from '../core/zones';
 import { buildPath, type PathModel } from '../world/path';
 import { DAWN, themeFor, type Theme } from '../world/themes';
+import { assets } from '../assets/loader';
 import { Backdrops, Halos, LightPools, SkyDome } from './atmosphere';
 import { Bike } from './bike';
 import { Furniture } from './furniture';
@@ -104,6 +105,8 @@ export class GameView {
     this.sky = new Sky(this.scene, ts.stars);
     this.halos = new Halos(this.scene, this.path, this.level.id, this.theme.id, ts.segmentsAhead);
     this.dome = new SkyDome(this.scene, this.theme.fogColor, 0x03040a, opts.tier !== 'low');
+    const bodaSrc = assets.raw('boda');
+    if (bodaSrc) this.bike.useModel(bodaSrc);
     this.pools = new LightPools(this.scene, this.path, this.level.id, this.theme.id, ts.segmentsAhead);
     this.pools.mesh.visible = opts.tier !== 'low';
     this.backdrops = new Backdrops(this.scene, this.horizonCol, opts.tier);
@@ -111,6 +114,10 @@ export class GameView {
     this.resize();
   }
 
+  /** Debug access to the player bike (?debug=1). */
+  get debugBike(): Object3D {
+    return this.bike.group;
+  }
   /** Debug access to the scene graph (?debug=1). */
   get debugScene(): Scene {
     return this.scene;

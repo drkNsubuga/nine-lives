@@ -11,7 +11,10 @@ import { pipeline } from 'node:stream/promises';
 const token = process.env.SKETCHFAB_TOKEN;
 if (!token) { console.error('Set SKETCHFAB_TOKEN (Sketchfab account settings > API token).'); process.exit(1); }
 const H = { Authorization: `Token ${token}` };
-const OK = new Set(['cc0', 'by']); // Sketchfab licence slugs: CC0 and CC Attribution
+// Sketchfab licence labels: CC0 and plain CC Attribution only (no NC, ND or SA).
+const OK = new Set(['CC0 Public Domain', 'CC Attribution']);
+const slug = (l) => (l?.label === 'CC0 Public Domain' ? 'cc0' : l?.label === 'CC Attribution' ? 'by' : (l?.label ?? '?'));
+const MAX_FACES = Number(process.env.MAX_FACES ?? 30000);
 const [cmd, arg] = process.argv.slice(2);
 
 async function json(url) {
@@ -24,14 +27,14 @@ if (cmd === 'search') {
   const q = encodeURIComponent(arg ?? 'motorcycle');
   const d = await json(`https://api.sketchfab.com/v3/search?type=models&q=${q}&downloadable=true&sort_by=-likeCount&count=24`);
   for (const m of d.results) {
-    const lic = m.license?.slug ?? '?';
-    if (!OK.has(lic)) continue;
+    const lic = slug(m.license);
+    if (!OK.has(m.license?.label) || m.faceCount > MAX_FACES) continue;
     console.log(`${m.uid}  ${lic.padEnd(4)}  ${String(m.faceCount).padStart(7)} faces  ${m.name}  by ${m.user?.displayName}  ${m.viewerUrl}`);
   }
 } else if (cmd === 'get' && arg) {
   const meta = await json(`https://api.sketchfab.com/v3/models/${arg}`);
-  const lic = meta.license?.slug;
-  if (!OK.has(lic)) throw new Error(`licence "${lic}" is not CC0 or CC-BY`);
+  const lic = slug(meta.license);
+  if (!OK.has(meta.license?.label)) throw new Error(`licence "${lic}" is not CC0 or CC-BY`);
   const dl = await json(`https://api.sketchfab.com/v3/models/${arg}/download`);
   const url = dl.gltf?.url;
   if (!url) throw new Error('no glTF download offered');
