@@ -2,6 +2,7 @@ import { BufferGeometry, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial,
 import type { Level } from '../core/levels';
 import { roadElevation, type PathModel } from '../world/path';
 import { FLAT_HALF, noise2, riversFor, terrainColor, terrainOffset, zoneAt } from '../world/terrain';
+import { assets } from '../assets/loader';
 import { Builder } from './geo';
 import { toThree } from './road';
 
@@ -21,7 +22,7 @@ export class Terrain {
     const cols = lowDetail ? COLUMNS.filter((_, i) => i % 2 === 0 || i === COLUMNS.length - 1) : COLUMNS;
     const from = -BEHIND;
     const to = level.length + AHEAD;
-    const pos: number[] = [], col: number[] = [], idx: number[] = [];
+    const pos: number[] = [], col: number[] = [], uv: number[] = [], idx: number[] = [];
     let slices = 0;
     // one vertex row per slice and side: [centre-side column ... outer]
     for (const side of [-1, 1] as const) {
@@ -36,7 +37,9 @@ export class Terrain {
           pos.push(p.x, p.y + off - 0.02, p.z);
           const [r, g, b] = terrainColor(zone?.kind ?? 'plain', off, lat);
           const v = 0.82 + noise2(s / 9, l / 7) * 0.36; // patchy ground without textures
-          col.push(r * v, g * v, b * v);
+          const lift = 2.3; // the grey detail texture darkens; vertex colours are lifted to compensate
+          col.push(r * v * lift, g * v * lift, b * v * lift);
+          uv.push(l / 9, s / 9);
         }
         if (slices > 0) {
           const row = cols.length;
@@ -52,12 +55,13 @@ export class Terrain {
     const geo = new BufferGeometry();
     geo.setAttribute('position', new Float32BufferAttribute(pos, 3));
     geo.setAttribute('color', new Float32BufferAttribute(col, 3));
+    geo.setAttribute('uv', new Float32BufferAttribute(uv, 2));
     geo.setIndex(idx);
     geo.computeVertexNormals();
     // winding differs per side; flip normals that point down so lighting is consistent
     const n = geo.getAttribute('normal');
     for (let i = 0; i < n.count; i++) if (n.getY(i) < 0) n.setXYZ(i, -n.getX(i), -n.getY(i), -n.getZ(i));
-    const mat = new MeshLambertMaterial({ vertexColors: true, side: 2 });
+    const mat = new MeshLambertMaterial({ vertexColors: true, side: 2, map: assets.texture('grass') });
     this.geos.push(geo);
     this.mats.push(mat);
     const mesh = new Mesh(geo, mat);

@@ -1,4 +1,4 @@
-import { Group, type AnimationClip, type Object3D } from 'three';
+import { Group, RepeatWrapping, SRGBColorSpace, TextureLoader, type AnimationClip, type Object3D, type Texture } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { MANIFEST, type AssetEntry } from './manifest';
@@ -8,6 +8,7 @@ export class Assets {
   private loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   private cache = new Map<string, Object3D>();
   private clipCache = new Map<string, AnimationClip[]>();
+  private textures = new Map<string, Texture>();
 
   entries(kind: AssetEntry['kind'] = 'model'): AssetEntry[] {
     return MANIFEST.filter((e) => e.kind === kind);
@@ -33,6 +34,27 @@ export class Assets {
       done.set(e.id, 1);
       report();
     }));
+  }
+
+  /** Loads the small tiled ground textures (CC0). Failures are ignored: surfaces fall back to plain colours. */
+  async loadTextures(): Promise<void> {
+    const base = import.meta.env.BASE_URL ?? './';
+    const loader = new TextureLoader();
+    await Promise.all(this.entries('texture').map(async (e) => {
+      try {
+        const t = await loader.loadAsync(``);
+        t.wrapS = t.wrapT = RepeatWrapping;
+        t.colorSpace = SRGBColorSpace;
+        t.anisotropy = 4;
+        this.textures.set(e.id.replace(/^tex-/, ''), t);
+      } catch {
+        /* plain colour fallback */
+      }
+    }));
+  }
+
+  texture(name: string): Texture | null {
+    return this.textures.get(name) ?? null;
   }
 
   has(id: string): boolean {
