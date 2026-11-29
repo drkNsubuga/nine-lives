@@ -1,3 +1,4 @@
+import { blockedAt, isVehicle, separateTraffic, spawnClear } from './traffic';
 import { sweptHit } from './collision';
 import { BASE_SOS, DEFAULT_LOADOUT, POWERBANK_SOS, TYRE_GRIP, type Loadout } from './loadout';
 import { consume, gauge, initEnergy, limit as energyLimit, PUSH_SPEED, refill, regenerate, type BikeType } from './energy';
@@ -249,6 +250,7 @@ function cloneState(s: State): State {
   };
 }
 
+const specOf = (k: SpawnKind) => KIND_SPEC[k];
 export function targetSpeed(throttle: Throttle, level: Level, surfaceTop = SPEED_GO): number {
   if (throttle === 'stop') return 0;
   return throttle === 'go' ? surfaceTop : throttle === 'slow' ? Math.min(SPEED_SLOW, surfaceTop) : Math.min(level.cruise, surfaceTop);
@@ -443,9 +445,10 @@ export function step(prev: State, input: Input, dt: number, level: Level = DEFAU
         let lane = item.lane;
         if (lane === s.lane) lane = (lane + 1 + rngInt(rng, 0, 1)) % 3;
         const variant = rng.next() < 0.5 ? 1 : 0;
-        s.hazards.push(newHazard(s, 'taxi', LANE_X[lane]!, s.z - 70 - rng.next() * 20, variant));
+        const tz = s.z - 70 - rng.next() * 20;
+        if (spawnClear('taxi', LANE_X[lane]!, tz, KIND_SPEC.taxi.vz, s.hazards, specOf)) s.hazards.push(newHazard(s, 'taxi', LANE_X[lane]!, tz, variant));
       } else {
-        s.hazards.push(newHazard(s, k, LANE_X[item.lane]!, group.z));
+        if (!isVehicle({ kind: k } as Hazard) || spawnClear(k, LANE_X[item.lane]!, group.z, KIND_SPEC[k].vz, s.hazards, specOf)) s.hazards.push(newHazard(s, k, LANE_X[item.lane]!, group.z));
       }
     }
   }
@@ -465,7 +468,10 @@ export function step(prev: State, input: Input, dt: number, level: Level = DEFAU
     if (h.kind === 'taxi' && (h.variant & 1) === 1 && !h.latch && relNow > -28 && relNow < 10) {
       const d = s.x - h.x;
       if (Math.abs(d) < 0.15) h.latch = true;
-      else h.x += Math.sign(d) * Math.min(Math.abs(d), 4 * dt);
+      else {
+        const nx = h.x + Math.sign(d) * Math.min(Math.abs(d), 4 * dt);
+        if (!blockedAt(h, nx, s.hazards, specOf, 1)) h.x = nx;
+      }
     }
     if (h.kind === 'snatcher') {
       if (h.done) {
@@ -581,6 +587,7 @@ export function step(prev: State, input: Input, dt: number, level: Level = DEFAU
       events.push({ type: 'remedy', how: 'sos', t: s.t });
     }
   }
+  separateTraffic(s.hazards, dt, specOf);
   s.hazards = s.hazards.filter((h) => h.z - s.z > -95);
 
   // traffic signals
