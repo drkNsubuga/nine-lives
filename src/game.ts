@@ -189,6 +189,7 @@ export async function startGame(o: GameOptions): Promise<GameHandle> {
     [1.5, VOICE.tipLane],
     [8, VOICE.tipGo],
     [15, VOICE.tipJunction],
+    [22, VOICE.tipMirror],
   ];
 
   function snapshot(): Snapshot {

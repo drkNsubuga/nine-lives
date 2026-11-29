@@ -10,6 +10,7 @@
     "credits": "tsx scripts/credits.ts",
     "docs": "tsx scripts/docs-sync.ts",
     "gen:sfx": "node scripts/gen-sfx.mjs",
+    "e2e": "node scripts/e2e-smoke.mjs",
     "ingest:ai": "node scripts/ingest-ai-images.mjs",
     "build": "vite build && tsx scripts/budget-check.ts",
     "lint": "tsc --noEmit -p tsconfig.node.json"
