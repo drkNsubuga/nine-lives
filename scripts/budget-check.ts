@@ -1,0 +1,40 @@
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import { gzipSync } from 'node:zlib';
+
+const dist = 'dist';
+const BUDGET = { menuJsKB: 60, gameJsKB: 350, modelsKB: 2560, audioKB: 600 };
+
+function walk(dir: string): string[] {
+  try {
+    return readdirSync(dir).flatMap((f) => {
+      const p = join(dir, f);
+      return statSync(p).isDirectory() ? walk(p) : [p];
+    });
+  } catch {
+    return [];
+  }
+}
+const kb = (n: number) => n / 1024;
+const files = walk(dist);
+const js = files.filter((f) => f.endsWith('.js') && !/sw\.js|workbox/.test(f));
+const gz = js.map((f) => ({ f, kb: kb(gzipSync(readFileSync(f)).length), game: /game|three/i.test(f) }));
+// index entry is the menu; chunks with game/three in the name are lazy
+const menu = gz.filter((x) => !x.game).reduce((a, x) => a + x.kb, 0);
+const game = gz.filter((x) => x.game).reduce((a, x) => a + x.kb, 0);
+const models = files.filter((f) => /\.(glb|gltf|ktx2|png|jpg|webp)$/.test(f) && /models/.test(f)).reduce((a, f) => a + kb(statSync(f).size), 0);
+const audio = files.filter((f) => /\.(mp3|m4a|ogg|opus|wav)$/.test(f)).reduce((a, f) => a + kb(statSync(f).size), 0);
+
+const rows: [string, number, number][] = [
+  ['menu JS gzip', menu, BUDGET.menuJsKB],
+  ['game JS gzip', game, BUDGET.gameJsKB],
+  ['3D assets', models, BUDGET.modelsKB],
+  ['audio', audio, BUDGET.audioKB],
+];
+let fail = false;
+for (const [name, v, max] of rows) {
+  const ok = v <= max;
+  if (!ok) fail = true;
+  console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}: ${v.toFixed(1)} KB / ${max} KB`);
+}
+if (fail) process.exit(1);

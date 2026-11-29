@@ -1,0 +1,33 @@
+{
+  "version": "0.1.0",
+  "scripts": {
+    "preview": "vite preview",
+    "dev": "vite",
+    "test": "vitest run",
+    "sim": "tsx scripts/sim.ts",
+    "check": "svelte-check --tsconfig ./tsconfig.json",
+    "assets": "tsx scripts/assets.ts",
+    "build": "vite build && tsx scripts/budget-check.ts",
+    "lint": "tsc --noEmit -p tsconfig.node.json"
+  },
+  "name": "nine-lives",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^7.3.2",
+    "@types/node": "^26.6.11",
+    "@types/three": "^0.187.0",
+    "fast-check": "^4.11.0",
+    "svelte": "^5.59.2",
+    "svelte-check": "^4.7.8",
+    "tsx": "^4.23.15",
+    "typescript": "^6.0.3",
+    "vite": "^8.4.0",
+    "vite-plugin-pwa": "^2.0.0",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "three": "^0.187.0"
+  }
+}
