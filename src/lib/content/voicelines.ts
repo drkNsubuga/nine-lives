@@ -9,6 +9,7 @@ export const VOICE = {
   start: L('start', 'Nine lanterns. One passenger. Take the long way home.', 3),
   tipLane: L('tip_lane', 'Swipe left or right to change lane.', 2),
   tipGo: L('tip_go', 'Hold go to speed up, slow to ease off.', 2),
+  tipMirror: L('tip_mirror', 'Watch the mirrors. Red means something fast is behind you. Hold S or Shift to stop.', 2),
   tipJunction: L('tip_junction', 'At haunted junctions, slow to thirty.', 2),
   hit: L('hit', 'A lantern goes out.', 6),
   helmet: L('helmet', 'A helmet. A lantern relights.', 3),
