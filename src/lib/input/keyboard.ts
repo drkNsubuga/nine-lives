@@ -1,0 +1,26 @@
+import { Controls } from './controls';
+
+/** Keyboard parity: arrows / WASD. */
+export function bindKeyboard(c: Controls): () => void {
+  const down = (e: KeyboardEvent) => {
+    if (e.repeat) return;
+    switch (e.code) {
+      case 'ArrowLeft': case 'KeyA': c.queueLane(-1); break;
+      case 'ArrowRight': case 'KeyD': c.queueLane(1); break;
+      case 'ArrowUp': case 'KeyW': c.go = true; break;
+      case 'ArrowDown': case 'KeyS': c.slow = true; break;
+      default: return;
+    }
+    e.preventDefault();
+  };
+  const up = (e: KeyboardEvent) => {
+    if (e.code === 'ArrowUp' || e.code === 'KeyW') c.go = false;
+    if (e.code === 'ArrowDown' || e.code === 'KeyS') c.slow = false;
+  };
+  window.addEventListener('keydown', down);
+  window.addEventListener('keyup', up);
+  return () => {
+    window.removeEventListener('keydown', down);
+    window.removeEventListener('keyup', up);
+  };
+}

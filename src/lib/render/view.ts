@@ -1,0 +1,154 @@
+import { Color, FogExp2, HemisphereLight, PerspectiveCamera, Scene, WebGLRenderer } from 'three';
+import type { Level } from '../core/levels';
+import type { State } from '../core/sim';
+import { zoneIndexAt } from '../core/zones';
+import { DAWN, themeFor, type Theme } from '../world/themes';
+import { Bike } from './bike';
+import { Ghosts, Rain, Sky } from './ghosts';
+import { Hazards } from './hazards';
+import { PropField } from './props';
+import { TIERS, type Tier } from './quality';
+import { Road } from './road';
+
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+
+export interface ViewOptions {
+  canvas: HTMLCanvasElement;
+  level: Level;
+  tier: Tier;
+  reducedMotion: boolean;
+  antialias: boolean;
+}
+
+/** Everything three.js lives here. Reads sim state, never changes rules. */
+export class GameView {
+  readonly renderer: WebGLRenderer;
+  private scene = new Scene();
+  private camera = new PerspectiveCamera(62, 1, 0.3, 190);
+  private hemi: HemisphereLight;
+  private fog: FogExp2;
+  private road: Road;
+  private props: PropField;
+  private hazards = new Hazards();
+  private ghosts: Ghosts;
+  private rain: Rain;
+  private sky: Sky;
+  private bike = new Bike();
+  private theme: Theme;
+  private level: Level;
+  private tier: Tier;
+  private scale = 1;
+  private t = 0;
+  private dawn = 0;
+  private fogMul = 1;
+  private shake = 0;
+  private camX = 0;
+  private lastX = 0;
+  private fogColor = new Color();
+  private dawnFog = new Color(DAWN.fogColor);
+  private contextLost = false;
+  private onLost = (e: Event) => { e.preventDefault(); this.contextLost = true; };
+  private onRestored = () => { this.contextLost = false; };
+
+  constructor(private opts: ViewOptions) {
+    this.level = opts.level;
+    this.tier = opts.tier;
+    this.theme = themeFor(opts.level);
+    this.renderer = new WebGLRenderer({ canvas: opts.canvas, antialias: opts.antialias, powerPreference: 'high-performance' });
+    this.renderer.shadowMap.enabled = false;
+    opts.canvas.addEventListener('webglcontextlost', this.onLost);
+    opts.canvas.addEventListener('webglcontextrestored', this.onRestored);
+
+    this.fogColor.setHex(this.theme.fogColor);
+    this.scene.background = this.fogColor.clone();
+    this.fog = new FogExp2(this.theme.fogColor, this.theme.fogDensity);
+    this.scene.fog = this.fog;
+    this.hemi = new HemisphereLight(this.theme.hemiSky, this.theme.hemiGround, this.theme.hemiIntensity);
+    this.scene.add(this.hemi, this.bike.group);
+
+    const ts = TIERS[opts.tier];
+    this.road = new Road(this.scene, this.theme);
+    this.props = new PropField(this.scene, this.theme.id, ts.segmentsAhead);
+    this.scene.add(this.hazards.group);
+    this.ghosts = new Ghosts(this.scene, this.level);
+    this.rain = new Rain(this.scene, this.theme.rain ? ts.rain : 0);
+    this.sky = new Sky(this.scene, ts.stars);
+    this.resize();
+  }
+
+  get drawCalls(): number {
+    return this.renderer.info.render.calls;
+  }
+
+  setQuality(tier: Tier, scale: number): void {
+    this.tier = tier;
+    this.scale = scale;
+    this.resize();
+    this.rain.setVisible(this.theme.rain && TIERS[tier].rain > 0);
+  }
+
+  resize(): void {
+    const c = this.opts.canvas;
+    const w = c.clientWidth || window.innerWidth;
+    const h = c.clientHeight || window.innerHeight;
+    const dpr = Math.min(window.devicePixelRatio || 1, TIERS[this.tier].maxDpr) * this.scale;
+    this.renderer.setPixelRatio(dpr);
+    this.renderer.setSize(w, h, false);
+    this.camera.aspect = w / h;
+    // portrait phones: widen the field of view so all three lanes stay visible
+    this.camera.fov = this.camera.aspect < 0.8 ? 78 : 62;
+    this.camera.updateProjectionMatrix();
+  }
+
+  hitShake(): void {
+    if (!this.opts.reducedMotion) this.shake = 0.45;
+  }
+
+  render(s: State, dt: number, running: boolean): void {
+    if (this.contextLost) return;
+    this.t += dt;
+    const inZone = zoneIndexAt(s.z, this.level) >= 0;
+    // fog thickens inside a zone; dawn transition over 3 s on win
+    this.fogMul = lerp(this.fogMul, inZone ? 1.7 : 1, Math.min(1, dt * 2));
+    if (s.phase === 'win') this.dawn = Math.min(1, this.dawn + dt / 3);
+    const d = this.dawn;
+    this.fog.density = lerp(this.theme.fogDensity * this.fogMul, 0.008, d);
+    this.fog.color.setHex(this.theme.fogColor).lerp(this.dawnFog, d);
+    (this.scene.background as Color).copy(this.fog.color);
+    this.hemi.color.setHex(this.theme.hemiSky).lerp(new Color(DAWN.hemiSky), d);
+    this.hemi.groundColor.setHex(this.theme.hemiGround).lerp(new Color(DAWN.hemiGround), d);
+    this.hemi.intensity = lerp(this.theme.hemiIntensity, DAWN.hemiIntensity, d);
+
+    const laneVel = (s.x - this.lastX) / Math.max(dt, 1e-3);
+    this.lastX = s.x;
+    const blink = s.invuln > 0 && Math.floor(this.t * 10) % 2 === 0; // 5 Hz, under the 6 Hz cap
+    this.bike.update(s.x, s.z, laneVel, this.t, blink);
+    this.road.follow(s.z);
+    this.props.update(s.z);
+    this.hazards.update(s.hazards, this.t);
+    this.ghosts.update(s.z, this.t, inZone);
+    this.rain.update(s.z, running ? dt : 0);
+
+    // chase camera follows lateral motion smoothly
+    this.camX = lerp(this.camX, s.x * 0.6, Math.min(1, dt * 5));
+    this.shake = Math.max(0, this.shake - dt);
+    const sh = this.shake > 0 ? (Math.sin(this.t * 90) * this.shake * 0.25) : 0;
+    this.camera.position.set(this.camX + sh, 3.5 + Math.abs(sh) * 0.4, -s.z + 7.2);
+    this.camera.lookAt(this.camX * 0.5, 1.3, -s.z - 14);
+    this.sky.update(this.camera.position, lerp(this.theme.starAlpha, 0, d));
+    this.renderer.render(this.scene, this.camera);
+  }
+
+  dispose(): void {
+    this.opts.canvas.removeEventListener('webglcontextlost', this.onLost);
+    this.opts.canvas.removeEventListener('webglcontextrestored', this.onRestored);
+    this.bike.dispose();
+    this.road.dispose();
+    this.props.dispose();
+    this.hazards.dispose();
+    this.ghosts.dispose();
+    this.rain.dispose();
+    this.sky.dispose();
+    this.renderer.dispose();
+  }
+}
