@@ -1,6 +1,7 @@
 import { noiseBuffer, ramp, type Mixer } from './mixer';
 
 export type SfxName = 'swish' | 'lifeLost' | 'hit' | 'pothole' | 'helmet' | 'zoneWarning' | 'zoneSpeeding' | 'whisper' | 'gameOver' | 'win' | 'tick' | 'horn' | 'skid' | 'violation' | 'thunder' | 'passby'
+  | 'dog' | 'goat' | 'cow'
   | 'cough' | 'stall' | 'limp' | 'robbed' | 'flashclick' | 'sosdial' | 'charge' | 'alert';
 
 function env(g: GainNode, ctx: AudioContext, t0: number, attack: number, peak: number, decay: number): void {
@@ -62,6 +63,17 @@ export function playSfx(m: Mixer, name: SfxName): void {
       break;
     case 'passby':
       noise(m, s, t, 0.9, 0.22, { type: 'bandpass', from: 1500, to: 300, q: 0.9 });
+      break;
+    case 'dog': // two short barks
+      for (const dt of [0, 0.22]) { tone(m, s, 'sawtooth', 420, t + dt, 0.004, 0.2, 0.1, 260); noise(m, s, t + dt, 0.12, 0.14, { type: 'bandpass', from: 1100, to: 600, q: 1.5 }); }
+      break;
+    case 'goat': // a wobbling bleat
+      for (const dt of [0, 0.09, 0.18, 0.27]) tone(m, s, 'sawtooth', 520 - dt * 120, t + dt, 0.01, 0.1, 0.1, 440);
+      noise(m, s, t, 0.4, 0.05, { type: 'bandpass', from: 900, to: 700, q: 2 });
+      break;
+    case 'cow': // a long low moo
+      tone(m, s, 'sawtooth', 135, t, 0.15, 0.2, 1.1, 96);
+      tone(m, s, 'triangle', 270, t + 0.05, 0.15, 0.1, 1.0, 190);
       break;
     case 'cough': // petrol engine misfiring: a dull putter
       tone(m, s, 'sawtooth', 90, t, 0.005, 0.25, 0.09, 55);

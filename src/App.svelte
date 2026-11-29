@@ -8,7 +8,8 @@
   import About from './screens/About.svelte';
   import GhostLight from './lib/ui/GhostLight.svelte';
   import SettingsDialog from './lib/ui/SettingsDialog.svelte';
-  import { settings } from './lib/settings.svelte';
+  import { settings, ui } from './lib/settings.svelte';
+  import { soundFor, uiAudio } from './lib/audio/ui';
 
   function parse(): { name: string; params: URLSearchParams } {
     const h = location.hash.replace(/^#\/?/, '');
@@ -23,6 +24,38 @@
   });
   $effect(() => {
     document.documentElement.dataset.theme = settings.theme;
+  });
+  // menu sounds: unlock on the first tap, click and hover effects, ambience on every screen except the ride
+  const INTERACTIVE = 'a, button, [role="tab"], label.card, summary';
+  $effect(() => {
+    const active = () => route.name !== 'play' || ui.settingsOpen;
+    const unlock = () => uiAudio.unlock();
+    const click = (e: Event) => {
+      const el = (e.target as Element | null)?.closest(INTERACTIVE);
+      if (!el || !active() || (el as HTMLButtonElement).disabled) return;
+      uiAudio.play(soundFor(el));
+    };
+    const over = (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse' || !active()) return;
+      const el = (e.target as Element | null)?.closest(INTERACTIVE);
+      if (el && !(el as HTMLButtonElement).disabled && !(el.contains(e.relatedTarget as Node | null))) uiAudio.play('hover');
+    };
+    window.addEventListener('pointerdown', unlock);
+    window.addEventListener('keydown', unlock);
+    window.addEventListener('click', click, true);
+    window.addEventListener('pointerover', over);
+    return () => {
+      window.removeEventListener('pointerdown', unlock);
+      window.removeEventListener('keydown', unlock);
+      window.removeEventListener('click', click, true);
+      window.removeEventListener('pointerover', over);
+    };
+  });
+  $effect(() => {
+    uiAudio.setVolumes({ sfx: settings.sfx * settings.master, music: settings.music * settings.master, enabled: settings.sound !== 'silent' });
+  });
+  $effect(() => {
+    if (route.name === 'play') uiAudio.stopAmbience(); else uiAudio.startAmbience();
   });
 </script>
 

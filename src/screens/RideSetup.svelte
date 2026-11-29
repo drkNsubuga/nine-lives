@@ -66,8 +66,8 @@
   </section>
 
   <div class="go">
-    <button class="btn primary big" onclick={() => start(true)}>Start with sound</button>
-    <button class="btn ghost big" onclick={() => start(false)}>Start silent</button>
+    <button class="btn primary big" data-sound="start" onclick={() => start(true)}>Start with sound</button>
+    <button class="btn ghost big" data-sound="start" onclick={() => start(false)}>Start silent</button>
   </div>
   <p class="tip">Voice guidance and sound can be changed any time in Settings.</p>
 </main>

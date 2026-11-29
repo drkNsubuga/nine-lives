@@ -69,7 +69,7 @@
   <form method="dialog" class="wrap" onsubmit={(e) => e.preventDefault()}>
     <header>
       <h2 id="st">Settings</h2>
-      <button type="button" class="x" onclick={() => (ui.settingsOpen = false)} aria-label="Close settings">✕</button>
+      <button type="button" class="x" data-sound="close" onclick={() => (ui.settingsOpen = false)} aria-label="Close settings">✕</button>
     </header>
 
     <section>
@@ -136,7 +136,7 @@
     </section>
 
     <p class="note" role="status">{note}</p>
-    <button type="button" class="btn primary done" onclick={() => (ui.settingsOpen = false)}>Done</button>
+    <button type="button" class="btn primary done" data-sound="close" onclick={() => (ui.settingsOpen = false)}>Done</button>
   </form>
 </dialog>
 
