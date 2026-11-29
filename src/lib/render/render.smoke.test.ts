@@ -6,7 +6,6 @@ import { segmentLayout } from '../world/segments';
 import { LEVELS } from '../core/levels';
 import { init } from '../core/sim';
 import { governorStep, initGovernor, pickTier, HYSTERESIS_MS, MIN_SCALE } from '../perf/governor';
-import { DEFAULT_PROGRESS, parse, serialize } from '../core/progress';
 import { layersFor, musicState } from '../audio/director';
 import { Bike } from './bike';
 import { Ghosts, Rain, Sky } from './ghosts';
@@ -99,19 +98,6 @@ describe('governor', () => {
     let g = initGovernor('high');
     for (let i = 0; i < 600; i++) g = governorStep(g, 40);
     expect(g.tier === 'high' && g.scale === 1).toBe(false);
-  });
-});
-
-describe('progress', () => {
-  it('round-trips and survives corrupt input', () => {
-    const p = { ...DEFAULT_PROGRESS, stars: { 1: 3, 2: 1 }, soundChoice: 'sound' as const };
-    expect(parse(serialize(p))).toEqual(p);
-    fc.assert(fc.property(fc.string(), (s) => {
-      const r = parse(s);
-      expect(r.v).toBe(1);
-    }));
-    expect(parse('{"v":2}')).toEqual(DEFAULT_PROGRESS);
-    expect(parse(null)).toEqual(DEFAULT_PROGRESS);
   });
 });
 

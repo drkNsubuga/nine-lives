@@ -1,6 +1,7 @@
 import { noiseBuffer, ramp, type Mixer } from './mixer';
 
-export type SfxName = 'swish' | 'lifeLost' | 'hit' | 'pothole' | 'helmet' | 'zoneWarning' | 'zoneSpeeding' | 'whisper' | 'gameOver' | 'win' | 'tick' | 'horn' | 'skid' | 'violation' | 'thunder' | 'passby';
+export type SfxName = 'swish' | 'lifeLost' | 'hit' | 'pothole' | 'helmet' | 'zoneWarning' | 'zoneSpeeding' | 'whisper' | 'gameOver' | 'win' | 'tick' | 'horn' | 'skid' | 'violation' | 'thunder' | 'passby'
+  | 'cough' | 'stall' | 'limp' | 'robbed' | 'flashclick' | 'sosdial' | 'charge' | 'alert';
 
 function env(g: GainNode, ctx: AudioContext, t0: number, attack: number, peak: number, decay: number): void {
   g.gain.setValueAtTime(0.0001, t0);
@@ -61,6 +62,37 @@ export function playSfx(m: Mixer, name: SfxName): void {
       break;
     case 'passby':
       noise(m, s, t, 0.9, 0.22, { type: 'bandpass', from: 1500, to: 300, q: 0.9 });
+      break;
+    case 'cough': // petrol engine misfiring: a dull putter
+      tone(m, s, 'sawtooth', 90, t, 0.005, 0.25, 0.09, 55);
+      noise(m, s, t, 0.12, 0.12, { type: 'lowpass', from: 500, to: 120 });
+      break;
+    case 'stall':
+      tone(m, s, 'sawtooth', 70, t, 0.01, 0.3, 0.7, 28);
+      noise(m, s, t, 0.5, 0.1, { type: 'lowpass', from: 300, to: 60 });
+      break;
+    case 'limp': // electric limp-mode warning: two soft beeps
+      tone(m, s, 'sine', 740, t, 0.005, 0.18, 0.12);
+      tone(m, s, 'sine', 740, t + 0.22, 0.005, 0.18, 0.12);
+      break;
+    case 'alert': // a low-power chime
+      tone(m, s, 'triangle', 520, t, 0.01, 0.2, 0.5);
+      tone(m, s, 'triangle', 392, t + 0.18, 0.01, 0.2, 0.7);
+      break;
+    case 'robbed':
+      tone(m, s, 'sine', 196, t, 0.02, 0.35, 1.4, 130);
+      noise(m, s, t, 0.3, 0.12, { type: 'lowpass', from: 800, to: 150 });
+      break;
+    case 'flashclick':
+      tone(m, s, 'square', 1800, t, 0.002, 0.06, 0.03);
+      tone(m, s, 'sine', 600, t + 0.03, 0.002, 0.1, 0.12);
+      break;
+    case 'sosdial': // phone dial beeps
+      for (let i = 0; i < 4; i++) tone(m, s, 'sine', i % 2 ? 940 : 770, t + i * 0.12, 0.003, 0.14, 0.08);
+      break;
+    case 'charge':
+      tone(m, s, 'triangle', 440, t, 0.01, 0.2, 0.3);
+      tone(m, s, 'triangle', 660, t + 0.12, 0.01, 0.2, 0.5);
       break;
     case 'swish':
       noise(m, s, t, 0.12, 0.25, { type: 'bandpass', from: 600, to: 2400, q: 1.2 });
@@ -178,6 +210,34 @@ export function createAmbience(m: Mixer): { stop(): void } {
       window.clearInterval(chirp);
       ramp(g.gain, 0, ctx, 0.2);
       setTimeout(() => src.stop(), 800);
+    },
+  };
+}
+
+/** Electric motor: a rising whine plus a low hum. Gain 0 until `update`. */
+export function createEvWhine(m: Mixer): EngineHum {
+  const { ctx } = m;
+  const a = ctx.createOscillator();
+  const b = ctx.createOscillator();
+  a.type = 'sine';
+  b.type = 'triangle';
+  const g = ctx.createGain();
+  g.gain.value = 0;
+  a.connect(g);
+  b.connect(g);
+  g.connect(m.sfx);
+  a.start();
+  b.start();
+  return {
+    update(speed) {
+      const k = Math.min(1, speed / 30);
+      ramp(a.frequency, 320 + k * 1100, ctx, 0.12);
+      ramp(b.frequency, 160 + k * 550, ctx, 0.12);
+      ramp(g.gain, speed < 0.5 ? 0.0 : 0.02 + k * 0.045, ctx, 0.15);
+    },
+    stop() {
+      ramp(g.gain, 0, ctx, 0.1);
+      setTimeout(() => { a.stop(); b.stop(); }, 400);
     },
   };
 }
