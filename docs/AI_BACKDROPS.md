@@ -11,3 +11,5 @@ The game works without them. To add them:
 3. Run `npm run ingest:ai` then `npm run credits` and `npm run assets`.
 
 Missing slots are skipped. Low quality tier shows only the hills.
+
+Shipped layers are procedural (own work): run node scripts/gen-backdrops.mjs then npm run ingest:ai. Replace with AI images any time by writing the same files and meta.json (license may be omitted for generated-ai).

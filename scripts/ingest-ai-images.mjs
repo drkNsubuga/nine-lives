@@ -17,8 +17,8 @@ for (const [slot, [w, h]] of Object.entries(SLOTS)) {
   const out = `public/textures/bg-${slot}.webp`;
   execFileSync('ffmpeg', ['-y', '-v', 'error', '-i', src, '-vf', `scale=${w}:${h}`, '-c:v', 'libwebp', '-q:v', '60', '-pix_fmt', 'yuva420p', out], { stdio: 'pipe' });
   entries.push({
-    id: `bg-${slot}`, kind: 'texture', file: `textures/bg-${slot}.webp`, name: `AI backdrop: ${slot}`, author: 'project author (AI-assisted)',
-    license: 'generated-ai', url: 'https://github.com/', note: `tool: ${m.tool}; generated ${m.date}; prompt: ${m.prompt}`,
+    id: `bg-${slot}`, kind: 'texture', file: `textures/bg-${slot}.webp`, name: `Backdrop: ${slot}`, author: m.license === 'own' ? 'project author' : 'project author (AI-assisted)',
+    license: m.license ?? 'generated-ai', url: 'https://github.com/', note: `tool: ${m.tool}; generated ${m.date}; prompt: ${m.prompt}`,
   });
   console.log(`ok ${slot} ${w}x${h}`);
 }
