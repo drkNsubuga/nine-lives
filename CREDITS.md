@@ -54,6 +54,9 @@ Every asset in the game is listed here and in the in-game About screen. Allowed 
 | IM Fell English (italic 400) | Igino Marini | OFL-1.1 | https://fonts.google.com/specimen/IM+Fell+English | font: fonts/imfell-italic-400.woff2 |
 | IM Fell English (normal 400) | Igino Marini | OFL-1.1 | https://fonts.google.com/specimen/IM+Fell+English | font: fonts/imfell-normal-400.woff2 |
 | Cinzel (normal 600) | Natanael Gama | OFL-1.1 | https://fonts.google.com/specimen/Cinzel | font: fonts/cinzel-normal-600.woff2 |
+| Backdrop: hills | project author | own | https://github.com/ | texture: textures/bg-hills.webp (tool: scripts/gen-backdrops.mjs (procedural, no AI model); generated 2026-11-29; prompt: procedural hills silhouette, deterministic seed, night palette) |
+| Backdrop: town | project author | own | https://github.com/ | texture: textures/bg-town.webp (tool: scripts/gen-backdrops.mjs (procedural, no AI model); generated 2026-11-29; prompt: procedural town silhouette, deterministic seed, night palette) |
+| Backdrop: trees | project author | own | https://github.com/ | texture: textures/bg-trees.webp (tool: scripts/gen-backdrops.mjs (procedural, no AI model); generated 2026-11-29; prompt: procedural trees silhouette, deterministic seed, night palette) |
 
 ## Data and references
 - Road safety figures in `src/lib/content/lessons.ts`: each lesson cites its source with the retrieval date. Cited, not redistributed.
