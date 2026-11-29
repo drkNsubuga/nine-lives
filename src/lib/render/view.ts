@@ -11,6 +11,7 @@ import { Bike } from './bike';
 import { Furniture } from './furniture';
 import { Ghosts, Sky } from './ghosts';
 import { HeavyRain } from './rain';
+import { Signs } from './signs';
 import { Hazards } from './hazards';
 import { PropField } from './props';
 import { TIERS, type Tier } from './quality';
@@ -45,6 +46,7 @@ export class GameView {
   private ghosts: Ghosts;
   private furniture: Furniture;
   private rain: HeavyRain;
+  private signs: Signs;
   private lightningT = -1;
   private sky: Sky;
   private spray: Spray;
@@ -104,6 +106,7 @@ export class GameView {
     this.ghosts = new Ghosts(this.scene, this.level, this.path, this.hazards.creatures);
     this.furniture = new Furniture(this.scene, this.level, this.path);
     this.spray = new Spray(this.scene);
+    this.signs = new Signs(this.scene, this.level, this.path);
     this.rain = new HeavyRain(this.scene, this.theme.rain ? ts.rain : 0);
     this.grade(opts.tier);
     this.sky = new Sky(this.scene, ts.stars);
@@ -273,6 +276,7 @@ export class GameView {
     this.furniture.dispose();
     this.spray.dispose();
     this.rain.dispose();
+    this.signs.dispose();
     this.sky.dispose();
     this.halos.dispose();
     this.dome.dispose();

@@ -14,7 +14,8 @@ import type { SfxName } from './lib/audio/synth';
 import { Voice } from './lib/audio/voice';
 import type { Line } from './lib/audio/voice-queue';
 import { lessonForHit } from './lib/content/lessons';
-import { energyLow, HIT_VOICE, RULE_VOICE, SURFACE_VOICE, VOICE } from './lib/content/voicelines';
+import { energyLow, HIT_VOICE, RULE_VOICE, SIGN_VOICE, SURFACE_VOICE, VOICE } from './lib/content/voicelines';
+import { signsFor } from './lib/world/signs';
 import { bindKeyboard } from './lib/input/keyboard';
 import { Controls } from './lib/input/controls';
 import { bindSwipe } from './lib/input/touch';
@@ -163,6 +164,9 @@ export async function startGame(o: GameOptions): Promise<GameHandle> {
   let raf = 0;
   let paused = false;
   let slowmo = 0;
+  const roadSigns = signsFor(level);
+  let signNext = 0;
+  const signSeen = new Set<string>();
   let disposed = false;
   let zonesPassed = 0;
   let prevLives = state.lives;
@@ -358,6 +362,11 @@ export async function startGame(o: GameOptions): Promise<GameHandle> {
     if (guard >= 6) acc = 0;
     if (state.phase !== 'playing') finish();
 
+    // road signs: the narrator names each kind the first time the rider reaches one
+    while (signNext < roadSigns.length && state.z >= roadSigns[signNext]!.at - 32) {
+      const k = roadSigns[signNext++]!.kind;
+      if (!signSeen.has(k) && state.phase === 'playing') { signSeen.add(k); say(SIGN_VOICE[k]); }
+    }
     // tutorial lines in the first 20 s (skippable)
     if (!tutorialDone && state.phase === 'playing') {
       const t = tutorial[tutorialStep];
@@ -445,6 +454,7 @@ export async function startGame(o: GameOptions): Promise<GameHandle> {
       zonesPassed = 0;
       prevLives = state.lives;
       tutorialDone = true;
+      signNext = 0;
       paused = false;
       audio.setPaused(false);
       behind = [];
