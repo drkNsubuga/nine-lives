@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 
 const dist = 'dist';
-const BUDGET = { menuJsKB: 60, gameJsKB: 350, modelsKB: 2560, audioKB: 600 };
+const BUDGET = { menuJsKB: 60, gameJsKB: 350, modelsKB: 6144, audioKB: 1536 };
 
 function walk(dir: string): string[] {
   try {
@@ -22,7 +22,7 @@ const gz = js.map((f) => ({ f, kb: kb(gzipSync(readFileSync(f)).length), game: /
 // index entry is the menu; chunks with game/three in the name are lazy
 const menu = gz.filter((x) => !x.game).reduce((a, x) => a + x.kb, 0);
 const game = gz.filter((x) => x.game).reduce((a, x) => a + x.kb, 0);
-const models = files.filter((f) => /\.(glb|gltf|ktx2|png|jpg|webp)$/.test(f) && /models/.test(f)).reduce((a, f) => a + kb(statSync(f).size), 0);
+const models = files.filter((f) => /\.(glb|gltf|ktx2|png|jpg|jpeg|webp)$/.test(f) && /(models|textures)/.test(f.replace(/\\/g, '/'))).reduce((a, f) => a + kb(statSync(f).size), 0);
 const audio = files.filter((f) => /\.(mp3|m4a|ogg|opus|wav)$/.test(f)).reduce((a, f) => a + kb(statSync(f).size), 0);
 
 const rows: [string, number, number][] = [

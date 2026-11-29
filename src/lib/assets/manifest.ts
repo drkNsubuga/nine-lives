@@ -1,0 +1,13 @@
+import type { AssetEntry } from './manifest.types';
+import { MODELS } from './manifest.models';
+import { AUDIO } from './manifest.audio';
+import { FONTS } from './manifest.fonts';
+import { TEXTURES } from './manifest.textures';
+
+export type { AssetEntry, AssetKind } from './manifest.types';
+
+/**
+ * Every shipped third-party or own asset. The build fails when an entry has a forbidden or unknown licence,
+ * a missing file, or is missing from CREDITS.md. See scripts/assets.ts.
+ */
+export const MANIFEST: readonly AssetEntry[] = [...MODELS, ...TEXTURES, ...AUDIO, ...FONTS];

@@ -11,3 +11,4 @@ dev-dist
 coverage
 .vite
 # NOTE: never ignore .kiro/ (Kiroween rule)
+.assets-cache
