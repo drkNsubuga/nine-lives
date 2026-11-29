@@ -59,3 +59,34 @@ export function brakeDistance(speed: number, grip: number): number {
 export function topSpeed(surface: Surface, max = 30): number {
   return max - surface.rolling * 3;
 }
+
+/** Road grade (percent, positive climbs) at distance z. */
+export function gradeAt(level: Level, z: number): number {
+  return sectionAt(level, z).grade ?? 0;
+}
+
+/** Height of the road above its start (metres per metre of grade/100), integrated across sections. Pure. */
+export function elevationAt(level: Level, z: number): number {
+  let y = 0;
+  for (const s of level.sections) {
+    const g = (s.grade ?? 0) / 100;
+    if (z <= s.from) break;
+    y += g * (Math.min(z, s.to) - s.from);
+  }
+  return y;
+}
+
+/** Acceleration multiplier: climbs slow you down, descents help a little. Always in [0.3, 1.15]. */
+export function gradeAccel(grade: number): number {
+  return Math.max(0.3, Math.min(1.15, 1 - 0.04 * grade));
+}
+
+/** Braking multiplier: braking downhill needs more distance. Always in [0.5, 1.3]. */
+export function gradeBrake(grade: number): number {
+  return Math.max(0.5, Math.min(1.3, 1 + 0.035 * grade));
+}
+
+/** Braking distance with grip and grade (positive grade = uphill = shorter). */
+export function brakeDistanceOnGrade(speed: number, grip: number, grade: number): number {
+  return (speed * speed) / (2 * A_BRAKE * Math.max(0.05, grip) * gradeBrake(grade));
+}

@@ -1,10 +1,12 @@
 import { sweptHit } from './collision';
+import { BASE_SOS, DEFAULT_LOADOUT, POWERBANK_SOS, TYRE_GRIP, type Loadout } from './loadout';
+import { consume, gauge, initEnergy, limit as energyLimit, PUSH_SPEED, refill, regenerate, type BikeType } from './energy';
 import { DEFAULT_LEVEL, type Level, type SpawnKind, type SurfaceId } from './levels';
 import { applyHelmet, applyHit, clampLives, tickInvuln } from './lives';
 import { mulberry32, rngInt } from './rng';
 import { LANE_X, SLOW_VEHICLES, planSpawn } from './spawn';
-import { A_BRAKE, G_LAT, bendDrift, sectionAt, surfaceAt, topSpeed } from './surface';
-import { drainStep, isRed, zoneAt, zoneIndexAt, zoneWarningDue } from './zones';
+import { A_BRAKE, G_LAT, bendDrift, gradeAccel, gradeAt, gradeBrake, sectionAt, surfaceAt, topSpeed } from './surface';
+import { drainStep, isRed, stationAt, zoneAt, zoneIndexAt, zoneWarningDue } from './zones';
 
 export const FIXED_DT = 1 / 60;
 export const SPEED_GO = 30;
@@ -17,15 +19,29 @@ export const WALK_TRIGGER = 45;
 export const ROAD_EDGE = 4.5;
 export const CRASH_EDGE = 5.3;
 export const STOP_SPEED = 10;
+/** Refuelling and charging need a crawl (the SLOW button holds 8 u/s). */
+export const REFILL_SPEED = 8.5;
+/** A roadblock or decoy arms when you slow below this near it; speed above ESCAPE cancels it. */
+export const TRAP_SLOW = 9;
+export const TRAP_ESCAPE = 15;
+export const TRAP_RANGE = 14;
 const OMEGA = 28;
 const DRIFT_SCALE = 45;
 const LATERAL_SUBSTEP = 1 / 120;
+const SNATCH_SECONDS = 2.2;
+const SNATCH_SECONDS_VEST = 3.4;
+const TRAP_SECONDS = 3;
+const TRAP_SECONDS_VEST = 4.2;
 
 export type Throttle = 'go' | 'slow' | 'none';
 export interface Input {
   /** One-shot lane change request: -1 left, +1 right, 0 none. */
   lane: -1 | 0 | 1;
   throttle: Throttle;
+  /** One-shot headlight flash. Scares off a snatcher that is close. */
+  flash?: boolean;
+  /** One-shot emergency call. Uses one SOS charge. */
+  sos?: boolean;
 }
 export const NO_INPUT: Input = { lane: 0, throttle: 'none' };
 
@@ -36,20 +52,30 @@ export interface Hazard {
   z: number;
   /** Absolute velocity along the road. */
   vz: number;
-  /** Crossing direction (+1 / -1) for pedestrians and animals, else 0. */
+  /** Crossing direction (+1 / -1) for pedestrians and animals, else 0. A snatcher uses it as its side. */
   dir: number;
   walking: boolean;
   /** Already collided or collected; renderers may fade it. */
   done: boolean;
   /** Animal: 0 dog, 1 goat, 2 cow. Taxi: bit 0 = cuts in. */
   variant: number;
-  /** Behaviour latch: matatu stopped / taxi cut in done. */
+  /** Behaviour latch: matatu stopped / taxi cut in done / snatcher alongside. */
   latch: boolean;
+  /** Seconds spent alongside (snatcher). */
+  timer: number;
 }
 
 export type Phase = 'playing' | 'win' | 'over';
 export type HitKind = SpawnKind | 'offroad';
 export type RuleId = 'redlight' | 'checkpoint' | 'left_overtake' | 'speeding' | 'school_speeding' | 'zebra_speeding';
+export type RemedyKind = 'flash' | 'sos' | 'escape' | 'safe';
+
+export interface Stats {
+  helmets: number;
+  remedies: number;
+  robbed: number;
+  refuels: number;
+}
 
 export interface State {
   seed: number;
@@ -75,17 +101,48 @@ export interface State {
   sliding: boolean;
   hitCounts: Record<string, number>;
   violations: Record<string, number>;
+  // v2: bike, energy, kit and threats
+  bike: BikeType;
+  fuel: number;
+  charge: number;
+  coughing: boolean;
+  sos: number;
+  flashCd: number;
+  sosCd: number;
+  /** Seconds a roadblock or decoy has held the rider (-1 = none). */
+  ambush: number;
+  ambushSpawned: boolean[];
+  helmetCharges: number;
+  reserveLeft: boolean;
+  vest: boolean;
+  tyres: boolean;
+  headlight: boolean;
+  lowWarned: [boolean, boolean];
+  /** True once the gauge has been below 0.9 since the last refill, so a refill announces itself once. */
+  needsRefill: boolean;
+  stats: Stats;
 }
 
 export type SimEvent =
   | { type: 'hit'; kind: HitKind; lives: number; t: number }
   | { type: 'helmet'; lives: number; t: number }
+  | { type: 'helmet_saved'; t: number }
   | { type: 'zone_warning'; zone: number; t: number }
   | { type: 'zone_speeding'; lives: number; rule: RuleId; t: number }
   | { type: 'violation'; rule: RuleId; lives: number; t: number }
   | { type: 'surface_warning'; surface: SurfaceId; t: number }
   | { type: 'signal_warning'; red: boolean; t: number }
   | { type: 'slide'; surface: SurfaceId; t: number }
+  | { type: 'energy_low'; critical: boolean; t: number }
+  | { type: 'energy_empty'; t: number }
+  | { type: 'reserve'; t: number }
+  | { type: 'refuel_done'; t: number }
+  | { type: 'flash'; t: number }
+  | { type: 'sos'; left: number; t: number }
+  | { type: 'snatcher_near'; t: number }
+  | { type: 'ambush_warning'; t: number }
+  | { type: 'robbed'; by: 'snatcher' | 'trap'; lives: number; t: number }
+  | { type: 'remedy'; how: RemedyKind; t: number }
   | { type: 'win'; lives: number; t: number }
   | { type: 'over'; t: number };
 
@@ -108,16 +165,20 @@ export const KIND_SPEC: Record<SpawnKind, KindSpec> = {
   taxi: { halfLen: 2.2, radius: 1.4, vz: 34, damage: 1 },
   police: { halfLen: 2.3, radius: 1.4, vz: 0, damage: 1 },
   animal: { halfLen: 0.9, radius: 0.9, vz: 0, damage: 1 },
+  snatcher: { halfLen: 1.4, radius: 1.1, vz: 36, damage: 1 },
+  roadblock: { halfLen: 1.0, radius: 1.6, vz: 0, damage: 1 },
+  decoy: { halfLen: 1.5, radius: 1.4, vz: 0, damage: 1 },
 };
 /** Crossing speed (units/s) per animal variant: dog, goat, cow. */
 const ANIMAL_WALK = [3.2, 1.8, 1.0] as const;
 const PED_WALK = 2.2;
 
 function newHazard(s: State, kind: SpawnKind, x: number, z: number, variant = 0, dir = 0): Hazard {
-  return { id: s.nextHazardId++, kind, x, z, vz: KIND_SPEC[kind].vz, dir, walking: false, done: false, variant, latch: false };
+  return { id: s.nextHazardId++, kind, x, z, vz: KIND_SPEC[kind].vz, dir, walking: false, done: false, variant, latch: false, timer: 0 };
 }
 
-export function init(seed: number, level: Level = DEFAULT_LEVEL): State {
+export function init(seed: number, level: Level = DEFAULT_LEVEL, loadout: Loadout = DEFAULT_LOADOUT): State {
+  const e = initEnergy(loadout.bike);
   const s: State = {
     seed,
     levelId: level.id,
@@ -141,8 +202,34 @@ export function init(seed: number, level: Level = DEFAULT_LEVEL): State {
     sliding: false,
     hitCounts: {},
     violations: {},
+    bike: loadout.bike,
+    fuel: e.fuel,
+    charge: e.charge,
+    coughing: false,
+    sos: BASE_SOS + (loadout.powerbank ? POWERBANK_SOS : 0),
+    flashCd: 0,
+    sosCd: 0,
+    ambush: -1,
+    ambushSpawned: level.ambushes.map(() => false),
+    helmetCharges: loadout.helmet ? 1 : 0,
+    reserveLeft: loadout.reserve,
+    vest: loadout.vest,
+    tyres: loadout.tyres,
+    headlight: loadout.headlight,
+    lowWarned: [false, false],
+    needsRefill: false,
+    stats: { helmets: 0, remedies: 0, robbed: 0, refuels: 0 },
   };
   for (const cp of level.checkpoints) s.hazards.push(newHazard(s, 'police', LANE_X[0], cp));
+  level.ambushes.forEach((a, i) => {
+    if (a.kind === 'roadblock') {
+      s.hazards.push(newHazard(s, 'roadblock', LANE_X[0], a.at), newHazard(s, 'roadblock', LANE_X[1], a.at));
+      s.ambushSpawned[i] = true;
+    } else if (a.kind === 'decoy') {
+      s.hazards.push(newHazard(s, 'decoy', 5.2, a.at));
+      s.ambushSpawned[i] = true;
+    }
+  });
   return s;
 }
 
@@ -153,8 +240,11 @@ function cloneState(s: State): State {
     zoneWarned: [...s.zoneWarned],
     sectionWarned: [...s.sectionWarned],
     signalWarned: [...s.signalWarned],
+    ambushSpawned: [...s.ambushSpawned],
+    lowWarned: [...s.lowWarned],
     hitCounts: { ...s.hitCounts },
     violations: { ...s.violations },
+    stats: { ...s.stats },
   };
 }
 
@@ -188,6 +278,18 @@ function laneOf(x: number): number {
   return x < -1.5 ? 0 : x > 1.5 ? 2 : 1;
 }
 
+function rob(s: State, events: SimEvent[], by: 'snatcher' | 'trap'): void {
+  s.lives = clampLives(s.lives - 1);
+  s.sos = 0;
+  s.stats.robbed++;
+  events.push({ type: 'robbed', by, lives: s.lives, t: s.t });
+}
+
+function flee(h: Hazard): void {
+  h.done = true;
+  h.vz = 42;
+}
+
 /** Pure fixed-step update. `dt` may exceed 1/60 (swept collisions keep it safe). */
 export function step(prev: State, input: Input, dt: number, level: Level = DEFAULT_LEVEL): { state: State; events: SimEvent[] } {
   const s = cloneState(prev);
@@ -200,10 +302,15 @@ export function step(prev: State, input: Input, dt: number, level: Level = DEFAU
 
   s.t += dt;
   s.invuln = tickInvuln(s.invuln, dt);
+  s.flashCd = Math.max(0, s.flashCd - dt);
+  s.sosCd = Math.max(0, s.sosCd - dt);
 
   const section = sectionAt(level, s.z);
   const surface = surfaceAt(level, s.z);
-  const grip = surface.grip;
+  const grade = gradeAt(level, s.z);
+  const grip = Math.min(1, surface.grip + (s.tyres && surface.grip < 1 ? TYRE_GRIP : 0));
+  const station = stationAt(s.z, level);
+  const inSafe = station !== null;
 
   // surface warnings (once per section, 60 units ahead)
   level.sections.forEach((sec, i) => {
@@ -243,13 +350,53 @@ export function step(prev: State, input: Input, dt: number, level: Level = DEFAU
   if (sliding && !s.sliding) events.push({ type: 'slide', surface: surface.id, t: s.t });
   s.sliding = sliding;
 
-  // speed (braking and acceleration scale with grip; verge drags)
-  const top = topSpeed(surface, SPEED_GO);
+  // energy: how the bike behaves at this level
+  const lim = energyLimit({ fuel: s.fuel, charge: s.charge }, s.bike, s.t, SPEED_GO);
+  s.coughing = lim.coughing;
+
+  // speed (braking and acceleration scale with grip and grade; verge drags)
+  const top = Math.max(PUSH_SPEED, Math.min(topSpeed(surface, SPEED_GO) - Math.max(0, grade) * 0.25, lim.cap));
   const onVerge = Math.abs(s.x) > ROAD_EDGE;
-  const target = onVerge ? Math.min(6, targetSpeed(input.throttle, level, top)) : targetSpeed(input.throttle, level, top);
-  s.speed = easeSpeed(s.speed, target, A_ACCEL * grip * level.handling, Math.min(A_MAX * level.handling, A_BRAKE * grip * level.handling + (onVerge ? 6 : 0)), dt);
+  let target = onVerge ? Math.min(6, targetSpeed(input.throttle, level, top)) : targetSpeed(input.throttle, level, top);
+  if (lim.empty) target = Math.min(target, PUSH_SPEED);
+  const braking = target < s.speed - 0.5;
+  s.speed = easeSpeed(
+    s.speed, target,
+    A_ACCEL * grip * level.handling * gradeAccel(grade),
+    Math.min(A_MAX * level.handling, A_BRAKE * grip * level.handling * gradeBrake(grade) + (onVerge ? 6 : 0)),
+    dt,
+  );
   const prevZ = s.z;
   s.z += s.speed * dt;
+
+  // energy use, regeneration, refilling
+  let e = consume({ fuel: s.fuel, charge: s.charge }, s.bike, s.speed, grade, dt);
+  e = regenerate(e, s.bike, s.speed, grade, braking, dt);
+  if (station && station.kind !== 'police' && s.speed <= REFILL_SPEED) {
+    e = refill(e, s.bike, station.kind, dt);
+    if (s.needsRefill && gauge(e, s.bike) >= 0.98) {
+      s.needsRefill = false;
+      s.stats.refuels++;
+      events.push({ type: 'refuel_done', t: s.t });
+    }
+  }
+  s.fuel = e.fuel;
+  s.charge = e.charge;
+  const g = gauge(e, s.bike);
+  if (g < 0.9) s.needsRefill = true;
+  if (g >= 0.4) s.lowWarned = [false, false];
+  if (g < 0.25 && !s.lowWarned[0]) { s.lowWarned[0] = true; events.push({ type: 'energy_low', critical: false, t: s.t }); }
+  if (g < 0.1 && !s.lowWarned[1]) { s.lowWarned[1] = true; events.push({ type: 'energy_low', critical: true, t: s.t }); }
+  const nowEmpty = energyLimit({ fuel: s.fuel, charge: s.charge }, s.bike, s.t, SPEED_GO).empty;
+  if (nowEmpty) {
+    if (s.reserveLeft) {
+      s.reserveLeft = false;
+      if (s.bike === 'electric') s.charge = 0.25; else s.fuel = 0.25;
+      events.push({ type: 'reserve', t: s.t });
+    } else if (!lim.empty) {
+      events.push({ type: 'energy_empty', t: s.t });
+    }
+  }
 
   // off-road crash
   if (Math.abs(s.x) > CRASH_EDGE && s.invuln <= 0) {
@@ -268,10 +415,21 @@ export function step(prev: State, input: Input, dt: number, level: Level = DEFAU
   }
 
   const rng = mulberry32(s.rng);
-  // spawning
+  // snatchers spawn behind the rider shortly before their ambush point (never inside a safe zone)
+  level.ambushes.forEach((a, i) => {
+    if (a.kind !== 'snatcher' || s.ambushSpawned[i] || s.z < a.at - 20 || inSafe) return;
+    s.ambushSpawned[i] = true;
+    const side = rng.next() < 0.5 ? -1 : 1;
+    const h = newHazard(s, 'snatcher', s.x + side * 3, s.z - 55, 0, side);
+    s.hazards.push(h);
+    events.push({ type: 'snatcher_near', t: s.t });
+  });
+  // random traffic spawning
   while (s.nextGroupZ < s.z + SPAWN_AHEAD) {
     const group = planSpawn(rng, s.nextGroupZ, level, sectionAt(level, s.nextGroupZ).surface);
     s.nextGroupZ = group.z;
+    const nearStation = level.stations.some((st) => group.z > st.at - 40 && group.z < st.at + st.length + 10);
+    if (nearStation) continue;
     for (const item of group.items) {
       const k = item.kind;
       if (k === 'pedestrian' || k === 'animal') {
@@ -292,6 +450,7 @@ export function step(prev: State, input: Input, dt: number, level: Level = DEFAU
   s.rng = rng.state();
 
   // hazards behave, move, then swept collisions and rule checks
+  const snatchLimit = s.vest ? SNATCH_SECONDS_VEST : SNATCH_SECONDS;
   for (const h of s.hazards) {
     const prevRel = h.z - prevZ;
     const relNow = h.z - s.z;
@@ -306,6 +465,31 @@ export function step(prev: State, input: Input, dt: number, level: Level = DEFAU
       if (Math.abs(d) < 0.15) h.latch = true;
       else h.x += Math.sign(d) * Math.min(Math.abs(d), 4 * dt);
     }
+    if (h.kind === 'snatcher') {
+      if (h.done) {
+        h.x += h.dir * 2.5 * dt; // peels away to its side
+      } else if (inSafe) {
+        flee(h);
+        s.stats.remedies++;
+        events.push({ type: 'remedy', how: 'safe', t: s.t });
+      } else {
+        const wantX = Math.max(-4.2, Math.min(4.2, s.x + h.dir * 2.7));
+        h.x += Math.sign(wantX - h.x) * Math.min(Math.abs(wantX - h.x), 5 * dt);
+        const aligned = Math.abs(wantX - h.x) < 0.4;
+        if (!h.latch) {
+          h.vz = relNow < -4 ? s.speed + 12 : s.speed;
+          if (relNow > -4 && relNow < 4 && aligned) h.latch = true;
+        } else {
+          h.vz = s.speed;
+          if (Math.abs(relNow) > 6) h.latch = false;
+          h.timer += dt;
+          if (h.timer >= snatchLimit) {
+            rob(s, events, 'snatcher');
+            flee(h);
+          }
+        }
+      }
+    }
     h.z += h.vz * dt;
     const curRel = h.z - s.z;
 
@@ -317,18 +501,82 @@ export function step(prev: State, input: Input, dt: number, level: Level = DEFAU
 
     if (h.done) continue;
     const spec = KIND_SPEC[h.kind];
+    if (h.kind === 'snatcher') continue; // snatchers never collide; they grab
     if (!sweptHit(prevRel, curRel, spec.halfLen, h.x, s.x, spec.radius)) continue;
     h.done = true;
     if (h.kind === 'helmet') {
       s.lives = applyHelmet(s.lives);
+      s.stats.helmets++;
       events.push({ type: 'helmet', lives: s.lives, t: s.t });
     } else if (s.invuln <= 0) {
-      const dmg = h.kind === 'animal' && h.variant === 2 ? 2 : spec.damage;
+      let dmg = h.kind === 'animal' && h.variant === 2 ? 2 : spec.damage;
+      if (s.helmetCharges > 0) {
+        s.helmetCharges--;
+        dmg = Math.max(0, dmg - 1);
+        events.push({ type: 'helmet_saved', t: s.t });
+      }
       const r = applyHit(s.lives, dmg);
       s.lives = r.lives;
       s.invuln = r.invuln;
       s.hitCounts[h.kind] = (s.hitCounts[h.kind] ?? 0) + 1;
       events.push({ type: 'hit', kind: h.kind, lives: s.lives, t: s.t });
+    }
+  }
+
+  // roadblocks and decoys: slowing down near one arms a robbery; speeding away, a safe zone or SOS defuses it
+  const trapNear = s.hazards.some((h) => (h.kind === 'roadblock' || h.kind === 'decoy') && !h.done && Math.abs(h.z - s.z) < TRAP_RANGE);
+  if (s.ambush < 0) {
+    if (trapNear && s.speed <= TRAP_SLOW && !inSafe) {
+      s.ambush = 0;
+      events.push({ type: 'ambush_warning', t: s.t });
+    }
+  } else {
+    s.ambush += dt;
+    if (inSafe) {
+      s.ambush = -1;
+      s.stats.remedies++;
+      events.push({ type: 'remedy', how: 'safe', t: s.t });
+    } else if (s.speed >= TRAP_ESCAPE) {
+      s.ambush = -1;
+      s.stats.remedies++;
+      events.push({ type: 'remedy', how: 'escape', t: s.t });
+    } else if (!trapNear) {
+      s.ambush = -1;
+    } else if (s.ambush >= (s.vest ? TRAP_SECONDS_VEST : TRAP_SECONDS)) {
+      rob(s, events, 'trap');
+      s.ambush = -1;
+      for (const h of s.hazards) if ((h.kind === 'roadblock' || h.kind === 'decoy') && Math.abs(h.z - s.z) < 40) h.done = true;
+    }
+  }
+
+  // remedies the rider triggers
+  if (input.flash && s.flashCd <= 0) {
+    s.flashCd = s.headlight ? 2.5 : 3.5;
+    events.push({ type: 'flash', t: s.t });
+    const reach = s.headlight ? 26 : 16;
+    for (const h of s.hazards) {
+      if (h.kind === 'snatcher' && !h.done && Math.abs(h.z - s.z) < reach) {
+        flee(h);
+        s.stats.remedies++;
+        events.push({ type: 'remedy', how: 'flash', t: s.t });
+      }
+    }
+  }
+  if (input.sos && s.sosCd <= 0 && s.sos > 0) {
+    s.sos--;
+    s.sosCd = 6;
+    events.push({ type: 'sos', left: s.sos, t: s.t });
+    let used = false;
+    for (const h of s.hazards) {
+      if ((h.kind === 'snatcher' || h.kind === 'roadblock' || h.kind === 'decoy') && !h.done && Math.abs(h.z - s.z) < 90) {
+        if (h.kind === 'snatcher') flee(h); else h.done = true;
+        used = true;
+      }
+    }
+    if (s.ambush >= 0) { s.ambush = -1; used = true; }
+    if (used) {
+      s.stats.remedies++;
+      events.push({ type: 'remedy', how: 'sos', t: s.t });
     }
   }
   s.hazards = s.hazards.filter((h) => h.z - s.z > -95);
@@ -377,8 +625,8 @@ export function stateHash(s: State): number {
 }
 
 /** Runs an input log headlessly; used by tests, replays and the sim script. */
-export function run(seed: number, level: Level, inputs: readonly Input[], dt = FIXED_DT) {
-  let state = init(seed, level);
+export function run(seed: number, level: Level, inputs: readonly Input[], dt = FIXED_DT, loadout: Loadout = DEFAULT_LOADOUT) {
+  let state = init(seed, level, loadout);
   const events: SimEvent[] = [];
   for (const input of inputs) {
     const r = step(state, input, dt, level);
