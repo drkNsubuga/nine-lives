@@ -3,10 +3,11 @@ import { zoneIndexAt } from '../core/zones';
 import { surfaceAt } from '../core/surface';
 import type { Level } from '../core/levels';
 import { musicState } from './director';
+import { ActorVoices, type Actor, type ActorKind } from './actors';
 import { LoopVoice, SurfaceNoise } from './layers';
 import { BUS_GAINS, createMixer, ramp, type Mixer } from './mixer';
 import { createMusic } from './music';
-import { loadSamples, type Samples } from './samples';
+import { loadNamed, loadSamples, type Samples } from './samples';
 import { createAmbience, createEngineHum, createEvWhine, playSfx, type EngineHum, type SfxName } from './synth';
 
 export interface CueListener {
@@ -27,6 +28,7 @@ export class AudioEngine {
   private ambience: { stop(): void } | null = null;
   private music: ReturnType<typeof createMusic> | null = null;
   private surfaceNoise: SurfaceNoise | null = null;
+  private actorVoices: ActorVoices | null = null;
   private samples: Samples = {};
   private engineLoop: LoopVoice | null = null;
   private rainLoop: LoopVoice | null = null;
@@ -58,6 +60,7 @@ export class AudioEngine {
     this.ambience = createAmbience(this.mixer);
     this.music = createMusic(this.mixer);
     this.surfaceNoise = new SurfaceNoise(this.mixer);
+    this.actorVoices = new ActorVoices(this.mixer);
     document.addEventListener('visibilitychange', this.onVis);
     this.setVolumes(this.volumes);
     this.applyMute();
@@ -71,7 +74,22 @@ export class AudioEngine {
       if (s.ambience) this.bedLoop = new LoopVoice(m, s.ambience, m.ambience, 0.25);
       if (s.rain && this.rainy) this.rainLoop = new LoopVoice(m, s.rain, m.ambience, 0.5);
     });
+    void loadNamed(ctx, 'actor-').then((s) => { if (this.actorVoices) this.actorVoices.samples = s as Partial<Record<ActorKind, AudioBuffer>>; });
     if (this.rainy) this.scheduleThunder();
+  }
+
+  /** Positional engine, snatcher, police and ghost voices for the nearest actors. */
+  updateActors(list: readonly Actor[]): void {
+    this.actorVoices?.update(list, this.muted);
+  }
+
+  /** An animal call as it crosses. pan -1..1. */
+  creature(kind: 'dog' | 'goat' | 'cow', pan: number): void {
+    const m = this.mixer;
+    if (!m || this.muted) return;
+    this.onCue(kind);
+    if (this.samples[kind as keyof Samples]) this.oneShot(this.samples[kind as keyof Samples], 0.6, 1, pan);
+    else playSfx(m, kind);
   }
 
   /** Applies the three player volumes (0..1) on top of the built-in bus levels. */
@@ -257,6 +275,7 @@ export class AudioEngine {
     this.ambience?.stop();
     this.music?.stop();
     this.surfaceNoise?.stop();
+    this.actorVoices?.stop();
     this.engineLoop?.stop();
     this.rainLoop?.stop();
     this.bedLoop?.stop();

@@ -9,7 +9,7 @@
   <h1>{title}</h1>
   <div class="right">
     {#if points}<span class="pts" aria-label="{profile.points} points">◈ {profile.points}</span>{/if}
-    <button class="gear" onclick={() => (ui.settingsOpen = true)} aria-label="Settings">⚙</button>
+    <button class="gear" data-sound="open" onclick={() => (ui.settingsOpen = true)} aria-label="Settings">⚙</button>
   </div>
 </header>
 

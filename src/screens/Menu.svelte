@@ -26,7 +26,7 @@
 
   <div class="top">
     <span class="pts" aria-label="{profile.points} points">◈ {profile.points} pts</span>
-    <button class="gear" onclick={() => (ui.settingsOpen = true)} aria-label="Settings">⚙</button>
+    <button class="gear" data-sound="open" onclick={() => (ui.settingsOpen = true)} aria-label="Settings">⚙</button>
   </div>
 
   <h1 class="flicker">Nine Lives</h1>
@@ -40,7 +40,7 @@
     <a href="#/board"><b>Leaderboard</b><small>Best: {best} pts</small></a>
     <a href="#/daily"><b>Daily ride</b><small>Same road for everyone today</small></a>
     <a href="#/teach"><b>Lessons</b><small>What the road teaches</small></a>
-    <button onclick={() => (ui.settingsOpen = true)}><b>Settings</b><small>Sound, voice, music, graphics</small></button>
+    <button data-sound="open" onclick={() => (ui.settingsOpen = true)}><b>Settings</b><small>Sound, voice, music, graphics</small></button>
     <a href="#/about"><b>About</b><small>Credits and licences</small></a>
   </nav>
 

@@ -3,9 +3,12 @@
   import { BIKES, BIKE_TYPES } from '../lib/core/energy';
   import { ITEMS } from '../lib/core/shop';
   import { profile, purchase, setBike, toggleEquip } from '../lib/settings.svelte';
+  import { uiAudio } from '../lib/audio/ui';
   let msg = $state('');
   function buy(id: (typeof ITEMS)[number]['id']) {
-    msg = purchase(id) ? 'Bought. It is in your kit.' : 'Not enough points, or you already own it.';
+    const ok = purchase(id);
+    uiAudio.play(ok ? 'buy' : 'error');
+    msg = ok ? 'Bought. It is in your kit.' : 'Not enough points, or you already own it.';
   }
 </script>
 
@@ -38,9 +41,9 @@
           <div class="act">
             <span class="own" aria-label="owned">Owned: {profile.owned[i.id]}</span>
             {#if profile.owned[i.id] > 0}
-              <button class="btn ghost" aria-pressed={profile.equipped.includes(i.id)} onclick={() => toggleEquip(i.id)}>{profile.equipped.includes(i.id) ? 'Equipped' : 'Equip'}</button>
+              <button class="btn ghost" data-sound="equip" aria-pressed={profile.equipped.includes(i.id)} onclick={() => toggleEquip(i.id)}>{profile.equipped.includes(i.id) ? 'Equipped' : 'Equip'}</button>
             {/if}
-            <button class="btn primary" disabled={profile.points < i.price || (i.durable && profile.owned[i.id] > 0)} onclick={() => buy(i.id)}>◈ {i.price}</button>
+            <button class="btn primary" data-sound="none" disabled={profile.points < i.price || (i.durable && profile.owned[i.id] > 0)} onclick={() => buy(i.id)}>◈ {i.price}</button>
           </div>
         </li>
       {/each}

@@ -8,6 +8,7 @@ import { zoneIndexAt, zoneAt, stationAt } from './lib/core/zones';
 import { surfaceAt } from './lib/core/surface';
 import { assets } from './lib/assets/loader';
 import { AudioEngine } from './lib/audio/engine';
+import type { Actor, ActorKind } from './lib/audio/actors';
 import { loadTrack } from './lib/audio/custommusic';
 import type { SfxName } from './lib/audio/synth';
 import { Voice } from './lib/audio/voice';
@@ -231,14 +232,24 @@ export async function startGame(o: GameOptions): Promise<GameHandle> {
   const lastRel = new Map<number, number>();
   const honked = new Set<number>();
   const VEHICLES = new Set(['taxi', 'matatu', 'bus', 'truck', 'tractor', 'overloaded', 'wrongway', 'snatcher', 'police']);
+  const ACTOR_KINDS = new Set<string>(['matatu', 'taxi', 'bus', 'truck', 'tractor', 'overloaded', 'wrongway', 'snatcher', 'police']);
+  const cried = new Set<number>();
   function trafficAudio(st: State): void {
     const list: BehindVehicle[] = [];
+    const actors: Actor[] = [];
     let warn = false;
     for (const h of st.hazards) {
+      if (h.kind === 'animal' && h.walking && !cried.has(h.id) && Math.abs(h.z - st.z) < 30) {
+        cried.add(h.id);
+        audio.creature((['dog', 'goat', 'cow'] as const)[h.variant] ?? 'goat', Math.max(-1, Math.min(1, (h.x - st.x) / 8)));
+      }
       if (!VEHICLES.has(h.kind)) continue;
       const rel = h.z - st.z;
       const prev = lastRel.get(h.id);
       lastRel.set(h.id, rel);
+      if (ACTOR_KINDS.has(h.kind) && !(h.kind === 'snatcher' && h.done)) {
+        actors.push({ id: h.id, kind: h.kind as ActorKind, dx: h.x - st.x, rel, closing: rel > 0 ? st.speed - h.vz : h.vz - st.speed, speed: Math.abs(h.vz) });
+      }
       if (prev !== undefined && Math.sign(prev) !== Math.sign(rel) && Math.abs(h.x - st.x) < 8) audio.passBy(Math.abs(st.speed - h.vz), (h.x - st.x) / 6);
       if (rel < 0 && rel > -80 && !h.done) {
         const closing = h.vz - st.speed;
@@ -250,10 +261,18 @@ export async function startGame(o: GameOptions): Promise<GameHandle> {
       }
       if (h.kind === 'taxi' && (h.variant & 1) === 1 && rel < -6 && rel > -30 && !honked.has(h.id)) { honked.add(h.id); audio.cue('horn'); }
     }
+    // ghosts hum at the roadside of each haunted zone that is close by
+    level.zones.forEach((zn, zi) => {
+      const mid = zn.at + zn.length / 2;
+      const rel = mid - st.z;
+      if (Math.abs(rel) < 70) for (const side of [-1, 1]) actors.push({ id: -(zi * 2 + (side > 0 ? 2 : 1)), kind: 'ghost', dx: side * 6.4 - st.x, rel, closing: 0, speed: 0 });
+    });
+    audio.updateActors(actors);
     behind = list.sort((a, b) => a.gap - b.gap).slice(0, 4);
     warnBehind = warn;
     if (lastRel.size > 200) lastRel.clear();
     if (warned.size > 200) warned.clear();
+    if (cried.size > 200) cried.clear();
   }
 
   function onEvents(events: SimEvent[]): void {
