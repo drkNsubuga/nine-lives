@@ -1,23 +1,78 @@
+<div align="center">
+
 # Nine Lives: Night Boda 🏮🏍️
 
-A haunted 3D boda boda safety game. Nine lanterns, nine lives, one passenger to get home. Kiroween 2026 · Category: **Costume Contest**.
+**A haunted 3D boda safety game. Nine lanterns, nine lives, one passenger to get home.**
 
-## Stack
-Vite + Svelte 5 + TypeScript, three.js, own pure simulation core, raw Web Audio, glTF (Meshopt), PWA. Stylised Ugandan night world from CC0 kits and procedural props. See `.kiro/steering/tech.md` for budgets.
+[![CI](https://github.com/drkNsubuga/nine-lives/actions/workflows/ci.yml/badge.svg)](https://github.com/drkNsubuga/nine-lives/actions/workflows/ci.yml)
+[![Deploy](https://github.com/drkNsubuga/nine-lives/actions/workflows/deploy.yml/badge.svg)](https://github.com/drkNsubuga/nine-lives/actions/workflows/deploy.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Kiroween 2026](https://img.shields.io/badge/Kiroween-2026%20Costume%20Contest-ff7a18)](https://kiroween.devpost.com)
+[![Built with Kiro](https://img.shields.io/badge/built%20with-Kiro-7c3aed)](docs/KIRO_USAGE.md)
+[![Svelte 5](https://img.shields.io/badge/Svelte-5-ff3e00?logo=svelte&logoColor=white)](https://svelte.dev)
+[![three.js](https://img.shields.io/badge/three.js-WebGL2-000000?logo=threedotjs&logoColor=white)](https://threejs.org)
+[![TypeScript strict](https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
+[![Conventional Commits](https://img.shields.io/badge/commits-conventional-fe5196)](CONTRIBUTING.md)
+
+[**Play**](https://drknsubuga.github.io/nine-lives/) · [Docs](docs/) · [Credits](CREDITS.md)
+
+</div>
+
+## What it is
+Ride a boda through a stylised, warm, slightly haunted Ugandan night. Dodge potholes, overloaded bodas, wrong-way riders and crossing pedestrians. Slow to 30 km/h at haunted junctions, where the ghosts stand. Collect helmets to relight a lantern. Reach home before the nine lanterns go out and the sky turns to dawn.
+
+The ghosts are memorials, not mockery. Every end screen teaches one cited lesson. *Real riders don't get nine lives.*
 
 ## Play
-`npm install && npm run dev`, then open the printed URL. Choose "Start with sound" or "Start silent". Keyboard: ← → lane, ↑ ↓ speed. Touch: on-screen pad.
-`npm run test` runs unit and property-based tests. `npm run sim -- --seed 7 --bot cautious` runs headless balance simulations.
+```
+npm install
+npm run dev
+```
+Open the printed URL. Choose **Start with sound** or **Start silent**.
+
+| Input | Keyboard | Touch |
+|---|---|---|
+| Change lane | ← → or A D | Swipe left/right, or ◀ ▶ |
+| Speed up / slow down | ↑ ↓ or W S | Hold GO / SLOW |
+
+Add `?debug=1` to see fps, draw calls, triangles, quality tier and resolution scale.
+
+## Scripts
+| Command | What it does |
+|---|---|
+| `npm run dev` | Vite dev server |
+| `npm run test` | Vitest unit and fast-check property tests |
+| `npm run check` | `svelte-check` (types for TS and Svelte) |
+| `npm run lint` | Strict `tsc` on the pure core and scripts |
+| `npm run build` | Production build, then the budget check |
+| `npm run sim -- --seed 7 --bot cautious --level 2 --runs 200` | Headless balance simulation (bots: `cautious`, `reckless`, `random`) |
+| `npm run assets` | Licence guard for `CREDITS.md` |
+
+## How it is built
+- **Pure core** (`src/lib/core`): deterministic simulation, seeded RNG, swept collisions, junction zones. No `three`, DOM, `Math.random` or `Date.now`. Correctness properties tested with fast-check.
+- **Render** (`src/lib/render`): three.js with instanced procedural props on recycled 40 m segments, exponential fog as the draw distance and the spooky look, at most 2 lights, no real-time shadows.
+- **Audio** (`src/lib/audio`): raw Web Audio. Procedural SFX, adaptive pad/pluck/pulse music and ambience, limiter near -3 dBFS, 0 KB of samples. Every cue has a visual twin.
+- **Performance** (`src/lib/perf`): a 2 s benchmark picks the quality tier, then a pure governor adapts resolution scale and tier with 3 s hysteresis.
+- **UI** (`src/lib/ui`, `src/screens`): Svelte 5, design tokens, calm motion, `prefers-reduced-motion`, 48 px+ touch targets.
+
+Budgets (checked by `npm run build`): menu JS ≤ 60 KB gzip, game chunk ≤ 350 KB gzip, 3D assets ≤ 2.5 MB, audio ≤ 600 KB.
+
+## Project layout
+```
+.kiro/      steering, specs (7), hooks, agents
+docs/       concept, Kiro prompt, audio guide, usage write-up, checklist
+src/        app, screens, lib/{core,world,render,perf,audio,input,ui,design,content}
+scripts/    sim.ts, assets.ts, budget-check.ts
+```
 
 ## Built with Kiro
-See [`docs/KIRO_USAGE.md`](docs/KIRO_USAGE.md) and [`.kiro/`](.kiro) (steering, specs, hooks, agents, MCP).
+Seven specs (`ride-engine`, `ugandan-world`, `haunted-world`, `spooky-ui`, `audio-system`, `performance-ux`, `levels-and-lessons`), steering, hooks and agents. See [`docs/KIRO_USAGE.md`](docs/KIRO_USAGE.md) and [`docs/KIRO_USAGE_LOG.md`](docs/KIRO_USAGE_LOG.md).
 
-## Credits
-All third-party assets are listed in [`CREDITS.md`](CREDITS.md) and the in-game About screen. Audio guide: [`docs/AUDIO_GUIDE.md`](docs/AUDIO_GUIDE.md).
+## Contributing
+Branch from `main` as `feat/*` or `fix/*`, use Conventional Commits, and open a PR. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Disclosure
-`reference/prototype.html` is a single-file visual prototype written before the Kiro build; it is a look-and-feel reference only. The shipped game is generated and tested through the Kiro specs. Real-world statistics are cited in `src/lib/content/lessons.ts`.
-This is a game, not a driving test. Real riders don't get nine lives.
+`reference/prototype.html` is a single-file visual prototype written before the Kiro build; it is a look-and-feel reference only. Real-world statistics are cited in `src/lib/content/lessons.ts`. This is a game, not a driving test.
 
 ## License
-MIT. See `LICENSE`.
+MIT. See [LICENSE](LICENSE).
