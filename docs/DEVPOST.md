@@ -42,7 +42,7 @@ Kiro IDE built and extended this project with spec-driven development: seven spe
 | Public GitHub repo | `<repo url>` |
 | Working demo URL | `<live url>` |
 | Testing instructions | Open the live URL, press Ride (it starts at once; the link under it changes road, bike or kit). Keys: arrows or WASD, Shift brakes to a stop, Space flashes the headlight, E calls SOS, P pauses, M mutes. No login needed. |
-| Pre-existing code | `reference/prototype.html` is a single-file look-and-feel prototype made before the Kiro build. Standard libraries only (three.js, Svelte, Vite). CC0 models and sounds are listed in CREDITS.md. |
+| Pre-existing code | `reference/prototype.html` is a single-file look-and-feel prototype made before the Kiro build. Standard libraries only (three.js, Svelte, Vite). CC0 models and sounds, one CC-BY 4.0 Sketchfab bike, and sound effects generated with ElevenLabs (elevenlabs.io, free plan, attribution) are listed in CREDITS.md. |
 | Bonus prizes | Social Blitz, Blog Prize (add URLs). Others only if true for you. |
 | Registered for Kiroween 2025 | `<yes or no>` |
 | Submitter type | `<individual or team>` |

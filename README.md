@@ -61,13 +61,14 @@ Add `?debug=1` to see fps, draw calls, triangles, quality tier and resolution sc
 Budgets (checked by `npm run build`): menu JS ≤ 60 KB gzip, game chunk ≤ 350 KB gzip, 3D assets ≤ 2.5 MB, audio ≤ 600 KB.
 
 ## Assets and licences
-Every model, sound and font is listed in [CREDITS.md](CREDITS.md) (generated from src/lib/assets/manifest*.ts). 
-pm run assets fails on unknown, NC, GPL or ShareAlike licences. Sources are CC0 (Kenney, OpenGameArt, Gobkit) and OFL fonts. To rebuild the packs from the source downloads in .assets-cache/: 
-ode scripts/pack-models.mjs, 
-ode scripts/pack-audio.mjs (needs ffmpeg), 
-ode scripts/fetch-fonts.mjs, then 
-px tsx scripts/credits.ts. Kenney packs: pwsh scripts/fetch-kenney.ps1 car-kit city-kit-roads .... Review notes: [docs/REVIEW.md](docs/REVIEW.md).
+Every model, texture, sound and font is listed in [CREDITS.md](CREDITS.md) (generated from `src/lib/assets/manifest*.ts`). `npm run assets` fails on unknown, NC, ND, GPL or ShareAlike licences and on generated assets without provenance.
 
+- Models: CC0 (Kenney, OpenGameArt, Gobkit) and one CC-BY 4.0 Sketchfab model (the player boda, "LowPoly-Bike" by hamzasaghir098).
+- Textures: CC0 (ambientCG) and own procedural backdrops.
+- Sounds: CC0 samples plus **sound effects generated with [ElevenLabs](https://elevenlabs.io)** (free plan, attribution required).
+- Fonts: OFL (IM Fell English, Cinzel).
+
+Rebuild from the source downloads in `.assets-cache/`: `node scripts/pack-models.mjs`, `node scripts/pack-sketchfab.mjs`, `node scripts/pack-textures.mjs`, `node scripts/pack-audio.mjs` (needs ffmpeg), `node scripts/fetch-fonts.mjs`, then `npm run credits`. Generated assets: `npm run gen:sfx` (needs `ELEVENLABS_API_KEY`), `node scripts/fetch-sketchfab.mjs` (needs `SKETCHFAB_TOKEN`). Review notes: [docs/REVIEW.md](docs/REVIEW.md).
 ## Project layout
 ```
 .kiro/      steering, specs (7), hooks, agents

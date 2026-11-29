@@ -268,7 +268,7 @@ export async function startGame(o: GameOptions): Promise<GameHandle> {
       const rel = mid - st.z;
       if (Math.abs(rel) < 70) for (const side of [-1, 1]) actors.push({ id: -(zi * 2 + (side > 0 ? 2 : 1)), kind: 'ghost', dx: side * 6.4 - st.x, rel, closing: 0, speed: 0 });
     });
-    audio.updateActors(actors);
+    audio.updateActors(state.phase === 'playing' ? actors : []);
     behind = list.sort((a, b) => a.gap - b.gap).slice(0, 4);
     warnBehind = warn;
     if (lastRel.size > 200) lastRel.clear();
@@ -396,10 +396,12 @@ export async function startGame(o: GameOptions): Promise<GameHandle> {
     paused = true;
     controls.reset();
     voice.stop();
+    audio.setPaused(true);
     o.onSnapshot(snapshot());
   }
   function resume(): void {
     paused = false;
+    audio.setPaused(false);
     last = performance.now();
     o.onSnapshot(snapshot());
   }
@@ -430,6 +432,7 @@ export async function startGame(o: GameOptions): Promise<GameHandle> {
       prevLives = state.lives;
       tutorialDone = true;
       paused = false;
+      audio.setPaused(false);
       behind = [];
       warnBehind = false;
       last = performance.now();

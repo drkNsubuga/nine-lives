@@ -37,6 +37,7 @@ export class AudioEngine {
   private thunderTimer = 0;
   private rainy = false;
   private muted = false;
+  private paused = false;
   private lastMusic = '';
   private wasCoughing = false;
   private volumes: Volumes = { master: 1, music: 0.7, sfx: 0.9 };
@@ -45,8 +46,22 @@ export class AudioEngine {
   private onVis = () => {
     if (!this.mixer) return;
     if (document.hidden) void this.mixer.ctx.suspend();
-    else if (!this.muted) void this.mixer.ctx.resume();
+    else if (!this.muted && !this.paused) void this.mixer.ctx.resume();
   };
+
+  /** Pause: fade everything out, then suspend the context so no loop or hum keeps playing. */
+  setPaused(on: boolean): void {
+    this.paused = on;
+    const m = this.mixer;
+    if (!m) return;
+    if (on) {
+      ramp(m.master.gain, 0, m.ctx, 0.08);
+      window.setTimeout(() => { if (this.paused && this.mixer === m) void m.ctx.suspend(); }, 300);
+    } else {
+      void m.ctx.resume();
+      this.applyMute();
+    }
+  }
 
   /** Must be called from a user gesture. `rainy` adds rain and distant thunder. */
   start(withSound: boolean, rainy = false): void {
@@ -99,7 +114,7 @@ export class AudioEngine {
     if (!m) return;
     ramp(m.music.gain, BUS_GAINS.music * (v.music / 0.7), m.ctx, 0.05);
     ramp(m.sfx.gain, BUS_GAINS.sfx * (v.sfx / 0.9), m.ctx, 0.05);
-    if (!this.muted) ramp(m.master.gain, v.master, m.ctx, 0.05);
+    if (!this.muted && !this.paused) ramp(m.master.gain, v.master, m.ctx, 0.05);
   }
 
   /** Lower the music while a voice line is spoken. */
@@ -155,7 +170,7 @@ export class AudioEngine {
   }
 
   resumeIfBlocked(): void {
-    if (this.mixer && this.mixer.ctx.state !== 'running' && !this.muted) void this.mixer.ctx.resume();
+    if (this.mixer && this.mixer.ctx.state !== 'running' && !this.muted && !this.paused) void this.mixer.ctx.resume();
   }
 
   toggleMute(): boolean {
@@ -165,8 +180,8 @@ export class AudioEngine {
   }
   private applyMute(): void {
     if (!this.mixer) return;
-    ramp(this.mixer.master.gain, this.muted ? 0 : this.volumes.master, this.mixer.ctx, 0.05);
-    if (!this.muted) void this.mixer.ctx.resume();
+    ramp(this.mixer.master.gain, this.muted || this.paused ? 0 : this.volumes.master, this.mixer.ctx, 0.05);
+    if (!this.muted && !this.paused) void this.mixer.ctx.resume();
   }
 
   private oneShot(buf: AudioBuffer | undefined, gain: number, rate = 1, pan = 0): void {
@@ -243,21 +258,27 @@ export class AudioEngine {
   }
 
   private bikeIsElectric = false;
+  private wasPlaying = true;
 
   update(s: State, level: Level): void {
-    const speed = s.phase === 'playing' ? s.speed : 0;
+    const playing = s.phase === 'playing';
+    const speed = playing ? s.speed : 0;
     this.bikeIsElectric = s.bike === 'electric';
     // which motor is working: petrol engine, or the electric whine
     const electricActive = s.bike === 'electric' || (s.bike === 'hybrid' && s.charge > 0);
     const empty = s.phase === 'playing' && ((s.bike === 'fuel' && s.fuel <= 0) || (s.bike === 'electric' && s.charge <= 0) || (s.bike === 'hybrid' && s.charge <= 0 && s.fuel <= 0));
     const petrolSpeed = electricActive || empty ? 0 : speed;
-    this.hum?.update(petrolSpeed);
+    // the synthesised hum only stands in until the recorded engine loop has loaded; silent once the ride ends
+    this.hum?.update(petrolSpeed, playing && !this.engineLoop && !electricActive && !empty ? 1 : 0);
     this.whine?.update(electricActive && !empty ? speed : 0);
     const k = Math.min(1, speed / 30);
     const cut = s.coughing ? 0.15 : 1;
-    this.engineLoop?.set(electricActive || empty ? 0 : (0.12 + k * 0.32) * cut, 0.65 + k * 1.15, 0.08);
+    this.engineLoop?.set(!playing || electricActive || empty ? 0 : (0.12 + k * 0.32) * cut, 0.65 + k * 1.15, 0.08);
     if (s.coughing && !this.wasCoughing) this.cue('cough');
     this.wasCoughing = s.coughing;
+    // when the ride ends the world goes quiet: ambience and rain fade, only the result music stays
+    if (this.mixer && playing !== this.wasPlaying) ramp(this.mixer.ambience.gain, playing ? BUS_GAINS.ambience : 0, this.mixer.ctx, playing ? 0.3 : 1.5);
+    this.wasPlaying = playing;
     const surface = surfaceAt(level, s.z);
     this.surfaceNoise?.update(surface.id, speed, s.sliding);
     const ms = musicState({ lives: s.lives, inZone: zoneIndexAt(s.z, level) >= 0, phase: s.phase });

@@ -150,7 +150,7 @@ export class UiAudio {
     }
   }
 
-  /** Night wind, a faint lantern hum and rare soft chimes. No crickets: the menu stays quiet and calm. */
+  /** Night wind and rare soft chimes. No crickets and no steady hum: the menu stays quiet and calm. */
   startAmbience(): void {
     this.wantAmbience = true;
     if (!this.ctx || !this.amb || this.ambNodes.length) { this.setVolumes(this.vol); return; }
@@ -170,9 +170,7 @@ export class UiAudio {
     lfo.connect(lg).connect(wg.gain);
     wind.connect(lp).connect(wg).connect(this.amb);
     wind.start(); lfo.start();
-    // lantern hum: two close sines
-    const hum: OscillatorNode[] = [110, 110.8].map((f) => { const o = c.createOscillator(); o.type = 'sine'; o.frequency.value = f; const g = c.createGain(); g.gain.value = 0.05; o.connect(g).connect(this.amb!); o.start(); return o; });
-    this.ambNodes.push({ stop: () => { try { wind.stop(); lfo.stop(); hum.forEach((o) => o.stop()); } catch { /* stopped */ } } });
+    this.ambNodes.push({ stop: () => { try { wind.stop(); lfo.stop(); } catch { /* stopped */ } } });
     this.chime = window.setInterval(() => {
       if (!this.ctx || this.ctx.state !== 'running' || Math.random() > 0.4) return;
       const f = [587, 659, 784, 880, 1175][Math.floor(Math.random() * 5)]!;

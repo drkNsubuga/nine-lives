@@ -5,7 +5,9 @@
 import { existsSync, mkdirSync, statSync, writeFileSync } from 'node:fs';
 
 const KEY = process.env.ELEVENLABS_API_KEY;
-const PLAN = process.env.ELEVENLABS_PLAN ?? 'unknown';
+// free plan: ElevenLabs requires attribution to elevenlabs.io (shown on the About screen and in CREDITS.md)
+const RAW_PLAN = process.env.ELEVENLABS_PLAN ?? 'free';
+const PLAN = RAW_PLAN === 'free' ? 'free (attribution to elevenlabs.io required)' : RAW_PLAN;
 const args = process.argv.slice(2);
 const force = args.includes('--force');
 const dry = args.includes('--dry');
