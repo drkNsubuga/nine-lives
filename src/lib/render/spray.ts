@@ -24,7 +24,7 @@ export class Spray {
   }
 
   /** `back` is the unit vector pointing behind the bike in world x/z. */
-  emit(x: number, z: number, backX: number, backZ: number, speed: number, kind: 'dust' | 'splash' | 'none', dt: number, sliding: boolean): void {
+  emit(x: number, z: number, backX: number, backZ: number, y0: number, speed: number, kind: 'dust' | 'splash' | 'none', dt: number, sliding: boolean): void {
     const c = new Color(kind === 'dust' ? 0xb98a60 : 0x6a5a48);
     if (kind !== 'none' && speed > 5) {
       this.acc += dt * (speed * (sliding ? 2.4 : 1.1));
@@ -32,7 +32,7 @@ export class Spray {
         this.acc -= 1;
         const i = this.head++ % N;
         this.pos[i * 3] = x + backX * 0.9 + (Math.random() - 0.5) * 0.6;
-        this.pos[i * 3 + 1] = 0.25;
+        this.pos[i * 3 + 1] = y0 + 0.25;
         this.pos[i * 3 + 2] = z + backZ * 0.9 + (Math.random() - 0.5) * 0.6;
         const up = kind === 'splash' ? 2.5 + Math.random() * 2.2 : 0.8 + Math.random();
         this.vel[i * 3] = backX * (1 + Math.random() * 2) + (Math.random() - 0.5) * 1.6;
@@ -49,7 +49,7 @@ export class Spray {
       this.pos[i * 3]! += this.vel[i * 3]! * dt;
       this.pos[i * 3 + 1]! += this.vel[i * 3 + 1]! * dt;
       this.pos[i * 3 + 2]! += this.vel[i * 3 + 2]! * dt;
-      if (this.pos[i * 3 + 1]! < 0) { this.pos[i * 3 + 1] = 0; this.vel[i * 3 + 1] = 0; }
+      if (this.pos[i * 3 + 1]! < y0) { this.pos[i * 3 + 1] = y0; this.vel[i * 3 + 1] = 0; }
     }
     (this.geo.getAttribute('position') as Float32BufferAttribute).needsUpdate = true;
     (this.geo.getAttribute('color') as Float32BufferAttribute).needsUpdate = true;

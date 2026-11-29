@@ -1,0 +1,160 @@
+import {
+  AdditiveBlending, BackSide, BufferGeometry, CanvasTexture, Color, Float32BufferAttribute, Mesh, PlaneGeometry, MeshBasicMaterial, Object3D, Points, PointsMaterial, ShaderMaterial, SphereGeometry, type Scene,
+} from 'three';
+import type { PathModel } from '../world/path';
+import { segmentLayout } from '../world/segments';
+import { SEGMENT_LENGTH } from '../world/catalog';
+import { terrainOffset } from '../world/terrain';
+import type { ThemeId } from '../world/themes';
+import { toThree } from './road';
+
+function radialTexture(stops: [number, string][]): CanvasTexture {
+  if (typeof document === 'undefined') return new CanvasTexture({ width: 1, height: 1 } as unknown as HTMLCanvasElement); // tests (no DOM)
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d')!;
+  const grd = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  for (const [o, col] of stops) grd.addColorStop(o, col);
+  g.fillStyle = grd;
+  g.fillRect(0, 0, 64, 64);
+  return new CanvasTexture(c);
+}
+
+/** Soft additive glow around street lamps: one draw call for all of them. */
+export class Halos {
+  private geo = new BufferGeometry();
+  private mat: PointsMaterial;
+  readonly points: Points;
+  private lastKey = '';
+  private tex = radialTexture([[0, 'rgba(255,200,120,1)'], [0.25, 'rgba(255,170,70,.55)'], [1, 'rgba(255,150,40,0)']]);
+
+  constructor(scene: Scene, private path: PathModel, private levelId: number, private theme: ThemeId, private ahead: number) {
+    this.mat = new PointsMaterial({ map: this.tex, size: 5.5, transparent: true, depthWrite: false, blending: AdditiveBlending, color: 0xffffff, opacity: 0.9 });
+    this.geo.setAttribute('position', new Float32BufferAttribute(new Float32Array(3 * 80), 3));
+    this.geo.setDrawRange(0, 0);
+    this.points = new Points(this.geo, this.mat);
+    this.points.frustumCulled = false;
+    scene.add(this.points);
+  }
+
+  update(simZ: number): void {
+    const seg = Math.floor(simZ / SEGMENT_LENGTH);
+    const key = `${seg}`;
+    if (key === this.lastKey) return;
+    this.lastKey = key;
+    const arr = this.geo.getAttribute('position').array as Float32Array;
+    let n = 0;
+    for (let i = Math.max(0, seg - 1); i <= seg + this.ahead && n < 80; i++) {
+      for (const p of segmentLayout(i, this.theme)) {
+        if (p.type !== 'lamp' || n >= 80) continue;
+        const lat = p.x - Math.sign(p.x) * 1.1;
+        const s = i * SEGMENT_LENGTH + p.z;
+        const w = toThree(this.path, s, lat);
+        arr[n * 3] = w.x;
+        arr[n * 3 + 1] = w.y + terrainOffset(this.levelId, s, p.x) + 5.75;
+        arr[n * 3 + 2] = w.z;
+        n++;
+      }
+    }
+    this.geo.setDrawRange(0, n);
+    this.geo.getAttribute('position').needsUpdate = true;
+  }
+
+  dispose(): void {
+    this.geo.dispose();
+    this.mat.dispose();
+    this.tex.dispose();
+    this.points.removeFromParent();
+  }
+}
+
+/** The pool of light the headlight throws on the road ahead of the bike. */
+export class HeadlightCone {
+  readonly mesh: Mesh;
+  private geo = new PlaneGeometry(5.5, 16);
+  private mat: MeshBasicMaterial;
+  private tex: CanvasTexture;
+
+  constructor(parent: Object3D) {
+    const c: HTMLCanvasElement = typeof document === 'undefined' ? ({ width: 1, height: 1, getContext: () => null } as unknown as HTMLCanvasElement) : document.createElement('canvas');
+    c.width = 64; c.height = 128;
+    const g = c.getContext('2d');
+    if (g) {
+      const grd = g.createLinearGradient(0, 128, 0, 0);
+      grd.addColorStop(0, 'rgba(255,225,170,.75)');
+      grd.addColorStop(0.6, 'rgba(255,215,150,.22)');
+      grd.addColorStop(1, 'rgba(255,215,150,0)');
+      g.fillStyle = grd;
+      g.beginPath();
+      g.moveTo(26, 128); g.lineTo(38, 128); g.lineTo(64, 0); g.lineTo(0, 0); g.closePath();
+      g.fill();
+    }
+    this.tex = new CanvasTexture(c);
+    this.mat = new MeshBasicMaterial({ map: this.tex, transparent: true, depthWrite: false, blending: AdditiveBlending, fog: true });
+    this.geo.rotateX(-Math.PI / 2);
+    this.mesh = new Mesh(this.geo, this.mat);
+    this.mesh.position.set(0, 0.07, -9.4); // in front of the bike (three -z)
+    parent.add(this.mesh);
+  }
+
+  /** `strength` 0..1.4; a brighter headlight and a flash widen and brighten the cone. */
+  set(strength: number, widen: number): void {
+    this.mat.opacity = Math.min(1, 0.55 * strength);
+    this.mesh.scale.set(1 + widen, 1, 1 + widen * 0.5);
+  }
+
+  dispose(): void {
+    this.geo.dispose();
+    this.mat.dispose();
+    this.tex.dispose();
+    this.mesh.removeFromParent();
+  }
+}
+
+/** Gradient night sky with slow clouds; follows the camera. Colours blend toward dawn on a win. */
+export class SkyDome {
+  private geo = new SphereGeometry(350, 24, 12);
+  private mat: ShaderMaterial;
+  readonly mesh: Mesh;
+
+  constructor(scene: Scene, horizon: number, zenith: number, clouds: boolean) {
+    this.mat = new ShaderMaterial({
+      side: BackSide,
+      depthWrite: false,
+      fog: false,
+      uniforms: { uHorizon: { value: new Color(horizon) }, uZenith: { value: new Color(zenith) }, uTime: { value: 0 }, uClouds: { value: clouds ? 1 : 0 } },
+      vertexShader: 'varying vec3 vDir; void main() { vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: `
+        varying vec3 vDir; uniform vec3 uHorizon; uniform vec3 uZenith; uniform float uTime; uniform float uClouds;
+        float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+        float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
+        void main() {
+          float t = clamp(vDir.y * 1.6, 0.0, 1.0);
+          vec3 col = mix(uHorizon, uZenith, pow(t, 0.7));
+          if (uClouds > 0.5 && vDir.y > 0.02) {
+            vec2 uv = vDir.xz / (vDir.y + 0.25) * 1.6 + vec2(uTime * 0.01, 0.0);
+            float c = smoothstep(0.52, 0.85, n(uv) * 0.6 + n(uv * 2.3) * 0.4);
+            col = mix(col, uHorizon * 1.5 + 0.02, c * 0.5 * (1.0 - t * 0.5));
+          }
+          gl_FragColor = vec4(col, 1.0);
+        }`,
+    });
+    this.mesh = new Mesh(this.geo, this.mat);
+    this.mesh.frustumCulled = false;
+    this.mesh.renderOrder = -10;
+    scene.add(this.mesh);
+  }
+
+  update(camX: number, camY: number, camZ: number, t: number, horizon: Color, zenith: Color): void {
+    this.mesh.position.set(camX, camY, camZ);
+    this.mat.uniforms.uTime!.value = t;
+    (this.mat.uniforms.uHorizon!.value as Color).copy(horizon);
+    (this.mat.uniforms.uZenith!.value as Color).copy(zenith);
+  }
+
+  dispose(): void {
+    this.geo.dispose();
+    this.mat.dispose();
+    this.mesh.removeFromParent();
+  }
+}

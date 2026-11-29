@@ -1,10 +1,11 @@
-import { Color, FogExp2, HemisphereLight, PerspectiveCamera, Scene, WebGLRenderer } from 'three';
+import { ACESFilmicToneMapping, Color, FogExp2, HemisphereLight, PerspectiveCamera, Scene, SRGBColorSpace, WebGLRenderer } from 'three';
 import type { Level } from '../core/levels';
 import type { State } from '../core/sim';
-import { surfaceAt } from '../core/surface';
+import { sectionAt, surfaceAt } from '../core/surface';
 import { zoneIndexAt } from '../core/zones';
 import { buildPath, type PathModel } from '../world/path';
 import { DAWN, themeFor, type Theme } from '../world/themes';
+import { Halos, SkyDome } from './atmosphere';
 import { Bike } from './bike';
 import { Furniture } from './furniture';
 import { Ghosts, Rain, Sky } from './ghosts';
@@ -13,6 +14,7 @@ import { PropField } from './props';
 import { TIERS, type Tier } from './quality';
 import { Road, toThree } from './road';
 import { Spray } from './spray';
+import { Terrain } from './terrain';
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
@@ -22,17 +24,20 @@ export interface ViewOptions {
   tier: Tier;
   reducedMotion: boolean;
   antialias: boolean;
+  /** A brighter headlight from the shop. */
+  brightLight?: boolean;
 }
 
 /** Everything three.js lives here. Reads sim state, never changes rules. Road coordinates map to world through the level path. */
 export class GameView {
   readonly renderer: WebGLRenderer;
   private scene = new Scene();
-  private camera = new PerspectiveCamera(62, 1, 0.3, 200);
+  private camera = new PerspectiveCamera(62, 1, 0.3, 420);
   private hemi: HemisphereLight;
   private fog: FogExp2;
   private path: PathModel;
   private road: Road;
+  private terrain: Terrain;
   private props: PropField;
   private hazards: Hazards;
   private ghosts: Ghosts;
@@ -40,6 +45,10 @@ export class GameView {
   private rain: Rain;
   private sky: Sky;
   private spray: Spray;
+  private halos: Halos;
+  private dome: SkyDome;
+  private horizonCol = new Color();
+  private zenithCol = new Color();
   private bike = new Bike();
   private theme: Theme;
   private level: Level;
@@ -67,6 +76,9 @@ export class GameView {
     this.path = buildPath(opts.level);
     this.renderer = new WebGLRenderer({ canvas: opts.canvas, antialias: opts.antialias, powerPreference: 'high-performance' });
     this.renderer.shadowMap.enabled = false;
+    this.renderer.toneMapping = ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.15;
+    this.renderer.outputColorSpace = SRGBColorSpace;
     opts.canvas.addEventListener('webglcontextlost', this.onLost);
     opts.canvas.addEventListener('webglcontextrestored', this.onRestored);
 
@@ -79,7 +91,8 @@ export class GameView {
 
     const ts = TIERS[opts.tier];
     this.road = new Road(this.scene, this.level, this.path, this.theme);
-    this.props = new PropField(this.scene, this.theme.id, ts.segmentsAhead, this.path);
+    this.terrain = new Terrain(this.scene, this.level, this.path, opts.tier === 'low');
+    this.props = new PropField(this.scene, this.theme.id, ts.segmentsAhead, this.path, this.level.id);
     this.hazards = new Hazards(this.path);
     this.scene.add(this.hazards.group);
     this.ghosts = new Ghosts(this.scene, this.level, this.path, this.hazards.creatures);
@@ -87,6 +100,9 @@ export class GameView {
     this.spray = new Spray(this.scene);
     this.rain = new Rain(this.scene, this.theme.rain ? ts.rain : 0);
     this.sky = new Sky(this.scene, ts.stars);
+    this.halos = new Halos(this.scene, this.path, this.level.id, this.theme.id, ts.segmentsAhead);
+    this.dome = new SkyDome(this.scene, this.theme.fogColor, 0x03040a, opts.tier !== 'low');
+    this.bike.setBright(!!opts.brightLight);
     this.resize();
   }
 
@@ -124,6 +140,11 @@ export class GameView {
     this.camera.updateProjectionMatrix();
   }
 
+  /** Headlight flash pulse. */
+  flash(): void {
+    this.bike.flash();
+  }
+
   hitShake(): void {
     if (!this.opts.reducedMotion) this.shake = 0.45;
   }
@@ -149,14 +170,15 @@ export class GameView {
     this.lastX = s.x;
     const blink = s.invuln > 0 && Math.floor(this.t * 10) % 2 === 0; // 5 Hz, under the 6 Hz cap
     const bw = toThree(this.path, s.z, s.x);
-    this.bike.update(bw.x, bw.z, bw.yaw, s.vx, this.t, blink, s.sliding ? 1 : 0);
+    this.bike.update(bw.x, bw.y, bw.z, bw.yaw, s.vx, sectionAt(this.level, s.z).curve, running ? s.speed : 0, this.t, blink, s.sliding ? 1 : 0, dt, this.opts.reducedMotion);
     this.props.update(s.z);
+    this.halos.update(s.z);
     this.hazards.update(s.hazards, this.t, running ? dt : 0);
     this.ghosts.update(s.z, this.t, inZone, running ? dt : 0);
     this.furniture.update(s.t);
-    this.rain.update(bw.x, bw.z, bw.yaw, running ? dt : 0);
+    this.rain.update(bw.x, bw.z, bw.yaw, running ? dt : 0, bw.y);
     const back = { x: Math.sin(bw.yaw), z: Math.cos(bw.yaw) };
-    this.spray.emit(bw.x, bw.z, back.x, back.z, running ? s.speed : 0, surface.dust ? 'dust' : surface.splash ? 'splash' : 'none', dt, s.sliding);
+    this.spray.emit(bw.x, bw.z, back.x, back.z, bw.y, running ? s.speed : 0, surface.dust ? 'dust' : surface.splash ? 'splash' : 'none', dt, s.sliding);
 
     // chase camera follows the road path and lateral motion smoothly
     this.camX = lerp(this.camX, s.x * 0.6, Math.min(1, dt * 5));
@@ -165,11 +187,20 @@ export class GameView {
     const sh = (this.shake > 0 ? Math.sin(this.t * 90) * this.shake * 0.25 : 0) + (rough ? Math.sin(this.t * 53) * rough : 0);
     const cp = toThree(this.path, s.z - 7.2, this.camX);
     const lp = toThree(this.path, s.z + 14, this.camX * 0.5);
-    this.camera.position.set(cp.x + sh, 3.5 + Math.abs(sh) * 0.4, cp.z);
-    this.camera.lookAt(lp.x, 1.3, lp.z);
+    this.camera.position.set(cp.x + sh, cp.y + 3.5 + Math.abs(sh) * 0.4, cp.z);
+    this.camera.lookAt(lp.x, lp.y + 1.3, lp.z);
     this.roll = lerp(this.roll, s.sliding && !this.opts.reducedMotion ? Math.max(-0.08, Math.min(0.08, -s.vx * 0.02)) : 0, Math.min(1, dt * 6));
     this.camera.rotateZ(this.roll);
     this.sky.update(this.camera.position, lerp(this.theme.starAlpha, 0, d), bw.yaw);
+    this.horizonCol.copy(this.fog.color);
+    this.zenithCol.setHex(0x03040a).lerp(this.tmpB.setHex(0x5a7bd8), d * 0.9);
+    this.dome.update(this.camera.position.x, this.camera.position.y, this.camera.position.z, this.t, this.horizonCol, this.zenithCol);
+    // speed widens the view a little and the camera bobs; both are off with reduced motion
+    if (!this.opts.reducedMotion) {
+      const base = this.camera.aspect < 0.8 ? 78 : 62;
+      this.camera.fov = base + Math.min(1, s.speed / 30) * 7;
+      this.camera.updateProjectionMatrix();
+    }
     this.renderer.render(this.scene, this.camera);
   }
 
@@ -178,6 +209,7 @@ export class GameView {
     this.opts.canvas.removeEventListener('webglcontextrestored', this.onRestored);
     this.bike.dispose();
     this.road.dispose();
+    this.terrain.dispose();
     this.props.dispose();
     this.hazards.dispose();
     this.ghosts.dispose();
@@ -185,6 +217,8 @@ export class GameView {
     this.spray.dispose();
     this.rain.dispose();
     this.sky.dispose();
+    this.halos.dispose();
+    this.dome.dispose();
     this.renderer.dispose();
   }
 }

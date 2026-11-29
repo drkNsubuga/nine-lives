@@ -130,7 +130,7 @@ export async function startGame(o: GameOptions): Promise<GameHandle> {
   const dataLight = settings.dataLight || (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true;
   const fixedTier: Tier | null = settings.quality === 'auto' ? null : settings.quality;
   const tier0: Tier = fixedTier ?? (dataLight ? 'low' : 'medium');
-  const view = new GameView({ canvas: o.canvas, level, tier: tier0, reducedMotion: reduced, antialias: false });
+  const view = new GameView({ canvas: o.canvas, level, tier: tier0, reducedMotion: reduced, antialias: false, brightLight: o.loadout.headlight });
   const controls = new Controls();
   controls.haptics = !reduced && settings.haptics;
   const unbindKeys = bindKeyboard(controls);
@@ -282,6 +282,7 @@ export async function startGame(o: GameOptions): Promise<GameHandle> {
         case 'robbed': view.hitShake(); say(VOICE.robbed); break;
         case 'remedy': say(e.how === 'safe' ? VOICE.safe : VOICE.fled); break;
         case 'sos': say(VOICE.sosOn); break;
+        case 'flash': view.flash(); break;
         case 'win': say(VOICE.win); break;
         case 'over': say(VOICE.over); break;
       }

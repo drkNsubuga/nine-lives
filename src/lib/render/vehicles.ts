@@ -4,11 +4,13 @@ import { palette as P } from '../world/palette';
 import { Builder } from './geo';
 import { fitModel, tint, wheelsOf } from './models';
 
-export type VehicleKind = 'matatu' | 'taxi' | 'police' | 'truck' | 'tractor' | 'bus' | 'overloaded' | 'wrongway';
+export type VehicleKind = 'matatu' | 'taxi' | 'police' | 'truck' | 'tractor' | 'bus' | 'overloaded' | 'wrongway' | 'snatcher' | 'roadblock' | 'decoy';
 
 export interface Vehicle {
   root: Group;
   wheels: Object3D[];
+  /** Per-frame animation (blinking hazard lights). */
+  tick?: (t: number) => void;
 }
 
 const lightGeo = new BoxGeometry(0.28, 0.16, 0.06);
@@ -18,7 +20,7 @@ const sodiumMat = new MeshBasicMaterial({ color: P.sodium });
 const bluePolice = new MeshBasicMaterial({ color: 0x3a7bff });
 
 /** Model id, target length (metres) and extra setup for each model-based vehicle. */
-const MODEL: Record<Exclude<VehicleKind, 'overloaded' | 'wrongway'>, { id: string; length: number; tintColor?: number; tintMul?: number; yaw?: number }> = {
+const MODEL: Record<Exclude<VehicleKind, 'overloaded' | 'wrongway' | 'snatcher' | 'roadblock' | 'decoy'>, { id: string; length: number; tintColor?: number; tintMul?: number; yaw?: number }> = {
   matatu: { id: 'matatu', length: 4.8 },
   taxi: { id: 'taxi', length: 4.2 },
   police: { id: 'police', length: 4.4 },
@@ -71,11 +73,49 @@ export function bikeGeometry(riders: number, load: boolean, big = false): { lit:
 }
 
 export function hasModelFor(kind: VehicleKind): boolean {
-  return kind === 'overloaded' || kind === 'wrongway' || assets.has(MODEL[kind].id);
+  return kind === 'overloaded' || kind === 'wrongway' || kind === 'snatcher' || kind === 'roadblock' || kind === 'decoy' || assets.has(MODEL[kind].id);
+}
+
+/** A faceless standing silhouette with ember eyes (criminals are drawn as shapes, never as faces). */
+function figure(b: Builder, g: Builder, x: number, z: number, arm = false): void {
+  b.cyl(0.24, 0.32, 1.3, 0x15161d, x, 0, z, 7);
+  b.blob(0.2, 0x15161d, x, 1.55, z);
+  if (arm) b.box(0.1, 0.7, 0.1, 0x15161d, x + 0.4, 1.2, z, 0, 0, -0.9);
+  g.box(0.06, 0.04, 0.04, 0xff5a3c, x - 0.07, 1.57, z + 0.17);
+  g.box(0.06, 0.04, 0.04, 0xff5a3c, x + 0.07, 1.57, z + 0.17);
 }
 
 export function createVehicle(kind: VehicleKind, litMat: import('three').Material, glowMat: import('three').Material): Vehicle {
   const root = new Group();
+  if (kind === 'snatcher') {
+    const geo = bikeGeometry(1, false, true);
+    const ghost = new MeshBasicMaterial({ color: 0x7fe0d0, transparent: true, opacity: 0.55, depthWrite: false });
+    const eyes = new Builder();
+    eyes.box(0.07, 0.05, 0.05, 0xff5a3c, -0.08, 1.8, 0.45);
+    eyes.box(0.07, 0.05, 0.05, 0xff5a3c, 0.08, 1.8, 0.45);
+    root.add(new Mesh(geo.lit, ghost), new Mesh(geo.glow, glowMat), new Mesh(eyes.build(), glowMat));
+    return { root, wheels: [] };
+  }
+  if (kind === 'roadblock') {
+    const b = new Builder(), g = new Builder();
+    b.box(2.6, 0.7, 0.18, 0x3a3f4a, 0, 0.45, 0);
+    b.box(2.6, 0.12, 0.2, P.kerbYellow, 0, 1.0, 0);
+    for (const x of [-1.5, 1.5]) b.cone(0.3, 0.8, 0xd9531c, x, 0, 0.5, 6);
+    figure(b, g, 1.9, -0.6);
+    root.add(new Mesh(b.build(), litMat), new Mesh(g.build(), glowMat));
+    return { root, wheels: [] };
+  }
+  if (kind === 'decoy') {
+    const car = assets.raw('sedan');
+    const b = new Builder(), g = new Builder();
+    if (!car) b.box(1.9, 1.2, 4, 0x3a4a6a, 0, 0.35, 0);
+    figure(b, g, 1.6, 1.2, true);
+    const amber = new Builder().box(0.18, 0.12, 0.05, 0xffa21a, -0.7, 0.7, 2.1).box(0.18, 0.12, 0.05, 0xffa21a, 0.7, 0.7, 2.1).box(0.18, 0.12, 0.05, 0xffa21a, -0.7, 0.7, -2.1).box(0.18, 0.12, 0.05, 0xffa21a, 0.7, 0.7, -2.1);
+    const amberMesh = new Mesh(amber.build(), new MeshBasicMaterial({ color: 0xffa21a }));
+    if (car) root.add(fitModel(car, { length: 4.2 }));
+    root.add(new Mesh(b.build(), litMat), new Mesh(g.build(), glowMat), amberMesh);
+    return { root, wheels: [], tick: (t) => { amberMesh.visible = Math.floor(t * 1.6) % 2 === 0; } };
+  }
   if (kind === 'overloaded' || kind === 'wrongway') {
     const geo = bikeGeometry(kind === 'overloaded' ? 4 : 1, kind === 'overloaded', kind === 'wrongway');
     root.add(new Mesh(geo.lit, litMat), new Mesh(geo.glow, glowMat));

@@ -3,6 +3,7 @@ import { assets } from '../assets/loader';
 import type { PathModel } from '../world/path';
 import { mergeStatic } from './models';
 import { toThree } from './road';
+import { terrainOffset } from '../world/terrain';
 import { CATALOG, SEGMENT_LENGTH, type PropId } from '../world/catalog';
 import { palette as P } from '../world/palette';
 import { segmentLayout } from '../world/segments';
@@ -147,7 +148,7 @@ export class PropField {
   private materials: (MeshLambertMaterial | MeshBasicMaterial)[] = [];
   private geos: BufferGeometry[] = [];
 
-  constructor(parent: Object3D, private theme: ThemeId, private ahead: number, private path: PathModel, private behind = 1) {
+  constructor(parent: Object3D, private theme: ThemeId, private ahead: number, private path: PathModel, private levelId = 0, private behind = 1) {
     this.group = new Object3D();
     const litMat = new MeshLambertMaterial({ vertexColors: true, flatShading: true });
     const glowMat = new MeshBasicMaterial({ vertexColors: true });
@@ -202,7 +203,7 @@ export class PropField {
         counts.set(p.type, n + 1);
         const w = toThree(this.path, i * SEGMENT_LENGTH + p.z, p.x);
         const t = this.tmp;
-        t.position.set(w.x, 0, w.z);
+        t.position.set(w.x, w.y + terrainOffset(this.levelId, i * SEGMENT_LENGTH + p.z, p.x), w.z);
         t.rotation.set(0, p.rotY + w.yaw, 0);
         t.scale.setScalar(p.scale);
         t.updateMatrix();

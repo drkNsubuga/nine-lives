@@ -34,7 +34,7 @@
 </div>
 
 <style>
-  .mirror { position: absolute; top: 132px; width: clamp(92px, 20vw, 140px); aspect-ratio: 100 / 64; border-radius: 46% / 40%; overflow: hidden; border: 3px solid #3a3d4a; box-shadow: inset 0 0 14px #000, 0 0 12px #0008; background: #07080d; pointer-events: none; }
+  .mirror { position: absolute; top: 40%; width: clamp(92px, 20vw, 140px); aspect-ratio: 100 / 64; border-radius: 46% / 40%; overflow: hidden; border: 3px solid #3a3d4a; box-shadow: inset 0 0 14px #000, 0 0 12px #0008; background: #07080d; pointer-events: none; }
   .left { left: calc(10px + env(safe-area-inset-left)); }
   .right { right: calc(10px + env(safe-area-inset-right)); }
   .warn { border-color: var(--ember); animation: slowpulse 1.2s ease-in-out infinite; }
