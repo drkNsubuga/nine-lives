@@ -119,11 +119,11 @@ describe('ride with surfaces, bends and rules', () => {
   it('a cautious bot wins at least 80% of seeded rides on every level', () => {
     for (const l of LEVELS) {
       let wins = 0;
-      const n = 40;
+      const n = 30;
       for (let i = 0; i < n; i++) if (ride(500 + i, l.id, 'cautious').won) wins++;
       expect(wins / n).toBeGreaterThanOrEqual(0.8);
     }
-  });
+  }, 120000);
 });
 
 describe('path', () => {

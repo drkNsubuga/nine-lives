@@ -1,7 +1,9 @@
 import { mulberry32 } from '../core/rng';
 import { LANE_X, SLOW_VEHICLES } from '../core/spawn';
 import type { Level } from '../core/levels';
-import { KIND_SPEC, STOP_SPEED, type Input, type State, type Throttle } from '../core/sim';
+import { KIND_SPEC, REFILL_SPEED, STOP_SPEED, TRAP_ESCAPE, type Input, type State, type Throttle } from '../core/sim';
+import { gauge } from '../core/energy';
+import { stationAt } from '../core/zones';
 import { SURFACES, safeBendSpeed } from '../core/surface';
 import { isRed, zoneAt } from '../core/zones';
 
@@ -49,11 +51,29 @@ function speedCap(s: State, level: Level): number {
   return cap;
 }
 
+/** The next station this bike can use that the rider has not left yet. */
+function usefulStation(s: State, level: Level) {
+  return level.stations.find((st) => st.at + st.length > s.z && (st.kind === 'both' || (s.bike === 'fuel' ? st.kind === 'fuel' : s.bike === 'electric' ? st.kind === 'charge' : st.kind === 'fuel' || st.kind === 'charge')));
+}
+
 export function cautiousBot(s: State, level: Level): Input {
-  const cap = speedCap(s, level);
+  let cap = speedCap(s, level);
   let throttle: Throttle = 'none';
+  const g = gauge({ fuel: s.fuel, charge: s.charge }, s.bike);
+  const st = usefulStation(s, level);
+  const inStation = stationAt(s.z, level);
+  let refilling = false;
+  if (st && g < 0.6) {
+    if (inStation && inStation.kind !== 'police' && g < 0.98) refilling = true;
+    else if (st.at - s.z < 60 && st.at - s.z > -2) cap = Math.min(cap, REFILL_SPEED + 3);
+  }
+  // near a roadblock or decoy: keep moving, never crawl
+  const trap = s.hazards.some((h) => (h.kind === 'roadblock' || h.kind === 'decoy') && !h.done && h.z - s.z > -16 && h.z - s.z < 40);
+  if (trap) cap = Math.max(cap, TRAP_ESCAPE);
   if (s.speed > cap) throttle = 'slow';
   else if (cap < 20 && s.speed > cap - 1) throttle = 'none';
+  if (refilling) throttle = 'slow';
+  if (trap && throttle === 'slow' && s.speed < TRAP_ESCAPE + 1) throttle = 'none';
   // never pass a slow vehicle on its left: wait behind until there is room on the right
   if (s.hazards.some((h) => SLOW_VEHICLES.includes(h.kind) && !h.done && h.z - s.z > 0 && h.z - s.z < 55 && h.vz + 3 < s.speed && laneOf(h.x) > s.lane)) throttle = 'slow';
   const danger = [0, 1, 2].map((l) => laneDanger(s, l));
@@ -66,7 +86,10 @@ export function cautiousBot(s: State, level: Level): Input {
     if (pick !== undefined && danger[pick]! > here + 0.3) lane = pick > s.lane ? 1 : -1;
     else if (here < 1.6) throttle = 'slow';
   }
-  return { lane, throttle };
+  const snatcher = s.hazards.some((h) => h.kind === 'snatcher' && !h.done && Math.abs(h.z - s.z) < 12);
+  const flash = snatcher && s.flashCd <= 0;
+  const sos = s.ambush >= 1.5 && s.sos > 0 && s.sosCd <= 0;
+  return { lane, throttle: refilling && !trap ? 'slow' : throttle, flash, sos };
 }
 
 export function recklessBot(s: State, _level: Level): Input {

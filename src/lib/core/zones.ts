@@ -1,4 +1,4 @@
-import type { Level, Zone } from './levels';
+import type { Level, Station, Zone } from './levels';
 
 export const ZONE_WARN_DISTANCE = 75;
 export const ZONE_GRACE = 1.5;
@@ -38,4 +38,9 @@ export function drainStep(
 /** Traffic signal: true while red. Deterministic in sim time. */
 export function isRed(t: number, cycle: number, red: number): boolean {
   return t % cycle < red;
+}
+
+/** The station (fuel, charger or police post) the rider is inside, if any. Stations are safe zones. */
+export function stationAt(z: number, level: Level): Station | null {
+  return level.stations.find((s) => z >= s.at && z <= s.at + s.length) ?? null;
 }
