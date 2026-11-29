@@ -4,14 +4,14 @@ Measured on 2026-11-29 on the dev machine. Browser FPS below comes from headless
 ## Build budgets (`npm run build`)
 | Budget | Limit | Now |
 |---|---|---|
-| Menu JS (gzip) | 60 KB | 33.8 KB |
-| Game chunk JS (gzip) | 350 KB | 185.5 KB |
-| 3D models | 6 MB (with textures) | 818 KB (31 GLB, Meshopt) |
-| Audio | 1.5 MB | 184 KB (7 MP3, mono, 56 kbps) |
+| Menu JS, first load (gzip) | 60 KB | 49.5 KB (plus 9.1 KB loaded on demand: About, voice preview, asset list) |
+| Game chunk JS (gzip) | 350 KB | 201.8 KB |
+| 3D models + textures | 12 MB | 2.2 MB: 35 GLB (1.2 MB, Meshopt) and 1K CC0 road tiles with 512 px normal maps (1.0 MB WebP) |
+| Audio | 1.5 MB | 451 KB (30 MP3: 7 CC0, 23 ElevenLabs). Pre-recorded narrator lines (`npm run gen:voice`, 71 lines, 2,568 characters) are not generated yet; estimated 0.5 to 0.8 MB at 32 kbps |
 | Fonts | 300 KB | 130 KB (3 woff2) |
 
 ## Graphics
-- Draw calls in the debug overlay: 62 (level 2 start), 72 (level 3 gravel), 86 (level 3 junction with ghosts). Limit 150. Triangles 34k to 44k.
+- Draw calls in the debug overlay (v3.1, medium tier): 91 (level 2 mud), 104 (level 2 wet start, rain and signs), 111 (level 1 junction with ghosts). Limit 150. Triangles 30k to 47k. Rain is 2 calls, signs 3, lamp pools and wet reflections 2.
 - Road is one ribbon mesh built once per level from the bend path (circular arcs), with surface colours per section, instanced dashes, and pothole and puddle decals.
 - Kenney and nature props are merged into one instanced mesh per type. Vehicles are separate meshes (a Kenney van has 5 meshes), so each visible vehicle costs about 5 calls. Merging the vehicle bodies would save about 20 calls in dense traffic.
 - Fixed in review: gltfpack stores quantized integers, and baking world matrices into them truncated the vertices. `mergeStatic` now converts to floats first (found from a screenshot where a giant purple prism filled the screen).

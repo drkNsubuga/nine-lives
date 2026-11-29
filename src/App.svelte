@@ -5,7 +5,6 @@
   import Board from './screens/Board.svelte';
   import Play from './screens/Play.svelte';
   import Teach from './screens/Teach.svelte';
-  import About from './screens/About.svelte';
   import GhostLight from './lib/ui/GhostLight.svelte';
   import SettingsDialog from './lib/ui/SettingsDialog.svelte';
   import { settings, ui } from './lib/settings.svelte';
@@ -77,7 +76,7 @@
 {:else if route.name === 'teach'}
   <Teach />
 {:else if route.name === 'about'}
-  <About />
+  {#await import('./screens/About.svelte') then m}<m.default />{/await}
 {:else}
   <Menu />
 {/if}

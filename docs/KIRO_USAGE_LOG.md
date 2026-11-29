@@ -18,3 +18,12 @@ Evidence for `KIRO_USAGE.md`. Newest first.
 - Bugs found by screenshots (Playwright Chromium, software GL): TouchPad rendered before the game existed; quantized glTF vertices truncated when merged.
 - Balance tuned with `scripts/balance.ts` (cautious bot wins 100/98/85%).
 - Not done: real phone numbers, Safari, a Ugandan reviewer, horn samples (synthesised), hook runs.
+
+## 2026-11-29 (Sun), v3.1 realism pass
+- Plan agreed: models and textures budget 12 MB (2K/1K compressed instead of 4K), narrator pre-recorded with ElevenLabs TTS by the user (`npm run gen:voice`), order: sound, narrator, turning, crash, light and rain, signs and terrain, ghosts, docs.
+- Licensing checked: ElevenLabs sound-effect pages state the free plan needs attribution to elevenlabs.io (added to About, README, Devpost); Sketchfab model filtered to plain CC-BY by its licence label; Gobkit humans are CC0 per its `api/free` manifest. The licence guard now also rejects ND and SA.
+- Road signs follow Wikipedia "Road signs in Uganda": the Traffic Signs Manual uses UK and Vienna Convention shapes, Uganda drives on the left. Signs are drawn by code (own work).
+- Physics change: lateral speed is capped by forward speed (steering), lane change about 1 s; a lane-change test was updated on purpose. Crashes set speed to 0.
+- Bugs found by tests and screenshots: a wrong-way vehicle could push a parked police car (property test seed 50767299, fixed and kept as a regression test); GLTFLoader names gltfpack meshes `mesh_N`, which broke the bike part lookup; the menu budget counted lazy chunks.
+- Balance (`scripts/balance.ts`, cautious bot): 100%, 100%, 88% wins on the three roads after hairpins and crash stops.
+- Not done: real phone numbers, Safari, a Ugandan reviewer for signs and lines, narrator recordings (needs the user's key).

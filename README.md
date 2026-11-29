@@ -58,7 +58,7 @@ Add `?debug=1` to see fps, draw calls, triangles, quality tier and resolution sc
 - **Performance** (`src/lib/perf`): a 2 s benchmark picks the quality tier, then a pure governor adapts resolution scale and tier with 3 s hysteresis.
 - **UI** (`src/lib/ui`, `src/screens`): Svelte 5, design tokens, calm motion, `prefers-reduced-motion`, 48 px+ touch targets.
 
-Budgets (checked by `npm run build`): menu JS ≤ 60 KB gzip, game chunk ≤ 350 KB gzip, 3D assets ≤ 2.5 MB, audio ≤ 600 KB.
+Budgets (checked by `npm run build`): first-load menu JS ≤ 60 KB gzip, game chunk ≤ 350 KB gzip, models + textures ≤ 12 MB, audio ≤ 1.5 MB, ≤ 150 draw calls.
 
 ## Assets and licences
 Every model, texture, sound and font is listed in [CREDITS.md](CREDITS.md) (generated from `src/lib/assets/manifest*.ts`). `npm run assets` fails on unknown, NC, ND, GPL or ShareAlike licences and on generated assets without provenance.
@@ -85,10 +85,10 @@ scripts/    sim.ts, assets.ts, budget-check.ts
 | Steering files | 8 |
 | Agent hooks | 12 |
 | Custom agents | 3 |
-| Test files / tests / property tests | 8 / 64 / 27 |
-| Source files / lines (TS + Svelte) | 87 / 7723 |
-| 3D models | 31 (818 KB) |
-| Audio files | 7 (184 KB) |
+| Test files / tests / property tests | 13 / 83 / 32 |
+| Source files / lines (TS + Svelte) | 102 / 10038 |
+| 3D models | 35 (1218 KB) |
+| Audio files | 30 (451 KB) |
 | Fonts | 3 (130 KB) |
 <!-- stats:end -->
 
