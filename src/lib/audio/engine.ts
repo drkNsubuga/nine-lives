@@ -43,6 +43,8 @@ export class AudioEngine {
   private volumes: Volumes = { master: 1, music: 0.7, sfx: 0.9 };
   /** Called for every audible cue so the UI can show a visual twin. */
   onCue: CueListener = () => {};
+  /** Called just before thunder so the view can flash lightning. */
+  onLightning: () => void = () => {};
   private onVis = () => {
     if (!this.mixer) return;
     if (document.hidden) void this.mixer.ctx.suspend();
@@ -153,9 +155,12 @@ export class AudioEngine {
   private scheduleThunder(): void {
     window.clearTimeout(this.thunderTimer);
     this.thunderTimer = window.setTimeout(() => {
-      if (this.mixer && !this.muted && this.mixer.ctx.state === 'running') this.cue('thunder');
+      // the flash comes first; thunder rolls in a moment later, like a storm a few hundred metres away
+      if (!this.paused) this.onLightning();
+      const delay = 500 + Math.random() * 1800;
+      window.setTimeout(() => { if (this.mixer && !this.muted && !this.paused && this.mixer.ctx.state === 'running') this.cue('thunder'); }, delay);
       this.scheduleThunder();
-    }, 18000 + Math.random() * 22000);
+    }, 14000 + Math.random() * 18000);
   }
 
   get isMuted(): boolean {

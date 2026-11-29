@@ -42,6 +42,10 @@ Every asset in the game is listed here and in the in-game About screen. Allowed 
 | ambientCG Ground111 (murram tile) | ambientCG (Lennart Demes) | CC0-1.0 | https://ambientcg.com/view?id=Ground111 | texture: textures/murram.webp |
 | ambientCG Ground106 (mud tile) | ambientCG (Lennart Demes) | CC0-1.0 | https://ambientcg.com/view?id=Ground106 | texture: textures/mud.webp |
 | ambientCG Gravel043 (gravel tile) | ambientCG (Lennart Demes) | CC0-1.0 | https://ambientcg.com/view?id=Gravel043 | texture: textures/gravel.webp |
+| ambientCG Asphalt031 (tarmac normal map) | ambientCG (Lennart Demes) | CC0-1.0 | https://ambientcg.com/view?id=Asphalt031 | texture: textures/tarmac-n.webp |
+| ambientCG Ground111 (murram normal map) | ambientCG (Lennart Demes) | CC0-1.0 | https://ambientcg.com/view?id=Ground111 | texture: textures/murram-n.webp |
+| ambientCG Ground106 (mud normal map) | ambientCG (Lennart Demes) | CC0-1.0 | https://ambientcg.com/view?id=Ground106 | texture: textures/mud-n.webp |
+| ambientCG Gravel043 (gravel normal map) | ambientCG (Lennart Demes) | CC0-1.0 | https://ambientcg.com/view?id=Gravel043 | texture: textures/gravel-n.webp |
 | ambientCG Grass004 (grass tile) | ambientCG (Lennart Demes) | CC0-1.0 | https://ambientcg.com/view?id=Grass004 | texture: textures/grass.webp |
 | ambientCG Rock051 (rock tile) | ambientCG (Lennart Demes) | CC0-1.0 | https://ambientcg.com/view?id=Rock051 | texture: textures/rock.webp |
 | Motor Sound Effect (looping) | EZduzziteh (OpenGameArt) | CC0-1.0 | https://opengameart.org/content/motor-sound-effect | audio: audio/sfx-engine.mp3 |

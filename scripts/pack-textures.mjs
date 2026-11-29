@@ -5,10 +5,15 @@ import { existsSync, mkdirSync, readdirSync, statSync, writeFileSync } from 'nod
 
 const T = [
   // name, ambientCG id, size (px), quality
-  ['tarmac', 'Asphalt031', 512, 4],
-  ['murram', 'Ground111', 512, 4],
-  ['mud', 'Ground106', 512, 4],
-  ['gravel', 'Gravel043', 512, 4],
+  // road surfaces: 1K colour plus a 512 px normal map ("-n") so wet tarmac and mud catch light like the real thing
+  ['tarmac', 'Asphalt031', 1024, 4],
+  ['murram', 'Ground111', 1024, 4],
+  ['mud', 'Ground106', 1024, 4],
+  ['gravel', 'Gravel043', 1024, 4],
+  ['tarmac-n', 'Asphalt031', 512, 6, '', 'NormalGL'],
+  ['murram-n', 'Ground111', 512, 6, '', 'NormalGL'],
+  ['mud-n', 'Ground106', 512, 6, '', 'NormalGL'],
+  ['gravel-n', 'Gravel043', 512, 6, '', 'NormalGL'],
   // detail tiles are made grey: the terrain's vertex colours supply the hue (grass, murram, swamp, rock)
   ['grass', 'Grass004', 256, 5, ',hue=s=0'],
   ['rock', 'Rock051', 256, 5, ',hue=s=0'],
@@ -16,15 +21,15 @@ const T = [
 mkdirSync('public/textures', { recursive: true });
 const entries = [];
 let total = 0;
-for (const [name, id, size, q, extra = ''] of T) {
+for (const [name, id, size, q, extra = '', map = 'Color'] of T) {
   const dir = `.assets-cache/tex/${id}`;
-  const src = existsSync(dir) ? readdirSync(dir).find((f) => /Color\.jpg$/.test(f)) : null;
+  const src = existsSync(dir) ? readdirSync(dir).find((f) => f.endsWith(`_${map}.jpg`)) : null;
   if (!src) { console.warn('missing', id); continue; }
   const out = `public/textures/${name}.webp`;
   execFileSync('ffmpeg', ['-y', '-v', 'error', '-i', `${dir}/${src}`, '-vf', `scale=${size}:${size}${extra}`, '-c:v', 'libwebp', '-q:v', String(30 + q * 8), out], { stdio: 'pipe' });
   const kb = statSync(out).size / 1024;
   total += kb;
-  entries.push({ id: `tex-${name}`, kind: 'texture', file: `textures/${name}.webp`, name: `ambientCG ${id} (${name} tile)`, author: 'ambientCG (Lennart Demes)', license: 'CC0-1.0', url: `https://ambientcg.com/view?id=${id}` });
+  entries.push({ id: `tex-${name}`, kind: 'texture', file: `textures/${name}.webp`, name: `ambientCG ${id} (${name.endsWith('-n') ? name.slice(0, -2) + ' normal map' : name + ' tile'})`, author: 'ambientCG (Lennart Demes)', license: 'CC0-1.0', url: `https://ambientcg.com/view?id=${id}` });
   console.log(`${name.padEnd(8)} ${size}px ${kb.toFixed(0)} KB`);
 }
 console.log(`total ${total.toFixed(0)} KB`);

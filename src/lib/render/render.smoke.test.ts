@@ -8,7 +8,8 @@ import { init } from '../core/sim';
 import { governorStep, initGovernor, pickTier, HYSTERESIS_MS, MIN_SCALE } from '../perf/governor';
 import { layersFor, musicState } from '../audio/director';
 import { Bike } from './bike';
-import { Ghosts, Rain, Sky } from './ghosts';
+import { Ghosts, Sky } from './ghosts';
+import { HeavyRain } from './rain';
 import { Hazards } from './hazards';
 import { PropField } from './props';
 import { Road } from './road';
@@ -45,7 +46,7 @@ describe('render smoke (no WebGL, no models: procedural fallbacks)', () => {
       const hazards = new Hazards(path);
       const ghosts = new Ghosts(scene, level, path, hazards.creatures);
       const furniture = new Furniture(scene, level, path);
-      const rain = new Rain(scene, 100);
+      const rain = new HeavyRain(scene, 100);
       const sky = new Sky(scene, 50);
       const spray = new Spray(scene);
       const bike = new Bike();
@@ -62,7 +63,7 @@ describe('render smoke (no WebGL, no models: procedural fallbacks)', () => {
       hazards.update(s.hazards, 1, 0.016);
       ghosts.update(level.zones[0]!.at - 10, 1, true, 0.016);
       furniture.update(3);
-      rain.update(0, 0, 0, 0.016);
+      rain.update(0, 0, 0, 0, 20, 0.016, 0.5);
       sky.update({ x: 0, z: 0 }, 1, 0);
       spray.emit(0, 0, 0, 1, 0, 20, 'dust', 0.016, false);
       bike.update(0, 0, 0, 0, 0, 0.005, 20, 1, false, 0, 0.016);

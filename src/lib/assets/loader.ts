@@ -1,4 +1,4 @@
-import { Group, RepeatWrapping, SRGBColorSpace, TextureLoader, type AnimationClip, type Object3D, type Texture } from 'three';
+import { Group, NoColorSpace, RepeatWrapping, SRGBColorSpace, TextureLoader, type AnimationClip, type Object3D, type Texture } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { MANIFEST, type AssetEntry } from './manifest';
@@ -44,7 +44,7 @@ export class Assets {
       try {
         const t = await loader.loadAsync(``);
         t.wrapS = t.wrapT = RepeatWrapping;
-        t.colorSpace = SRGBColorSpace;
+        t.colorSpace = e.id.endsWith('-n') ? NoColorSpace : SRGBColorSpace; // normal maps are data, not colour
         t.anisotropy = 4;
         this.textures.set(e.id.replace(/^tex-/, ''), t);
       } catch {

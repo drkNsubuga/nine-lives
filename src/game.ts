@@ -140,6 +140,7 @@ export async function startGame(o: GameOptions): Promise<GameHandle> {
   // captions appear when the narrator actually starts the line, so text and voice stay together
   const voice = new Voice({ onStart: () => audio.duck(true), onEnd: () => audio.duck(false), onLine: (l) => { if (captionsVisible(settings, audio.soundOn, voice.available)) o.onWhisper(l.text); } });
   audio.onCue = o.onCue;
+  audio.onLightning = () => view.lightning();
   audio.start(o.sound && !dataLight, level.theme === 'ridge');
   if (o.sound && dataLight) audio.toggleMute();
   const debug = o.debug ? new DebugOverlay(o.root) : null;

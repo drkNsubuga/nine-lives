@@ -79,8 +79,19 @@ export class LightPools {
   private m = new Matrix4();
   private q = new Quaternion().setFromEuler(new Euler(-Math.PI / 2, 0, 0));
 
-  constructor(scene: Scene, private path: PathModel, private levelId: number, private theme: ThemeId, private ahead: number) {
+  /** Long shimmering reflections of each lamp on wet tarmac and mud, stretched toward the viewer. */
+  readonly streaks: InstancedMesh;
+  private streakTex = radialTexture([[0, 'rgba(255,205,140,.95)'], [0.35, 'rgba(255,170,80,.4)'], [1, 'rgba(255,150,50,0)']]);
+  private streakMat: MeshBasicMaterial;
+
+  constructor(scene: Scene, private path: PathModel, private levelId: number, private theme: ThemeId, private ahead: number, private wetAt: (s: number) => boolean = () => false) {
     this.mat = new MeshBasicMaterial({ map: this.tex, transparent: true, depthWrite: false, blending: AdditiveBlending, fog: true, opacity: 0.8 });
+    this.streakMat = new MeshBasicMaterial({ map: this.streakTex, transparent: true, depthWrite: false, blending: AdditiveBlending, fog: true, opacity: 0.9 });
+    this.streaks = new InstancedMesh(this.geo, this.streakMat, 40);
+    this.streaks.count = 0;
+    this.streaks.frustumCulled = false;
+    this.streaks.renderOrder = 1;
+    scene.add(this.streaks);
     this.mesh = new InstancedMesh(this.geo, this.mat, 40);
     this.mesh.count = 0;
     this.mesh.frustumCulled = false;
@@ -92,7 +103,7 @@ export class LightPools {
     const seg = Math.floor(simZ / SEGMENT_LENGTH);
     if (String(seg) === this.lastKey) return;
     this.lastKey = String(seg);
-    let n = 0;
+    let n = 0, k = 0;
     for (let i = Math.max(0, seg - 1); i <= seg + this.ahead && n < 40; i++) {
       for (const p of segmentLayout(i, this.theme)) {
         if (p.type !== 'lamp' || n >= 40) continue;
@@ -100,10 +111,19 @@ export class LightPools {
         const w = toThree(this.path, s, p.x * 0.35);
         this.m.compose(new Vector3(w.x, w.y + 0.09, w.z), this.q, new Vector3(11, 11, 1));
         this.mesh.setMatrixAt(n++, this.m);
+        if (this.wetAt(s)) {
+          // a reflection lies on the road between the lamp and the viewer, long and thin
+          const r = toThree(this.path, s - 5, p.x * 0.55);
+          const q = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), r.yaw).multiply(this.q);
+          this.m.compose(new Vector3(r.x, r.y + 0.1, r.z), q, new Vector3(1.8, 14, 1));
+          this.streaks.setMatrixAt(k++, this.m);
+        }
       }
     }
     this.mesh.count = n;
     this.mesh.instanceMatrix.needsUpdate = true;
+    this.streaks.count = k;
+    this.streaks.instanceMatrix.needsUpdate = true;
   }
 
   dispose(): void {
@@ -112,6 +132,10 @@ export class LightPools {
     this.tex.dispose();
     this.mesh.removeFromParent();
     this.mesh.dispose();
+    this.streakMat.dispose();
+    this.streakTex.dispose();
+    this.streaks.removeFromParent();
+    this.streaks.dispose();
   }
 }
 

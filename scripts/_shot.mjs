@@ -9,7 +9,7 @@ p.on('console', (m) => { if (m.type() === 'error') logs.push('console.error: ' +
 p.on('pageerror', (e) => logs.push('PAGEERROR: ' + e.message));
 const out = (n) => `${process.env.TEMP}/nl/${n}.png`;
 const base = 'http://localhost:4173/';
-await p.addInitScript((bk) => { localStorage.setItem('nine-lives:progress', JSON.stringify({ v: 2, stars: {}, points: 740, owned: { helmet: 1, reserve: 1, vest: 1, tyres: 0, headlight: 1, powerbank: 1 }, equipped: ['helmet', 'reserve', 'vest', 'headlight', 'powerbank'], bike: bk, name: 'Rider', board: [{ score: 1420, level: 2, bike: 'fuel', lives: 5, won: true, name: 'Rider', day: '2026-11-29', daily: false }, { score: 980, level: 1, bike: 'electric', lives: 3, won: true, name: 'Rider', day: '2026-11-28', daily: false }] })); localStorage.setItem('nine-lives:settings', JSON.stringify({ sound: 'silent', captions: 'on' })); }, bike);
+await p.addInitScript(([bk, q]) => { localStorage.setItem('nine-lives:progress', JSON.stringify({ v: 2, stars: {}, points: 740, owned: { helmet: 1, reserve: 1, vest: 1, tyres: 0, headlight: 1, powerbank: 1 }, equipped: ['helmet', 'reserve', 'vest', 'headlight', 'powerbank'], bike: bk, name: 'Rider', board: [{ score: 1420, level: 2, bike: 'fuel', lives: 5, won: true, name: 'Rider', day: '2026-11-29', daily: false }, { score: 980, level: 1, bike: 'electric', lives: 3, won: true, name: 'Rider', day: '2026-11-28', daily: false }] })); localStorage.setItem('nine-lives:settings', JSON.stringify({ sound: 'silent', captions: 'on', quality: q })); }, [bike, process.env.NL_Q || 'auto']);
 if (['menu', 'ride', 'garage', 'board'].includes(tag)) {
   await p.goto(tag === 'menu' ? base : `${base}#/${tag}`, { waitUntil: 'networkidle' });
   await p.waitForTimeout(800);

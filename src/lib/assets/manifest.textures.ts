@@ -39,6 +39,42 @@ export const TEXTURES: readonly AssetEntry[] = [
     "url": "https://ambientcg.com/view?id=Gravel043"
   },
   {
+    "id": "tex-tarmac-n",
+    "kind": "texture",
+    "file": "textures/tarmac-n.webp",
+    "name": "ambientCG Asphalt031 (tarmac normal map)",
+    "author": "ambientCG (Lennart Demes)",
+    "license": "CC0-1.0",
+    "url": "https://ambientcg.com/view?id=Asphalt031"
+  },
+  {
+    "id": "tex-murram-n",
+    "kind": "texture",
+    "file": "textures/murram-n.webp",
+    "name": "ambientCG Ground111 (murram normal map)",
+    "author": "ambientCG (Lennart Demes)",
+    "license": "CC0-1.0",
+    "url": "https://ambientcg.com/view?id=Ground111"
+  },
+  {
+    "id": "tex-mud-n",
+    "kind": "texture",
+    "file": "textures/mud-n.webp",
+    "name": "ambientCG Ground106 (mud normal map)",
+    "author": "ambientCG (Lennart Demes)",
+    "license": "CC0-1.0",
+    "url": "https://ambientcg.com/view?id=Ground106"
+  },
+  {
+    "id": "tex-gravel-n",
+    "kind": "texture",
+    "file": "textures/gravel-n.webp",
+    "name": "ambientCG Gravel043 (gravel normal map)",
+    "author": "ambientCG (Lennart Demes)",
+    "license": "CC0-1.0",
+    "url": "https://ambientcg.com/view?id=Gravel043"
+  },
+  {
     "id": "tex-grass",
     "kind": "texture",
     "file": "textures/grass.webp",
