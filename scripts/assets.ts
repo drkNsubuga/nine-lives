@@ -22,7 +22,7 @@ for (const [k, kb] of Object.entries(totals)) {
 
 // legacy CREDITS.md table guard
 const FORBID = /\b(CC-BY-NC|GPL|LGPL|unlicensed)\b/i;
-const ALLOW = /\b(CC0|CC-BY|own|MIT|OFL|public domain)\b/i;
+const ALLOW = /\b(CC0|CC-BY|own|MIT|OFL|public domain|generated)/i;
 const rows = credits.split('\n').filter((l) => l.startsWith('|') && !/^\|\s*(Asset|---)/.test(l) && !/\(add each|\(example/.test(l));
 for (const r of rows) {
   const lic = r.split('|').map((c) => c.trim())[3] ?? '';

@@ -9,6 +9,7 @@
     "assets": "tsx scripts/assets.ts",
     "credits": "tsx scripts/credits.ts",
     "docs": "tsx scripts/docs-sync.ts",
+    "gen:sfx": "node scripts/gen-sfx.mjs",
     "build": "vite build && tsx scripts/budget-check.ts",
     "lint": "tsc --noEmit -p tsconfig.node.json"
   },
