@@ -80,7 +80,7 @@ scripts/    sim.ts, assets.ts, budget-check.ts
 |---|---|
 | Specs (requirements, design, tasks) | 7 |
 | Steering files | 8 |
-| Agent hooks | 7 |
+| Agent hooks | 12 |
 | Custom agents | 3 |
 | Test files / tests / property tests | 8 / 64 / 27 |
 | Source files / lines (TS + Svelte) | 87 / 7723 |
