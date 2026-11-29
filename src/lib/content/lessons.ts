@@ -40,6 +40,9 @@ const SI34: Source = {
   retrieved: RETRIEVED,
 };
 
+/** Police emergency numbers in Uganda (free), as published by MTN Uganda. */
+const POLICE: Source = { name: 'MTN Uganda, emergency numbers (Police 999 and 112, free)', url: 'https://www.mtn.com/country/uganda/', retrieved: RETRIEVED };
+
 const L = (key: LessonKey, title: string, whisper: string, endText: string, source: Source, also?: Source): Lesson => ({ key, title, whisper, endText, source, ...(also ? { also } : {}) });
 
 export const LESSONS: Record<LessonKey, Lesson> = {
@@ -67,6 +70,12 @@ export const LESSONS: Record<LessonKey, Lesson> = {
     'A police officer can stop you and ask for your driving licence. Slow down early and follow instructions.', ULRC),
   animal: L('animal', 'Animals on the road', 'Animals cross without warning. Slow and watch.',
     'People responsible for cattle, dogs and other animals must keep them under control on the road (Section 134).', ULRC),
+  snatcher: L('snatcher', 'Bag snatchers', 'Snatcher behind you. Flash your light. Ride to a lit place.',
+    'If someone follows you, flash your headlight and ride on to a lit, busy place. You can call the police free on 999 or 112.', POLICE),
+  roadblock: L('roadblock', 'Fake roadblocks', 'Do not stop at a block you do not trust. Ride on.',
+    'If something feels wrong, ride on to a lit, busy place and call the police free on 999 or 112.', POLICE),
+  decoy: L('decoy', 'Stranded decoys', 'A waving stranger at night? Do not stop. Ride on.',
+    'If something feels wrong, ride on to a lit, busy place and call the police free on 999 or 112.', POLICE),
   offroad: L('offroad', 'Leaving the road', 'Stay on the road. The verge is not a lane.',
     'Driving on the road shoulders is prohibited. Slow before bends, especially on wet or muddy roads.', ULRC),
   redlight: L('redlight', 'Red lights', 'Red light. Stop and wait for green.',

@@ -1,12 +1,19 @@
 import { getLevel } from './lib/core/levels';
+import { gauge, type BikeType } from './lib/core/energy';
+import type { Loadout } from './lib/core/loadout';
+import { scoreFromState } from './lib/core/score';
+import { captionsVisible, type Settings } from './lib/core/settings';
 import { FIXED_DT, init, step, type SimEvent, type State } from './lib/core/sim';
-import { zoneIndexAt, zoneAt } from './lib/core/zones';
-import { SURFACES, surfaceAt } from './lib/core/surface';
+import { zoneIndexAt, zoneAt, stationAt } from './lib/core/zones';
+import { surfaceAt } from './lib/core/surface';
 import { assets } from './lib/assets/loader';
 import { AudioEngine } from './lib/audio/engine';
+import { loadTrack } from './lib/audio/custommusic';
 import type { SfxName } from './lib/audio/synth';
-import { WHISPERS } from './lib/content/whispers.en';
-import { LESSONS, lessonForHit } from './lib/content/lessons';
+import { Voice } from './lib/audio/voice';
+import type { Line } from './lib/audio/voice-queue';
+import { lessonForHit } from './lib/content/lessons';
+import { energyLow, HIT_VOICE, RULE_VOICE, SURFACE_VOICE, VOICE } from './lib/content/voicelines';
 import { bindKeyboard } from './lib/input/keyboard';
 import { Controls } from './lib/input/controls';
 import { bindSwipe } from './lib/input/touch';
@@ -14,6 +21,18 @@ import { DebugOverlay } from './lib/perf/debug';
 import { governorStep, initGovernor, pickTier } from './lib/perf/governor';
 import type { Tier } from './lib/render/quality';
 import { GameView } from './lib/render/view';
+
+/** What a mirror shows: a vehicle behind the rider. */
+export interface BehindVehicle {
+  id: number;
+  kind: string;
+  /** Lateral position relative to the rider (units). */
+  dx: number;
+  /** Distance behind (positive, units). */
+  gap: number;
+  /** Closing speed (positive = catching up). */
+  closing: number;
+}
 
 export interface Snapshot {
   lives: number;
@@ -30,6 +49,25 @@ export interface Snapshot {
   zoneKind: string | null;
   zoneLimitKmh: number;
   sliding: boolean;
+  bike: BikeType;
+  /** Fuel or battery gauge 0..1 (hybrid shows a blend). */
+  energy: number;
+  /** Battery and petrol separately, for the hybrid gauge. */
+  fuel: number;
+  charge: number;
+  lowEnergy: boolean;
+  coughing: boolean;
+  sos: number;
+  flashReady: boolean;
+  sosReady: boolean;
+  /** 0..1 progress of a roadblock or decoy robbery (0 = none). */
+  ambush: number;
+  snatcherNear: boolean;
+  station: string | null;
+  behind: BehindVehicle[];
+  warnBehind: boolean;
+  /** Seconds of sim time, for animation. */
+  t: number;
 }
 export interface RideResult {
   won: boolean;
@@ -40,17 +78,27 @@ export interface RideResult {
   seed: number;
   worst: string | null;
   violations: Record<string, number>;
+  score: number;
+  bike: BikeType;
+  helmets: number;
+  remedies: number;
+  robbed: number;
+  refuels: number;
+  daily: boolean;
 }
 export interface GameOptions {
   canvas: HTMLCanvasElement;
   root: HTMLElement;
   levelId: number;
   seed: number;
+  daily: boolean;
+  loadout: Loadout;
+  settings: Settings;
   sound: boolean;
-  dataLight: boolean;
   debug: boolean;
   skipTutorial: boolean;
   onSnapshot(s: Snapshot): void;
+  /** A caption line (only called when captions are visible). */
   onWhisper(text: string): void;
   onCue(cue: SfxName): void;
   onEnd(r: RideResult): void;
@@ -66,27 +114,45 @@ export interface GameHandle {
   skipTutorial(): void;
   audioBlocked(): boolean;
   resumeAudio(): void;
+  /** Re-apply settings (volumes, voice, captions) while playing. */
+  applySettings(s: Settings): void;
+  setCustomMusic(blob: Blob | null): Promise<boolean>;
+  voices(): SpeechSynthesisVoice[];
+  previewVoice(): void;
   dispose(): void;
 }
 
 export async function startGame(o: GameOptions): Promise<GameHandle> {
   const level = getLevel(o.levelId);
   await assets.loadModels((p) => o.onProgress?.(p));
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const tier0: Tier = o.dataLight ? 'low' : 'medium';
+  let settings = o.settings;
+  const reduced = settings.motion === 'reduced' || (settings.motion === 'system' && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const dataLight = settings.dataLight || (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true;
+  const fixedTier: Tier | null = settings.quality === 'auto' ? null : settings.quality;
+  const tier0: Tier = fixedTier ?? (dataLight ? 'low' : 'medium');
   const view = new GameView({ canvas: o.canvas, level, tier: tier0, reducedMotion: reduced, antialias: false });
   const controls = new Controls();
-  controls.haptics = !reduced;
+  controls.haptics = !reduced && settings.haptics;
   const unbindKeys = bindKeyboard(controls);
   const unbindSwipe = bindSwipe(o.canvas, controls);
   const audio = new AudioEngine();
+  const voice = new Voice({ onStart: () => audio.duck(true), onEnd: () => audio.duck(false) });
   audio.onCue = o.onCue;
-  audio.start(o.sound && !o.dataLight ? true : false, level.theme === 'ridge');
-  if (o.sound && o.dataLight) audio.toggleMute();
+  audio.start(o.sound && !dataLight, level.theme === 'ridge');
+  if (o.sound && dataLight) audio.toggleMute();
   const debug = o.debug ? new DebugOverlay(o.root) : null;
-  if (o.debug) (window as unknown as Record<string, unknown>).__nl = { view, state: () => state, jump: (z: number) => { state = { ...state, z, nextGroupZ: Math.max(state.nextGroupZ, z + 60) }; }, invuln: () => { state = { ...state, invuln: 99 }; } };
 
-  let state = init(o.seed, level);
+  const applySettings = (s: Settings) => {
+    settings = s;
+    audio.setVolumes({ master: s.master, music: dataLight ? 0 : s.music, sfx: s.sfx });
+    voice.enabled = s.voiceOn && audio.soundOn;
+    voice.volume = s.voice * s.master;
+    voice.uri = s.voiceUri;
+    controls.haptics = !reduced && s.haptics;
+  };
+  applySettings(settings);
+
+  let state = init(o.seed, level, o.loadout);
   let gov = initGovernor(tier0);
   let tier: Tier = tier0;
   let acc = 0;
@@ -102,24 +168,32 @@ export async function startGame(o: GameOptions): Promise<GameHandle> {
   let tutorialStep = 0;
   let benchMs = 0;
   let benchN = 0;
-  let benching = !o.dataLight;
+  let benching = fixedTier === null && !dataLight;
   let ended = false;
+  let behind: BehindVehicle[] = [];
+  let warnBehind = false;
+  const warned = new Set<number>();
 
-  const whisper = (text: string) => {
-    audio.cue('whisper');
-    o.onWhisper(text);
+  if (settings.customMusic && settings.customMusicOn && !dataLight) {
+    void loadTrack().then((b) => { if (b && !disposed) void audio.setCustomTrack(b); });
+  }
+
+  /** Speak a line; show its text as a caption when captions are on (forced when there is nothing to hear). */
+  const say = (line: Line): void => {
+    voice.say(line);
+    if (captionsVisible(settings, audio.soundOn, voice.available)) o.onWhisper(line.text);
   };
-  const tutorial: [number, string][] = [
-    [1.5, 'Swipe or press left and right to change lanes.'],
-    [8, 'Hold GO to speed up, SLOW to ease off.'],
-    [15, 'At haunted junctions, slow to 30 km/h.'],
+
+  const tutorial: [number, Line][] = [
+    [1.5, VOICE.tipLane],
+    [8, VOICE.tipGo],
+    [15, VOICE.tipJunction],
   ];
 
-  const SURFACE_WHISPER: Record<string, string> = {
-    tarmac: SURFACES.tarmac.warning, wet: SURFACES.wet.warning, murram: SURFACES.murram.warning, mud: SURFACES.mud.warning, gravel: SURFACES.gravel.warning, potholed: SURFACES.potholed.warning,
-  };
-
   function snapshot(): Snapshot {
+    const g = gauge({ fuel: state.fuel, charge: state.charge }, state.bike);
+    const zone = zoneAt(state.z, level);
+    const st = stationAt(state.z, level);
     return {
       lives: state.lives,
       prevLives,
@@ -132,41 +206,84 @@ export async function startGame(o: GameOptions): Promise<GameHandle> {
       muted: audio.isMuted,
       paused,
       surface: surfaceAt(level, state.z).name,
-      zoneKind: zoneAt(state.z, level)?.kind ?? null,
-      zoneLimitKmh: (zoneAt(state.z, level)?.limit ?? 15) * 2,
+      zoneKind: zone?.kind ?? null,
+      zoneLimitKmh: (zone?.limit ?? 15) * 2,
       sliding: state.sliding,
+      bike: state.bike,
+      energy: g,
+      fuel: state.fuel,
+      charge: state.charge,
+      lowEnergy: g < 0.25,
+      coughing: state.coughing,
+      sos: state.sos,
+      flashReady: state.flashCd <= 0,
+      sosReady: state.sosCd <= 0 && state.sos > 0,
+      ambush: state.ambush < 0 ? 0 : Math.min(1, state.ambush / 3),
+      snatcherNear: state.hazards.some((h) => h.kind === 'snatcher' && !h.done && Math.abs(h.z - state.z) < 25),
+      station: st ? st.kind : null,
+      behind,
+      warnBehind,
+      t: state.t,
     };
   }
 
-  // passing vehicles: Doppler pass-by and horns (render-side, never changes rules)
+  // passing vehicles: Doppler pass-by and horns; the rear-view list for the mirrors
   const lastRel = new Map<number, number>();
   const honked = new Set<number>();
+  const VEHICLES = new Set(['taxi', 'matatu', 'bus', 'truck', 'tractor', 'overloaded', 'wrongway', 'snatcher', 'police']);
   function trafficAudio(st: State): void {
+    const list: BehindVehicle[] = [];
+    let warn = false;
     for (const h of st.hazards) {
-      if (h.kind === 'pothole' || h.kind === 'helmet' || h.kind === 'pedestrian' || h.kind === 'animal') continue;
+      if (!VEHICLES.has(h.kind)) continue;
       const rel = h.z - st.z;
       const prev = lastRel.get(h.id);
       lastRel.set(h.id, rel);
       if (prev !== undefined && Math.sign(prev) !== Math.sign(rel) && Math.abs(h.x - st.x) < 8) audio.passBy(Math.abs(st.speed - h.vz), (h.x - st.x) / 6);
+      if (rel < 0 && rel > -80 && !h.done) {
+        const closing = h.vz - st.speed;
+        list.push({ id: h.id, kind: h.kind, dx: h.x - st.x, gap: -rel, closing });
+        if (closing > 3 && -rel < 45 && h.kind !== 'wrongway') {
+          warn = true;
+          if (!warned.has(h.id) && h.kind !== 'snatcher') { warned.add(h.id); say(VOICE.taxiBehind); }
+        }
+      }
       if (h.kind === 'taxi' && (h.variant & 1) === 1 && rel < -6 && rel > -30 && !honked.has(h.id)) { honked.add(h.id); audio.cue('horn'); }
     }
+    behind = list.sort((a, b) => a.gap - b.gap).slice(0, 4);
+    warnBehind = warn;
     if (lastRel.size > 200) lastRel.clear();
+    if (warned.size > 200) warned.clear();
   }
 
   function onEvents(events: SimEvent[]): void {
     for (const e of events) {
       audio.handle(e);
       switch (e.type) {
-        case 'hit': view.hitShake(); whisper(e.kind === 'offroad' ? LESSONS.offroad.whisper : WHISPERS.hit); break;
-        case 'helmet': whisper(WHISPERS.helmet); break;
-        case 'zone_warning': whisper(WHISPERS.zoneWarning); break;
-        case 'zone_speeding': view.hitShake(); whisper(lessonForHit(e.rule).whisper); break;
-        case 'violation': view.hitShake(); whisper(lessonForHit(e.rule).whisper); break;
-        case 'surface_warning': o.onWhisper(SURFACE_WHISPER[e.surface] ?? ''); break;
-        case 'signal_warning': o.onWhisper(e.red ? 'Red light ahead. Slow and stop.' : 'Traffic light ahead. Watch the colour.'); break;
-        case 'slide': o.onWhisper('The bike slides. Ease off, do not brake hard.'); break;
-        case 'win': whisper(WHISPERS.win); break;
-        case 'over': whisper(WHISPERS.over); break;
+        case 'hit': view.hitShake(); say(HIT_VOICE[e.kind] ?? VOICE.hit); break;
+        case 'helmet': say(VOICE.helmet); break;
+        case 'helmet_saved': say(VOICE.helmetSaved); break;
+        case 'zone_warning': {
+          const k = level.zones[e.zone]?.kind;
+          say(k === 'school' ? VOICE.zoneSchool : k === 'zebra' ? VOICE.zoneZebra : VOICE.zoneJunction);
+          break;
+        }
+        case 'zone_speeding': view.hitShake(); say(RULE_VOICE[e.rule] ?? { key: 'zs', text: lessonForHit(e.rule).whisper, pri: 7 }); break;
+        case 'violation': view.hitShake(); say(RULE_VOICE[e.rule]); break;
+        case 'surface_warning': { const l = SURFACE_VOICE[e.surface]; if (l) say(l); break; }
+        case 'signal_warning': say(e.red ? VOICE.redLight : VOICE.greenLight); break;
+        case 'slide': say(VOICE.slide); break;
+        case 'energy_low': say(energyLow(state.bike, e.critical)); break;
+        case 'energy_empty': say(VOICE.empty); break;
+        case 'reserve': say(VOICE.reserve); break;
+        case 'refuel_done': say(VOICE.refuelDone); break;
+        case 'snatcher_near': say(VOICE.snatcher); break;
+        case 'ambush_warning': say(VOICE.ambush); break;
+        case 'robbed': view.hitShake(); say(VOICE.robbed); break;
+        case 'remedy': say(e.how === 'safe' ? VOICE.safe : VOICE.fled); break;
+        case 'sos': say(VOICE.sosOn); break;
+        case 'win': say(VOICE.win); break;
+        case 'over': say(VOICE.over); break;
       }
     }
   }
@@ -177,9 +294,12 @@ export async function startGame(o: GameOptions): Promise<GameHandle> {
     let worst: string | null = null;
     let max = 0;
     for (const [k, v] of Object.entries(state.hitCounts)) if (v > max) { max = v; worst = k; }
-    setTimeout(() => {
-      if (!disposed) o.onEnd({ won: state.phase === 'win', lives: state.lives, hitCounts: { ...state.hitCounts }, zonesPassed, levelId: level.id, seed: o.seed, worst, violations: { ...state.violations } });
-    }, state.phase === 'win' ? 2200 : 1400);
+    const result: RideResult = {
+      won: state.phase === 'win', lives: state.lives, hitCounts: { ...state.hitCounts }, zonesPassed, levelId: level.id, seed: o.seed, worst,
+      violations: { ...state.violations }, score: scoreFromState(state, level), bike: state.bike, helmets: state.stats.helmets,
+      remedies: state.stats.remedies, robbed: state.stats.robbed, refuels: state.stats.refuels, daily: o.daily,
+    };
+    setTimeout(() => { if (!disposed) o.onEnd(result); }, state.phase === 'win' ? 2200 : 1400);
   }
 
   function frame(now: number): void {
@@ -203,16 +323,16 @@ export async function startGame(o: GameOptions): Promise<GameHandle> {
     if (guard >= 6) acc = 0;
     if (state.phase !== 'playing') finish();
 
-    // tutorial whispers in the first 20 s (skippable)
+    // tutorial lines in the first 20 s (skippable)
     if (!tutorialDone && state.phase === 'playing') {
       const t = tutorial[tutorialStep];
-      if (t && state.t >= t[0]) { o.onWhisper(t[1]); tutorialStep++; }
+      if (t && state.t >= t[0]) { say(t[1]); tutorialStep++; }
       if (state.t > 20) tutorialDone = true;
     }
     whisperClock += dt;
     if (state.phase === 'playing' && state.lives <= 3 && state.lives > 0 && whisperClock > 25) {
       whisperClock = 0;
-      whisper(WHISPERS.lowLives);
+      say(VOICE.lowLives);
     }
 
     audio.update(state, level);
@@ -227,7 +347,7 @@ export async function startGame(o: GameOptions): Promise<GameHandle> {
         gov = initGovernor(tier);
         view.setQuality(tier, 1);
       }
-    } else if (!o.dataLight) {
+    } else if (fixedTier === null && !dataLight) {
       const prev = gov;
       gov = governorStep(gov, ms);
       if (gov.tier !== prev.tier || gov.scale !== prev.scale) { tier = gov.tier; view.setQuality(gov.tier, gov.scale); }
@@ -254,6 +374,7 @@ export async function startGame(o: GameOptions): Promise<GameHandle> {
     if (paused || state.phase !== 'playing') return;
     paused = true;
     controls.reset();
+    voice.stop();
     o.onSnapshot(snapshot());
   }
   function resume(): void {
@@ -262,8 +383,18 @@ export async function startGame(o: GameOptions): Promise<GameHandle> {
     o.onSnapshot(snapshot());
   }
 
+  if (o.debug) {
+    (window as unknown as Record<string, unknown>).__nl = {
+      view,
+      state: () => state,
+      jump: (z: number) => { state = { ...state, z, nextGroupZ: Math.max(state.nextGroupZ, z + 60) }; },
+      invuln: () => { state = { ...state, invuln: 99 }; },
+      set: (patch: Partial<State>) => { state = { ...state, ...patch }; },
+    };
+  }
+
   raf = requestAnimationFrame(frame);
-  o.onWhisper(WHISPERS.start);
+  say(VOICE.start);
   o.onSnapshot(snapshot());
 
   return {
@@ -271,21 +402,33 @@ export async function startGame(o: GameOptions): Promise<GameHandle> {
     pause,
     resume,
     restart() {
-      state = init(o.seed, level);
+      state = init(o.seed, level, o.loadout);
       acc = 0;
       ended = false;
       zonesPassed = 0;
       prevLives = state.lives;
       tutorialDone = true;
       paused = false;
+      behind = [];
+      warnBehind = false;
       last = performance.now();
       controls.reset();
+      voice.stop();
       o.onSnapshot(snapshot());
     },
-    toggleMute: () => audio.toggleMute(),
+    toggleMute() {
+      const m = audio.toggleMute();
+      voice.enabled = settings.voiceOn && !m;
+      if (m) voice.stop();
+      return m;
+    },
     skipTutorial() { tutorialDone = true; },
     audioBlocked: () => audio.maybeBlocked,
     resumeAudio: () => audio.resumeIfBlocked(),
+    applySettings,
+    setCustomMusic: (b) => audio.setCustomTrack(b),
+    voices: () => voice.list(),
+    previewVoice: () => voice.preview(),
     dispose() {
       disposed = true;
       cancelAnimationFrame(raf);
@@ -295,6 +438,7 @@ export async function startGame(o: GameOptions): Promise<GameHandle> {
       window.removeEventListener('blur', onBlur);
       unbindKeys();
       unbindSwipe();
+      voice.dispose();
       audio.stop();
       debug?.dispose();
       view.dispose();

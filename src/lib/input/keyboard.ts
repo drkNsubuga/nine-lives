@@ -9,6 +9,8 @@ export function bindKeyboard(c: Controls): () => void {
       case 'ArrowRight': case 'KeyD': c.queueLane(1); break;
       case 'ArrowUp': case 'KeyW': c.go = true; break;
       case 'ArrowDown': case 'KeyS': c.slow = true; break;
+      case 'Space': case 'KeyF': c.flash(); break;
+      case 'KeyE': case 'KeyH': c.sos(); break;
       default: return;
     }
     e.preventDefault();

@@ -5,7 +5,7 @@
   import type { RideResult } from '../../game';
   import { shareCard } from './share-card';
 
-  interface Props { result: RideResult; onagain: () => void }
+  interface Props { result: RideResult & { points: number; best: boolean }; onagain: () => void }
   let { result, onagain }: Props = $props();
   const level = $derived(getLevel(result.levelId));
   const lesson = $derived(lessonForRide(result.hitCounts, result.violations));
@@ -22,6 +22,8 @@
 <section class="end fadein" class:win={result.won} aria-labelledby="t">
   <div class="card">
     <h2 id="t">{result.won ? 'Delivered' : 'You joined the ghosts'}</h2>
+    <p class="score"><b>{result.score}</b> pts{#if result.best} · <span class="best">new best</span>{/if}</p>
+    <p class="meta">You now have ◈ {result.points}. <a href="#/garage">Spend them in the garage</a>.</p>
     <p class="stars" aria-label="{stars} of 3 stars">{'★'.repeat(stars)}{'☆'.repeat(3 - stars)}</p>
     <p class="meta">{level.name} · {result.lives} of 9 lanterns left · {result.zonesPassed} haunted junctions passed</p>
     {#if !result.won && result.worst}<p class="meta">Most lives lost to: <b>{result.worst}</b></p>{/if}
@@ -45,6 +47,9 @@
   .card::before { content: ''; position: absolute; left: 50%; top: 12px; width: 6px; height: 22px; margin-left: -3px; background: var(--lantern); border-radius: 3px; box-shadow: 0 0 18px var(--lantern); animation: flicker 4s infinite; }
   .win .card { background: linear-gradient(180deg, #4a3a2e, #241a2a); }
   h2 { font-size: clamp(1.8rem, 6vw, 2.6rem); color: var(--lantern); text-shadow: 0 0 22px #ffb54766; }
+  .score { margin: 4px 0; font: 600 1.4rem var(--font-title); color: var(--bone); }
+  .best { color: var(--ghost); font-style: italic; }
+  .meta a { color: var(--ghost); }
   .stars { font-size: 1.8rem; letter-spacing: .3em; color: var(--lantern); margin: 6px 0; }
   .meta { margin: 4px 0; opacity: .9; }
   .lesson { margin: 16px 0 4px; font-style: italic; color: var(--ghost); font-family: var(--font-display); font-size: 1.1rem; }
