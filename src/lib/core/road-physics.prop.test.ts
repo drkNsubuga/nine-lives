@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
 import { DEFAULT_LEVEL, LEVELS, type Level } from './levels';
 import { A_BRAKE, SURFACES, bendDrift, brakeDistance, safeBendSpeed, sectionAt, surfaceAt, topSpeed } from './surface';
-import { CRASH_EDGE, FIXED_DT, init, run, step, traction, type Input } from './sim';
+import { CRASH_EDGE, FIXED_DT, MAX_HEADING_TAN, MIN_LATERAL, init, run, step, traction, type Input } from './sim';
 import { buildPath, pathAt, toWorld } from '../world/path';
 import { ride } from '../../../scripts/sim';
 
@@ -75,7 +75,7 @@ describe('ride with surfaces, bends and rules', () => {
     }), { numRuns: 20 });
   });
 
-  it('a lane change settles within about 150 ms on tarmac and overshoots on mud', () => {
+  it('a lane change is steered (about 0.5 to 1 s at 54 km/h, never faster than the wheel allows) and overshoots on mud', () => {
     const tar: Level = { ...DEFAULT_LEVEL, zones: [], signals: [], checkpoints: [], sections: [{ from: 0, to: 5000, surface: 'tarmac', curve: 0 }], spawnWeights: { ...DEFAULT_LEVEL.spawnWeights, pothole: 0, overloaded: 0, wrongway: 0, pedestrian: 0, matatu: 0, bus: 0, truck: 0, tractor: 0, taxi: 0, animal: 0, helmet: 0 } };
     const mud: Level = { ...tar, sections: [{ from: 0, to: 5000, surface: 'mud', curve: 0 }] };
     const settle = (lv: Level) => {
@@ -85,13 +85,15 @@ describe('ride with surfaces, bends and rules', () => {
       let maxX = s.x, t = 0;
       for (let i = 0; i < 120; i++) {
         s = step(s, { lane: 0, throttle: 'none' }, FIXED_DT, lv).state;
+        expect(Math.abs(s.vx)).toBeLessThanOrEqual(MIN_LATERAL + s.speed * MAX_HEADING_TAN + 1e-6);
         maxX = Math.max(maxX, s.x);
         t += FIXED_DT;
         if (Math.abs(s.x - 3) < 0.15) break;
       }
       return { t, overshoot: maxX - 3 };
     };
-    expect(settle(tar).t).toBeLessThanOrEqual(0.25);
+    expect(settle(tar).t).toBeGreaterThanOrEqual(0.4);
+    expect(settle(tar).t).toBeLessThanOrEqual(1.0);
     expect(settle(mud).overshoot).toBeGreaterThan(settle(tar).overshoot);
   });
 

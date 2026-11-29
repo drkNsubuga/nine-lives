@@ -22,7 +22,7 @@ if (['menu', 'ride', 'garage', 'board'].includes(tag)) {
 } else {
   await p.goto(`${base}#/play?level=${level}&debug=1`, { waitUntil: 'networkidle' });
   await p.waitForTimeout(3500);
-  await p.evaluate(([z, pt]) => { const nl = window.__nl; if (z) nl.jump(z); nl.invuln(); if (pt) nl.set(JSON.parse(pt)); }, [Number(jump), patch]);
+  await p.evaluate(([z, pt]) => { const nl = window.__nl; if (z) nl.jump(z); if (pt !== 'noinv') nl.invuln(); if (pt && pt !== 'noinv') nl.set(JSON.parse(pt)); }, [Number(jump), patch]);
   await p.keyboard.down('ArrowUp');
   await p.waitForTimeout(Number(hold) * 1000);
   await p.screenshot({ path: out(`play-${tag}`) });

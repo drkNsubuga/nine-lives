@@ -26,7 +26,11 @@ export const REFILL_SPEED = 8.5;
 export const TRAP_SLOW = 9;
 export const TRAP_ESCAPE = 15;
 export const TRAP_RANGE = 14;
-const OMEGA = 28;
+/** Lane spring. A bike steers into a lane over about a second, it does not slide sideways. */
+const OMEGA = 7;
+/** A bike can only move sideways by pointing its wheel that way: lateral speed <= speed * tan(max heading) (~19 deg) plus a walking-pace minimum. */
+export const MAX_HEADING_TAN = 0.34;
+export const MIN_LATERAL = 0.8;
 const DRIFT_SCALE = 45;
 const LATERAL_SUBSTEP = 1 / 120;
 const SNATCH_SECONDS = 2.2;
@@ -346,6 +350,8 @@ export function step(prev: State, input: Input, dt: number, level: Level = DEFAU
     const h = Math.min(LATERAL_SUBSTEP, remaining);
     const ax = kp * (tx - s.x) - kd * s.vx + drift;
     s.vx += ax * h;
+    const vmax = MIN_LATERAL + s.speed * MAX_HEADING_TAN + Math.abs(drift) * 0.6; // drift: the slide can exceed steering
+    if (s.vx > vmax) s.vx = vmax; else if (s.vx < -vmax) s.vx = -vmax;
     s.x += s.vx * h;
     remaining -= h;
   }

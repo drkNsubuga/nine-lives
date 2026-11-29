@@ -48,6 +48,7 @@ export class GameView {
   private spray: Spray;
   private halos: Halos;
   private dome: SkyDome;
+  private heading = 0;
   private backdrops: Backdrops;
   private pools: LightPools;
   private horizonCol = new Color();
@@ -183,7 +184,14 @@ export class GameView {
     this.lastX = s.x;
     const blink = s.invuln > 0 && Math.floor(this.t * 10) % 2 === 0; // 5 Hz, under the 6 Hz cap
     const bw = toThree(this.path, s.z, s.x);
-    this.bike.update(bw.x, bw.y, bw.z, bw.yaw, s.vx, sectionAt(this.level, s.z).curve, running ? s.speed : 0, this.t, blink, s.sliding ? 1 : 0, dt, this.opts.reducedMotion);
+    // the bike points where it is going: along the road plus the sideways motion of a lane change or a slide
+    const sp = Math.max(2, running ? s.speed : 0);
+    const ah = toThree(this.path, s.z + 2, s.x + (s.vx / sp) * 2);
+    const want = Math.atan2(bw.x - ah.x, bw.z - ah.z);
+    let dy = want - this.heading;
+    dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+    this.heading += dy * Math.min(1, dt * 12);
+    this.bike.update(bw.x, bw.y, bw.z, this.heading, s.vx, sectionAt(this.level, s.z).curve, running ? s.speed : 0, this.t, blink, s.sliding ? 1 : 0, dt, this.opts.reducedMotion);
     this.props.update(s.z);
     this.halos.update(s.z);
     this.pools.update(s.z);
@@ -195,12 +203,13 @@ export class GameView {
     this.spray.emit(bw.x, bw.z, back.x, back.z, bw.y, running ? s.speed : 0, surface.dust ? 'dust' : surface.splash ? 'splash' : 'none', dt, s.sliding);
 
     // chase camera follows the road path and lateral motion smoothly
-    this.camX = lerp(this.camX, s.x * 0.6, Math.min(1, dt * 5));
+    // it swings out behind the bike's heading in a lane change, so the turn reads on screen
+    this.camX = lerp(this.camX, s.x * 0.6 - s.vx * 0.22, Math.min(1, dt * 4));
     this.shake = Math.max(0, this.shake - dt);
     const rough = !this.opts.reducedMotion && s.speed > 6 && (surface.id === 'potholed' || surface.id === 'gravel' || surface.id === 'murram') ? (surface.id === 'potholed' ? 0.025 : 0.035) : 0;
     const sh = (this.shake > 0 ? Math.sin(this.t * 90) * this.shake * 0.25 : 0) + (rough ? Math.sin(this.t * 53) * rough : 0);
     const cp = toThree(this.path, s.z - 7.2, this.camX);
-    const lp = toThree(this.path, s.z + 14, this.camX * 0.5);
+    const lp = toThree(this.path, s.z + 14, s.x * 0.5 + s.vx * 0.5);
     this.camera.position.set(cp.x + sh, cp.y + 3.5 + Math.abs(sh) * 0.4, cp.z);
     this.camera.lookAt(lp.x, lp.y + 1.3, lp.z);
     this.roll = lerp(this.roll, s.sliding && !this.opts.reducedMotion ? Math.max(-0.08, Math.min(0.08, -s.vx * 0.02)) : 0, Math.min(1, dt * 6));
