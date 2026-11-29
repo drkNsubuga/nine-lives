@@ -30,7 +30,7 @@ describe('traffic never collides with traffic', () => {
           if (bad.length) throw new Error(`${level.name} seed ${seed} step ${i}: ${bad[0]}`);
         }
       },
-    ), { numRuns: 60 });
+    ), { numRuns: 150 });
   }, 60000);
 
   it('a stopped rider with fast traffic behind: followers queue, none passes through', () => {
@@ -43,4 +43,15 @@ describe('traffic never collides with traffic', () => {
       }
     }
   });
+  it('regression: a wrong-way vehicle meeting a police checkpoint (Nine Lanterns seed 50767299)', () => {
+    const level = LEVELS[1]!;
+    for (const name of ['cautious', 'reckless', 'random'] as const) {
+      const bot = makeBot(name, 50767299);
+      let s = init(50767299, level);
+      for (let i = 0; i < 2400 && s.phase === 'playing'; i++) {
+        s = step(s, bot(s, level), FIXED_DT, level).state;
+        expect(overlaps(s)).toEqual([]);
+      }
+    }
+  }, 60000);
 });

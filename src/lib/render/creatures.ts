@@ -1,4 +1,5 @@
-import { AnimationMixer, Group, MeshBasicMaterial, type AnimationAction, type Object3D } from 'three';
+import { AnimationMixer, Group, MeshBasicMaterial, type AnimationAction, type IUniform, type Material, type Object3D } from 'three';
+import { ghostMaterial } from './ghostmat';
 import { assets } from '../assets/loader';
 import { fitModel, silhouette } from './models';
 
@@ -11,33 +12,42 @@ interface Slot {
   active: boolean;
 }
 
-const SPEC: Record<CreatureKind, { model: string; height: number; clip: RegExp; count: number }> = {
+const SPEC: Record<CreatureKind, { model: string; alt?: string[]; height: number; clip: RegExp; count: number }> = {
   person: { model: 'person', height: 1.7, clip: /^walk$/i, count: 5 },
   dog: { model: 'dog', height: 0.6, clip: /^walk$/i, count: 3 },
   goat: { model: 'goat', height: 0.85, clip: /^walk$/i, count: 3 },
   cow: { model: 'cow', height: 1.45, clip: /^walk$/i, count: 3 },
-  ghost: { model: 'person', height: 2.3, clip: /^idle$/i, count: 12 },
+  // ghosts: three different people (falls back to the walker model), slightly taller than life
+  ghost: { model: 'person', alt: ['ghostA', 'ghostB', 'ghostC'], height: 1.95, clip: /^(idle|walk)$/i, count: 12 },
 };
 
 /** Rigged CC0 people and animals. People and ghosts are faceless flat silhouettes (no faces, per the style guide). */
 export class Creatures {
   readonly group = new Group();
   private slots = new Map<CreatureKind, Slot[]>();
-  private mats: MeshBasicMaterial[] = [];
+  private mats: Material[] = [];
+  private ghostTime: IUniform<number>;
+  private ghostFade: IUniform<number>;
   private enabled = false;
 
   constructor() {
     const pale = new MeshBasicMaterial({ color: 0xcfeee8 });
-    const ghost = new MeshBasicMaterial({ color: 0x7fe0d0, transparent: true, opacity: 0.48, depthWrite: false });
+    const g = ghostMaterial();
+    const ghost = g.mat;
+    this.ghostTime = g.time;
+    this.ghostFade = g.fade;
     this.mats.push(pale, ghost);
     for (const kind of Object.keys(SPEC) as CreatureKind[]) {
       const spec = SPEC[kind];
-      const src = assets.raw(spec.model);
-      if (!src) continue;
+      const models = (spec.alt ?? []).filter((m) => assets.raw(m));
+      if (models.length === 0 && assets.raw(spec.model)) models.push(spec.model);
+      if (models.length === 0) continue;
       this.enabled = true;
-      const clips = assets.clips(spec.model);
       const list: Slot[] = [];
       for (let i = 0; i < spec.count; i++) {
+        const id = models[i % models.length]!;
+        const src = assets.raw(id)!;
+        const clips = assets.clips(id);
         const fitted = fitModel(src, { height: spec.height }, true);
         if (kind === 'person') silhouette(fitted, pale);
         else if (kind === 'ghost') silhouette(fitted, ghost);
@@ -82,6 +92,12 @@ export class Creatures {
     s.root.rotation.y = yaw;
     if (animate) s.mixer?.update(dt);
     return s.root;
+  }
+
+  /** Ghost shader clock and fade (0 = gone, 1 = fully there). */
+  ghostTick(t: number, fade: number): void {
+    this.ghostTime.value = t;
+    this.ghostFade.value = fade;
   }
 
   capacity(kind: CreatureKind): number {

@@ -134,6 +134,36 @@ export const MODELS: readonly AssetEntry[] = [
     "note": "Stated CC0 1.0 in the gobkit.com/api/free manifest"
   },
   {
+    "id": "ghostA",
+    "kind": "model",
+    "file": "models/ghostA.glb",
+    "name": "Gobkit Grandma Shopper (ghost)",
+    "author": "Gobkit (gobkit.com)",
+    "license": "CC0-1.0",
+    "url": "https://gobkit.com/api/free",
+    "note": "Stated CC0 1.0 in the gobkit.com/api/free manifest"
+  },
+  {
+    "id": "ghostB",
+    "kind": "model",
+    "file": "models/ghostB.glb",
+    "name": "Gobkit Food Courier (ghost)",
+    "author": "Gobkit (gobkit.com)",
+    "license": "CC0-1.0",
+    "url": "https://gobkit.com/api/free",
+    "note": "Stated CC0 1.0 in the gobkit.com/api/free manifest"
+  },
+  {
+    "id": "ghostC",
+    "kind": "model",
+    "file": "models/ghostC.glb",
+    "name": "Gobkit Priestess (ghost)",
+    "author": "Gobkit (gobkit.com)",
+    "license": "CC0-1.0",
+    "url": "https://gobkit.com/api/free",
+    "note": "Stated CC0 1.0 in the gobkit.com/api/free manifest"
+  },
+  {
     "id": "trafficlight",
     "kind": "model",
     "file": "models/trafficlight.glb",

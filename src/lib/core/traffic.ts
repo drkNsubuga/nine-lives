@@ -69,18 +69,6 @@ export function separateTraffic(hazards: readonly Hazard[], dt: number, spec: Sp
     if (w.x === before && fwd.some((v) => sideBySide(w, w.x, v, spec) && w.z - v.z > -(hw + spec(v.kind).halfLen) && w.z - v.z < 14)) w.vz = 0; // nowhere to go: stop
   }
 
-  // last resort: oncoming and same-way vehicles that would pass through each other are held apart at the contact point
-  for (const w of back) {
-    for (const v of fwd) {
-      if (!sideBySide(w, w.x, v, spec)) continue;
-      const sum = spec(w.kind).halfLen + spec(v.kind).halfLen + GAP;
-      if (Math.abs(w.z - v.z) >= sum) continue;
-      const mid = (w.z + v.z) / 2;
-      v.z = mid - sum / 2;
-      w.z = mid + sum / 2;
-    }
-  }
-
   // taxis stuck behind a slower vehicle pull out to the right (then the left)
   for (const t of fwd) {
     if (t.kind !== 'taxi' || ((t.variant & 1) === 1 && !t.latch)) continue;
@@ -112,6 +100,22 @@ export function separateTraffic(hazards: readonly Hazard[], dt: number, spec: Sp
       if (!sideBySide(a, a.x, b, spec)) continue;
       const lim = b.z + (spec(a.kind).halfLen + spec(b.kind).halfLen + GAP);
       if (a.z < lim) a.z = lim;
+    }
+  }
+
+  // last resort, after every other rule: oncoming vehicles that would pass through each other stop at the contact point.
+  // A parked one (police checkpoint, stopped matatu) never moves; the other one is held back instead.
+  for (const w of back) {
+    for (const v of fwd) {
+      if (!sideBySide(w, w.x, v, spec)) continue;
+      const sum = spec(w.kind).halfLen + spec(v.kind).halfLen + GAP;
+      if (Math.abs(w.z - v.z) >= sum) continue;
+      const sg = w.z >= v.z ? 1 : -1; // keep their order: never teleport one through the other
+      if (v.vz === 0) { w.z = v.z + sg * sum; w.vz = 0; continue; }
+      if (w.vz === 0) { v.z = w.z - sg * sum; continue; }
+      const mid = (w.z + v.z) / 2;
+      v.z = mid - sg * sum / 2;
+      w.z = mid + sg * sum / 2;
     }
   }
 }
