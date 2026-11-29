@@ -79,7 +79,7 @@ describe('ride engine properties', () => {
   });
 
   it('wins at the level length with lives, and ends on 0 lives', () => {
-    const level: Level = { ...DEFAULT_LEVEL, length: 100, zones: [] , spawnWeights: { pothole: 0, overloaded: 0, wrongway: 0, pedestrian: 0, helmet: 1 } };
+    const level: Level = { ...DEFAULT_LEVEL, length: 100, zones: [], signals: [], checkpoints: [], sections: [{ from: 0, to: 100, surface: 'tarmac', curve: 0 }], spawnWeights: { ...DEFAULT_LEVEL.spawnWeights, pothole: 0, overloaded: 0, wrongway: 0, pedestrian: 0, matatu: 0, bus: 0, truck: 0, tractor: 0, taxi: 0, animal: 0, helmet: 1 } };
     const r = run(1, level, Array.from({ length: 1200 }, () => ({ lane: 0, throttle: 'go' }) as Input), FIXED_DT);
     expect(r.state.phase).toBe('win');
     expect(r.events.at(-1)?.type).toBe('win');
@@ -168,12 +168,20 @@ describe('levels', () => {
   it('levels are valid', () => {
     for (const l of LEVELS) {
       expect(getLevel(l.id)).toBe(l);
-      const sorted = [...l.zones].sort((a, b) => a - b);
+      const sorted = [...l.zones].sort((a, b) => a.at - b.at);
       sorted.forEach((z, i) => {
-        expect(z).toBeGreaterThan(0);
-        expect(z + l.zoneLength).toBeLessThanOrEqual(l.length);
-        if (i > 0) expect(z).toBeGreaterThanOrEqual(sorted[i - 1]! + l.zoneLength);
+        expect(z.at).toBeGreaterThan(0);
+        expect(z.at + z.length).toBeLessThanOrEqual(l.length);
+        if (i > 0) expect(z.at).toBeGreaterThanOrEqual(sorted[i - 1]!.at + sorted[i - 1]!.length);
       });
+      // sections tile the road without gaps
+      expect(l.sections[0]!.from).toBe(0);
+      l.sections.forEach((s, i) => {
+        expect(s.to).toBeGreaterThan(s.from);
+        if (i > 0) expect(s.from).toBe(l.sections[i - 1]!.to);
+      });
+      expect(l.sections.at(-1)!.to).toBeGreaterThanOrEqual(l.length);
+      for (const sig of l.signals) expect(sig.red).toBeLessThan(sig.cycle);
       const w = Object.values(l.spawnWeights);
       expect(w.every((x) => x >= 0)).toBe(true);
       expect(w.reduce((a, b) => a + b, 0)).toBeGreaterThan(0);
