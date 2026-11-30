@@ -85,10 +85,10 @@ scripts/    sim.ts, assets.ts, budget-check.ts
 | Steering files | 8 |
 | Agent hooks | 12 |
 | Custom agents | 3 |
-| Test files / tests / property tests | 13 / 83 / 32 |
-| Source files / lines (TS + Svelte) | 102 / 10038 |
-| 3D models | 35 (1218 KB) |
-| Audio files | 30 (451 KB) |
+| Test files / tests / property tests | 14 / 87 / 32 |
+| Source files / lines (TS + Svelte) | 105 / 11167 |
+| 3D models | 37 (4054 KB) |
+| Audio files | 101 (1185 KB) |
 | Fonts | 3 (130 KB) |
 <!-- stats:end -->
 
