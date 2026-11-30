@@ -21,7 +21,7 @@
   <a class="back" href="#/">← Menu</a>
   <h1>About &amp; credits</h1>
   <p>Nine Lives: Night Boda is a haunted boda safety game made for Kiroween 2026 with Kiro. The ghosts are memorials, not mockery.</p>
-  <p>It is inspired by Ugandan boda stages, kiosks, rolex stands, mabati roofs and banana groves. All names and places are fictional. People appear only as silhouettes.</p>
+  <p>It is inspired by Ugandan boda stages, kiosks, rolex stands, mabati roofs and banana groves. All names and places are fictional. Pedestrians are 3D adults (free CC0 and CC-BY models); riders and criminals appear only as faceless silhouettes. There are no children.</p>
   <p class="eleven">Sound effects generated with <a href="https://elevenlabs.io" target="_blank" rel="noopener">ElevenLabs (elevenlabs.io)</a>.</p>
   <table>
     <thead><tr><th>Assets</th><th>Author</th><th>License</th></tr></thead>

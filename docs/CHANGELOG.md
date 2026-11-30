@@ -1,7 +1,18 @@
 # Changelog
 Conventional Commits style. Newest first. The `Keep submission docs current` hook appends entries after each spec task.
 
-## Unreleased (v3.2)
+## Unreleased (v3.3)
+- feat(core): every rule broken and every crash costs points (crash 150, hit 60, red light 100, checkpoint 120, left overtake 60, speeding 80, school zone 120, zebra 100, robbed 100, wrong way 120; no permit 150, no insurance 100; an insured crash costs half). Ride points never drop below 0. Each one is logged with its time and an evidence frame.
+- feat(core): riding in the oncoming lane (lane 2) does not end the ride: after 4 s it breaks a rule and more oncoming traffic spawns.
+- feat(traffic): a vehicle closing from behind always sounds its horn at least 0.8 s before it can reach you. Random traffic jams with brake lights. Fuel and battery swap stations: stop for 10 s to refill.
+- feat(garage): buy a riding permit (350, lasts) and insurance (120, one ride). Snatchers can steal the permit, power bank or headlight; stolen items leave your kit until you buy them again.
+- feat(ui): the result screen shows earned, penalties and net points, and lists every rule broken with its road-sign icon, cost, source and evidence frame (tap to zoom). The narrator names the costliest mistake.
+- feat(school): fewer than 100 points or more than 5 rules broken in a ride sends you to a short rules quiz (2 of 3 to pass, +50 points per right answer), then a speed-capped learner ride on First Light with spoken reminders.
+- feat(ui): side mirrors show every vehicle behind (side by lane, size by gap), mark honking and closing vehicles, and oncoming tail lights.
+- feat(ghosts): ghosts howl as you approach a black spot (90 m and 35 m); the narrator warns that people have died there.
+- feat(world): crossing pedestrians are textured 3D adults walking (Gobkit, CC0); capable devices get scanned Renderpeople figures (CC-BY 4.0). No children.
+- feat(render): HQ tier roadside: houses, shops, kiosks, stalls, poles and plants wear CC0 ambientCG PBR sets (plaster, corrugated steel, planks, bark, foliage) through box-projected UVs, with each model's own colours baked in. About 400 KB. The light tier keeps flat Lambert. Poly Haven vegetation was checked and rejected (most plants and trees are 300k to 7M polygons).
+## v3.2
 
 - fix(assets): the tiled road and ground textures (and their normal maps) were requested with an empty URL since v3 and never loaded; they load now, so the road really is textured.
 - feat(render): asset tiers. Devices with at least 6 GB memory (4 GB with Quality set to High), a 4096 px GPU texture limit and no data saver get the HQ set; others keep the low-poly set. Data-light mode and Low quality always use the light set.

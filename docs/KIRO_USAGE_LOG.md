@@ -27,3 +27,10 @@ Evidence for `KIRO_USAGE.md`. Newest first.
 - Bugs found by tests and screenshots: a wrong-way vehicle could push a parked police car (property test seed 50767299, fixed and kept as a regression test); GLTFLoader names gltfpack meshes `mesh_N`, which broke the bike part lookup; the menu budget counted lazy chunks.
 - Balance (`scripts/balance.ts`, cautious bot): 100%, 100%, 88% wins on the three roads after hairpins and crash stops.
 - Not done: real phone numbers, Safari, a Ugandan reviewer for signs and lines, narrator recordings (needs the user's key).
+## 2026-11-29 (Sun), v3.3 rules, costs and school
+- User asked for point costs per rule and crash, wrong-way riding that keeps the ride going, horns before hits from behind, queues, swap stations, permit and insurance (stealable), a result screen with sign icons and evidence, a lesson path for very low scores, correct mirrors, howling ghosts at black spots, real adult pedestrians and HQ roadside. Choices agreed: lane 2 is oncoming (1=a), quiz then learner ride (2=c), the penalty table (3=ok).
+- One branch per item: feat/penalties, feat/horn-queues-swap, feat/permit-insurance, feat/final-screen, feat/rider-school, feat/mirrors-ghosts-people, feat/hq-roadside, chore/v33-docs.
+- Bug found by a property test: the first horn gate teleported the closing vehicle behind the rider and made overlaps (seed 146160445); replaced by holding the vehicle until 0.8 s after its horn, kept as a regression test.
+- Rejected assets: Gobkit chibi figures on HQ (look childlike), a re-uploaded scanned walker (unclear licence), Poly Haven trees (300k+ polygons).
+- Balance (cautious bot): 100%, 95%, 93% wins. 101 tests.
+- Not done: real phone numbers; new narrator lines (oncoming, swap, jam, permit, insurance, black spot) use the browser voice until `npm run gen:voice` is re-run.
