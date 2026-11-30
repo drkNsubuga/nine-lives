@@ -14,10 +14,11 @@
 </header>
 
 <style>
-  .ph { position: sticky; top: 0; z-index: 5; display: grid; grid-template-columns: 56px 1fr auto; align-items: center; gap: 8px; padding: calc(8px + env(safe-area-inset-top)) 12px 8px; background: linear-gradient(#0b0d14, #0b0d14e8 70%, transparent); }
+  .ph { flex: none; z-index: 5; display: grid; grid-template-columns: 52px 1fr auto; align-items: center; gap: 8px; padding: calc(clamp(4px, 1.2dvh, 8px) + env(safe-area-inset-top)) 0 clamp(4px, 1.2dvh, 8px); }
   h1 { font-size: clamp(1.2rem, 4vw, 1.7rem); color: var(--lantern); text-align: center; text-shadow: 0 0 18px #ffb54755; }
   .back, .gear { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; border: 1px solid #ffffff2a; background: #161a28aa; color: var(--bone); text-decoration: none; font-size: 1.3rem; }
   .right { display: flex; align-items: center; gap: 8px; justify-content: flex-end; }
   .pts { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--lantern); color: var(--lantern); font: 600 .95rem var(--font-title); }
   .back:focus-visible, .gear:focus-visible { outline: 2px solid var(--ghost); }
+  @media (max-height: 520px) { .back, .gear { width: 44px; height: 44px; } }
 </style>

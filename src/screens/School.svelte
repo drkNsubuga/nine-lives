@@ -29,8 +29,9 @@
   }
 </script>
 
-<main class="page">
+<main class="screen">
   <a class="back" href="#/">← Menu</a>
+  <div class="body">
   {#if profile.school.stage === 'learner' && !result}
     <h1>Learner ride</h1>
     <p>You passed the rider school quiz. One calm ride on First Light, capped at {LEARNER_TOP * 2} km/h, with the narrator reminding you of the rules. Then the roads are open again.</p>
@@ -50,8 +51,7 @@
     <p class="intro">Your points are very low, or the last ride broke too many rules. Answer {quiz.length} questions about what went wrong; {QUIZ_PASS} right earns points back and unlocks a learner ride.</p>
     <p class="count">Question {step + 1} of {quiz.length}</p>
     <article class="card">
-      {#if q.topic !== 'general'}<RuleIcon kind={q.topic as PenaltyKind} size={56} />{/if}
-      <h2>{q.q}</h2>
+      <div class="qh">{#if q.topic !== 'general'}<RuleIcon kind={q.topic as PenaltyKind} size={56} />{/if}<h2>{q.q}</h2></div>
       <div class="opts" role="group" aria-label="Answers">
         {#each q.options as o, i}
           <button class="opt" class:right={picked !== null && i === q.answer} class:wrong={picked === i && i !== q.answer} disabled={picked !== null} onclick={() => choose(i)}>{o}</button>
@@ -63,20 +63,29 @@
       {/if}
     </article>
   {/if}
+  </div>
 </main>
 
 <style>
-  .page { position: fixed; inset: 0; overflow-y: auto; padding: 24px 18px 48px; max-width: 36rem; margin: 0 auto; }
-  .back { color: var(--ghost); display: inline-flex; align-items: center; min-height: 48px; }
-  h1 { color: var(--lantern); margin: 8px 0; }
-  .intro, .count { opacity: .85; }
-  .card { margin-top: 10px; padding: 16px; border-radius: 16px; border: 1px solid #ffffff22; background: color-mix(in srgb, var(--ink2) 82%, transparent); display: grid; gap: 10px; justify-items: start; }
-  h2 { font-size: 1.15rem; margin: 0; }
-  .opts { display: grid; gap: 8px; width: 100%; }
-  .opt { text-align: left; min-height: 48px; padding: 10px 14px; border-radius: 12px; border: 1px solid #ffffff33; background: #161a28; color: var(--bone); font: inherit; }
+  .screen { max-width: 44rem; }
+  .back { color: var(--ghost); display: inline-flex; align-items: center; min-height: 44px; padding-top: env(safe-area-inset-top); }
+  /* centred when it fits; on very short screens the question card shrinks its spacing first */
+  .body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; justify-content: safe center; overflow: hidden; }
+  h1 { color: var(--lantern); margin: 0 0 4px; font-size: clamp(1.3rem, 4.5vmin, 2rem); }
+  p { margin: 0 0 8px; }
+  .intro, .count { opacity: .85; font-size: .92rem; }
+  .card { padding: clamp(8px, 2dvh, 16px); border-radius: 16px; border: 1px solid #ffffff22; background: color-mix(in srgb, var(--ink2) 82%, transparent); display: grid; gap: clamp(6px, 1.5dvh, 10px); }
+  .qh { display: flex; align-items: center; gap: 12px; }
+  .qh > :global(svg) { flex: none; width: clamp(36px, 8dvh, 56px); height: auto; }
+  h2 { font-size: 1.1rem; margin: 0; }
+  .opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: 8px; width: 100%; }
+  .why { margin: 0; }
+  .card > .btn { justify-self: start; }
+  @media (max-height: 520px) { .intro { display: none; } }
+  .opt { text-align: left; min-height: 44px; padding: 8px 14px; border-radius: 12px; border: 1px solid #ffffff33; background: #161a28; color: var(--bone); font: inherit; }
   .opt.right { border-color: var(--ghost); box-shadow: 0 0 14px #7fe0d055; }
   .opt.wrong { border-color: var(--ember); }
   .why { color: var(--ghost); font-family: var(--font-display); font-style: italic; margin: 0; }
   .score { font: 600 1.2rem var(--font-title); }
-  .big { display: inline-grid; place-items: center; min-height: 56px; padding: 14px 28px; text-decoration: none; }
+  .big { display: inline-grid; place-items: center; min-height: 52px; padding: 10px 28px; text-decoration: none; justify-self: start; }
 </style>
