@@ -14,8 +14,10 @@ export type SpecOf = (kind: SpawnKind) => Body;
 
 export const VEHICLE_KINDS: readonly SpawnKind[] = ['overloaded', 'wrongway', 'matatu', 'bus', 'truck', 'tractor', 'taxi', 'police'];
 /** Lane centres, repeated here so this file stays free of spawn imports. Right-hand side is +x. */
-const LANES = [-3, 0, 3] as const;
-const VERGE = [-4.4, 4.4] as const;
+const LANES = [-4.5, -1.5, 1.5, 4.5] as const;
+/** Forward lanes (x < 0): taxis change lanes only within the rider's side of the road. */
+const FWD_LANES = [-4.5, -1.5] as const;
+const VERGE = [-6.2, 6.2] as const;
 /** Bodies are a little narrower than their hit circles for traffic-to-traffic tests (lanes are 3 apart). */
 const LAT = 0.9;
 const GAP = 0.8;
@@ -75,10 +77,10 @@ export function separateTraffic(hazards: readonly Hazard[], dt: number, spec: Sp
     const ht = spec(t.kind).halfLen;
     const lead = fwd.find((v) => v !== t && v.z > t.z && sideBySide(t, t.x, v, spec) && v.z - t.z - ht - spec(v.kind).halfLen < 14 && v.vz < t.vz - 1);
     if (!lead) continue;
-    const here = LANES.reduce((best, x) => (Math.abs(x - t.x) < Math.abs(best - t.x) ? x : best), LANES[1]);
-    const i = LANES.indexOf(here);
+    const here = FWD_LANES.reduce((best, x) => (Math.abs(x - t.x) < Math.abs(best - t.x) ? x : best), FWD_LANES[1]);
+    const i = FWD_LANES.indexOf(here);
     for (const j of [i + 1, i - 1]) {
-      const x = LANES[j];
+      const x = FWD_LANES[j];
       if (x !== undefined && !blockedAt(t, x, hazards, spec, 6)) { moveX(t, x, LANE_CHANGE_SPEED * dt, hazards, spec); break; }
     }
   }

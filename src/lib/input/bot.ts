@@ -1,7 +1,7 @@
 import { mulberry32 } from '../core/rng';
-import { LANE_X, SLOW_VEHICLES } from '../core/spawn';
+import { LANE_COUNT, LANE_X, SLOW_VEHICLES, isOncomingLane, laneAt } from '../core/spawn';
 import type { Level } from '../core/levels';
-import { KIND_SPEC, ONCOMING_LANE, REFILL_SPEED, STOP_SPEED, TRAP_ESCAPE, type Input, type State, type Throttle } from '../core/sim';
+import { KIND_SPEC, REFILL_SPEED, STOP_SPEED, TRAP_ESCAPE, type Input, type State, type Throttle } from '../core/sim';
 import { gauge } from '../core/energy';
 import { stationAt } from '../core/zones';
 import { SURFACES, safeBendSpeed } from '../core/surface';
@@ -10,7 +10,7 @@ import { isRed, zoneAt } from '../core/zones';
 export type Bot = (s: State, level: Level) => Input;
 export type BotName = 'cautious' | 'reckless' | 'random';
 
-const laneOf = (x: number) => (x < -1.5 ? 0 : x > 1.5 ? 2 : 1);
+const laneOf = laneAt;
 
 /** Time until contact with the nearest hazard in a lane (small = dangerous). */
 function laneDanger(s: State, lane: number): number {
@@ -76,20 +76,20 @@ export function cautiousBot(s: State, level: Level): Input {
   if (trap && throttle === 'slow' && s.speed < TRAP_ESCAPE + 1) throttle = 'none';
   // never pass a slow vehicle on its left: wait behind until there is room on the right
   if (s.hazards.some((h) => SLOW_VEHICLES.includes(h.kind) && !h.done && h.z - s.z > 0 && h.z - s.z < 55 && h.vz + 3 < s.speed && laneOf(h.x) > s.lane)) throttle = 'slow';
-  const danger = [0, 1, 2].map((l) => laneDanger(s, l));
+  const danger = LANE_X.map((_, l) => laneDanger(s, l));
   const here = danger[s.lane]!;
   let lane: -1 | 0 | 1 = 0;
   if (here < 2.8) {
-    const options = [s.lane - 1, s.lane + 1].filter((l) => l >= 0 && l <= 2 && !leftOvertakeRisk(s, l));
-    // the oncoming lane only as a last resort (it breaks a rule after a few seconds and fills with traffic)
-    const score = (l: number) => (l === ONCOMING_LANE ? Math.min(danger[l]!, 3) * 0.3 : danger[l]!);
+    const options = [s.lane - 1, s.lane + 1].filter((l) => l >= 0 && l < LANE_COUNT && !leftOvertakeRisk(s, l));
+    // the oncoming lanes only as a last resort (they break a rule after a few seconds and fill with traffic)
+    const score = (l: number) => (isOncomingLane(l) ? Math.min(danger[l]!, 3) * 0.3 : danger[l]!);
     options.sort((a, b) => score(b) - score(a));
     const pick = options[0];
     if (pick !== undefined && score(pick) > here + 0.3) lane = pick > s.lane ? 1 : -1;
     else if (here < 1.6) throttle = 'slow';
   }
   // back to the left as soon as the own lane is clear
-  if (s.lane === ONCOMING_LANE && lane === 0 && danger[1]! > 0.9) lane = -1;
+  if (isOncomingLane(s.lane) && lane === 0 && danger[s.lane - 1]! > 0.9) lane = -1;
   const snatcher = s.hazards.some((h) => h.kind === 'snatcher' && !h.done && Math.abs(h.z - s.z) < 12);
   const flash = snatcher && s.flashCd <= 0;
   const sos = s.ambush >= 1.5 && s.sos > 0 && s.sosCd <= 0;
@@ -99,7 +99,7 @@ export function cautiousBot(s: State, level: Level): Input {
 export function recklessBot(s: State, _level: Level): Input {
   const here = laneDanger(s, s.lane);
   let lane: -1 | 0 | 1 = 0;
-  if (here < 0.8) lane = s.lane === 0 ? 1 : s.lane === 2 ? -1 : 1;
+  if (here < 0.8) lane = s.lane === 0 ? 1 : s.lane === LANE_COUNT - 1 ? -1 : 1;
   return { lane, throttle: 'go' };
 }
 

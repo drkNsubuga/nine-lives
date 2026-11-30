@@ -163,7 +163,7 @@ export class GameView {
     this.renderer.setPixelRatio(dpr);
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
-    // portrait phones: widen the field of view so all three lanes stay visible
+    // portrait phones: widen the field of view so all four lanes stay visible
     this.camera.fov = this.camera.aspect < 0.8 ? 78 : 62;
     this.camera.updateProjectionMatrix();
   }

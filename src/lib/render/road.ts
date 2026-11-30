@@ -13,7 +13,7 @@ import { nightEnvMap } from './envmap';
 const SLICE = 4;
 const BEHIND = 24;
 const AHEAD = 200;
-const HALF = 4.8;
+const HALF = 6.3;
 const VERGE = 46;
 
 export const SURFACE_COLOR: Record<SurfaceId, number> = {
@@ -108,7 +108,7 @@ export class Road {
       this.group.add(road);
     });
 
-    // lane dashes and edge lines on marked surfaces
+    // lane dashes inside each direction, a double centre line between the directions, edge lines
     const dashGeo = new PlaneGeometry(0.16, 3.2);
     dashGeo.rotateX(-Math.PI / 2);
     const edgeGeo = new PlaneGeometry(0.2, 8);
@@ -121,12 +121,12 @@ export class Road {
     const q = new Quaternion(), e = new Euler(), one = new Vector3(1, 1, 1);
     for (let s = 0; s < level.length + 120; s += 8) {
       if (!MARKED[secOf(s).surface]) continue;
-      for (const lat of [-1.5, 1.5]) {
+      for (const lat of [-3, 3]) {
         const p = toThree(path, s + 1.6, lat);
         q.setFromEuler(e.set(0, p.yaw, 0));
         dashPos.push(new Matrix4().compose(new Vector3(p.x, p.y + 0.02, p.z), q, one));
       }
-      for (const lat of [-4.55, 4.55]) {
+      for (const lat of [-6.05, -0.16, 0.16, 6.05]) {
         const p = toThree(path, s + 4, lat);
         q.setFromEuler(e.set(0, p.yaw, 0));
         edgePos.push(new Matrix4().compose(new Vector3(p.x, p.y + 0.02, p.z), q, one));
@@ -153,7 +153,7 @@ export class Road {
       const density = sec.surface === 'potholed' ? 0.5 : sec.surface === 'mud' ? 0.6 : sec.surface === 'wet' ? 0.35 : sec.surface === 'gravel' ? 0.2 : 0;
       for (let s = sec.from; s < sec.to; s += 6) {
         if (rng.next() > density) continue;
-        const lat = (rng.next() - 0.5) * 8.4;
+        const lat = (rng.next() - 0.5) * 11.4;
         const p = toThree(path, s, lat);
         const sc = 0.6 + rng.next() * 1.4;
         const m = new Matrix4().compose(new Vector3(p.x, p.y + 0.03, p.z), new Quaternion().setFromEuler(new Euler(0, rng.next() * 6, 0)), new Vector3(sc, 1, sc * (0.6 + rng.next() * 0.6)));
@@ -173,7 +173,7 @@ export class Road {
     this.mats.push(rutMat as unknown as MeshLambertMaterial);
     for (const sec of level.sections) {
       if (sec.surface !== 'mud') continue;
-      for (const [a, b] of [[-2.0, -1.2], [1.2, 2.0], [-0.4, 0.4]] as const) {
+      for (const [a, b] of [[-4.9, -4.1], [-1.9, -1.1], [1.1, 1.9], [4.1, 4.9]] as const) {
         const g = ribbon(path, sec.from, sec.to, a, b, () => new Color(1, 1, 1), 0.015, 2);
         this.geos.push(g);
         const rut = new Mesh(g, rutMat);

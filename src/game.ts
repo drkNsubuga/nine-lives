@@ -328,7 +328,7 @@ export async function startGame(o: GameOptions): Promise<GameHandle> {
     level.zones.forEach((zn, zi) => {
       const mid = zn.at + zn.length / 2;
       const rel = mid - st.z;
-      if (Math.abs(rel) < 70) for (const side of [-1, 1]) actors.push({ id: -(zi * 2 + (side > 0 ? 2 : 1)), kind: 'ghost', dx: side * 6.4 - st.x, rel, closing: 0, speed: 0 });
+      if (Math.abs(rel) < 70) for (const side of [-1, 1]) actors.push({ id: -(zi * 2 + (side > 0 ? 2 : 1)), kind: 'ghost', dx: side * 7.9 - st.x, rel, closing: 0, speed: 0 });
     });
     audio.updateActors(state.phase === 'playing' ? actors : []);
     behind = list.sort((a, b) => a.gap - b.gap).slice(0, 6);
@@ -402,7 +402,9 @@ export async function startGame(o: GameOptions): Promise<GameHandle> {
   function frame(now: number): void {
     if (disposed) return;
     raf = requestAnimationFrame(frame);
-    const ms = Math.min(now - last, 100);
+    // the rAF timestamp can be a little older than a performance.now() taken at start or resume: never let time run backward
+    // (a negative first frame threw the chase camera out to the wrong side of the road)
+    const ms = Math.max(0, Math.min(now - last, 100));
     last = now;
     if (paused) return;
     const dt = ms / 1000;

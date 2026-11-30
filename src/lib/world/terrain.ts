@@ -64,7 +64,7 @@ export function zoneAt(levelId: number, s: number): TerrainZone | null {
 }
 
 /** Lateral distance (m) within which the ground stays level with the road shoulder. */
-export const FLAT_HALF = 5.2;
+export const FLAT_HALF = 6.7;
 
 function offsetIn(z: TerrainZone, levelId: number, s: number, lat: number): number {
   const a = Math.abs(lat);

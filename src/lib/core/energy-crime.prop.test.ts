@@ -215,24 +215,24 @@ describe('criminals and remedies', () => {
 
   it('slowing near a roadblock arms a robbery; keeping speed or entering a safe zone defuses it', () => {
     const lv = noTraffic({ ambushes: [{ at: 200, kind: 'roadblock' }] });
-    // slow crawl on lane 2 (the free lane) beside the block
-    let s = { ...init(2, lv, loadout()), z: 180, lane: 2, x: 3, speed: 8 };
+    // slow crawl in lane 2 (the first oncoming lane, free) beside the block
+    let s = { ...init(2, lv, loadout()), z: 180, lane: 2, x: 1.5, speed: 8 };
     const slow = hold(s, lv, 8, { lane: 0, throttle: 'slow' });
     expect(slow.events).toContain('ambush_warning');
     expect(slow.events).toContain('robbed');
-    s = { ...init(2, lv, loadout()), z: 180, lane: 2, x: 3, speed: 22 };
+    s = { ...init(2, lv, loadout()), z: 180, lane: 2, x: 1.5, speed: 22 };
     const fast = hold(s, lv, 4, { lane: 0, throttle: 'go' });
     expect(fast.events).not.toContain('robbed');
     const safe = noTraffic({ ambushes: [{ at: 200, kind: 'roadblock' }], stations: [{ at: 150, length: 100, kind: 'police' }] });
-    const s2 = { ...init(2, safe, loadout()), z: 180, lane: 2, x: 3, speed: 8 };
+    const s2 = { ...init(2, safe, loadout()), z: 180, lane: 2, x: 1.5, speed: 8 };
     expect(hold(s2, safe, 8, { lane: 0, throttle: 'slow' }).events).not.toContain('robbed');
   });
 
   it('a good helmet absorbs one hit; there is always a free lane past a roadblock', () => {
     const lv = noTraffic({ ambushes: [{ at: 100, kind: 'roadblock' }] });
     const roadblocks = init(1, lv).hazards.filter((h) => h.kind === 'roadblock');
-    expect(roadblocks.map((h) => h.x).sort()).toEqual([-3, 0]);
-    const withHelmet = hold({ ...init(1, lv, loadout({ helmet: true })), z: 90, lane: 0, x: -3, speed: 20 }, lv, 3, { lane: 0, throttle: 'go' });
+    expect(roadblocks.map((h) => h.x).sort((a, b) => a - b)).toEqual([-4.5, -1.5]); // both forward lanes; the oncoming side stays open
+    const withHelmet = hold({ ...init(1, lv, loadout({ helmet: true })), z: 90, lane: 0, x: -4.5, speed: 20 }, lv, 3, { lane: 0, throttle: 'go' });
     expect(withHelmet.events).toContain('helmet_saved');
     expect(withHelmet.st.lives).toBe(9);
   });

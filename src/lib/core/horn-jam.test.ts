@@ -11,8 +11,8 @@ const quiet: Level = {
 
 describe('no hit from behind without a horn', () => {
   it('a fast truck behind a slow rider honks, and cannot hit within HORN_LEAD of the horn', () => {
-    const truck: Hazard = { id: 1, kind: 'truck', x: 0, z: 60, vz: 25, dir: 0, walking: false, done: false, variant: 0, latch: false, timer: 0 };
-    let s = { ...init(1, quiet), z: 100, speed: 3, lane: 1, x: 0, hazards: [truck] };
+    const truck: Hazard = { id: 1, kind: 'truck', x: -1.5, z: 60, vz: 25, dir: 0, walking: false, done: false, variant: 0, latch: false, timer: 0 };
+    let s = { ...init(1, quiet), z: 100, speed: 3, lane: 1, x: -1.5, hazards: [truck] };
     let horn = -1, hit = -1;
     for (let i = 0; i < 600; i++) {
       const r = step(s, { lane: 0, throttle: 'none' }, FIXED_DT, quiet);
