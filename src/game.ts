@@ -114,6 +114,8 @@ export interface GameOptions {
   sound: boolean;
   debug: boolean;
   skipTutorial: boolean;
+  /** Learner ride: rules to remind the rider about, spoken every REMIND_EVERY seconds. */
+  reminders?: string[];
   onSnapshot(s: Snapshot): void;
   /** A caption line (only called when captions are visible). */
   onWhisper(text: string): void;
@@ -184,6 +186,8 @@ export async function startGame(o: GameOptions): Promise<GameHandle> {
   let raf = 0;
   let paused = false;
   let slowmo = 0;
+  let lastRemind = 6;
+  let remindIdx = 0;
   // evidence: one frame per kind of rule broken (and per crash), grabbed right after the frame that shows it
   const evidence: { kind: string; t: number; image: string }[] = [];
   let pendingEvidence: string | null = null;
@@ -412,6 +416,13 @@ export async function startGame(o: GameOptions): Promise<GameHandle> {
       const t = tutorial[tutorialStep];
       if (t && state.t >= t[0]) { say(t[1]); tutorialStep++; }
       if (state.t > 20) tutorialDone = true;
+    }
+    // learner ride: a spoken reminder of the rules the rider broke, on a slow loop
+    if (o.reminders?.length && state.phase === 'playing' && state.t - lastRemind > 18) {
+      lastRemind = state.t;
+      const k = o.reminders[remindIdx++ % o.reminders.length]!;
+      const l = (RULE_VOICE as Record<string, Line>)[k] ?? (k === 'no_permit' ? VOICE.noPermit : k === 'no_insurance' ? VOICE.noInsurance : null);
+      if (l) say(l);
     }
     whisperClock += dt;
     if (state.phase === 'playing' && state.lives <= 3 && state.lives > 0 && whisperClock > 25) {

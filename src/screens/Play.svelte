@@ -16,8 +16,8 @@
   import Whisper from '../lib/ui/Whisper.svelte';
   import RainDrops from '../lib/ui/RainDrops.svelte';
 
-  interface Props { levelId: number; daily?: boolean }
-  let { levelId, daily = false }: Props = $props();
+  interface Props { levelId: number; daily?: boolean; learner?: boolean }
+  let { levelId, daily = false, learner = false }: Props = $props();
 
   const CUE_LABEL: Record<string, string> = {
     hit: '[ thud ]', crash: '[ metal crashes and scrapes ]', lifeLost: '[ a bell, falling ]', pothole: '[ bump ]', helmet: '[ chime ]', zoneWarning: '[ low drone ]',
@@ -41,8 +41,9 @@
 
   // the route is keyed, so these are fixed for the life of the screen
   const seed = untrack(() => (daily ? dailySeed(new Date()) : (Math.random() * 2 ** 31) >>> 0));
-  const level = untrack(() => getLevel(daily ? 2 : levelId));
-  const kit = untrack(() => buildLoadout(profile.bike, profile.owned, profile.equipped));
+  const level = untrack(() => getLevel(learner ? 1 : daily ? 2 : levelId));
+  const kit = untrack(() => { const k = buildLoadout(profile.bike, profile.owned, profile.equipped); if (learner) k.loadout.learner = true; return k; });
+  const reminders = untrack(() => (learner ? [...profile.school.topics] : []));
 
   function hasWebGL(): boolean {
     try {
@@ -76,6 +77,7 @@
         levelId: level.id,
         seed,
         daily,
+        reminders,
         loadout: kit.loadout,
         settings: $state.snapshot(settings),
         sound: settings.sound === 'sound',
@@ -93,7 +95,7 @@
           const stars = r.won ? Math.max(1, starsFor(r.lives)) : 0;
           if (stars) addStars(r.levelId, stars);
           const prevBest = profile.board.filter((e) => e.level === r.levelId).reduce((m, e) => Math.max(m, e.score), 0);
-          settle({ score: r.score, net: r.net, level: r.levelId, lives: r.lives, won: r.won, daily: r.daily, day: todayUtc(), consumed: kit.consumed, stolen: r.stolen });
+          settle({ score: r.score, net: r.net, level: r.levelId, lives: r.lives, won: r.won, daily: r.daily, day: todayUtc(), consumed: kit.consumed, stolen: r.stolen, log: r.log, learner });
           persistProfile();
           result = { ...r, points: profile.points, best: r.score > prevBest };
         },
@@ -130,6 +132,8 @@
   }
 
   function again() {
+    // rider school owed after this ride: the quiz comes before the next ride
+    if (profile.school.stage !== 'none' && !learner) { location.hash = '#/school'; return; }
     result = null;
     game?.restart();
   }

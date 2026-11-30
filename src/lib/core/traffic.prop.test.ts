@@ -45,9 +45,9 @@ describe('traffic never collides with traffic', () => {
   });
   it('regression: a wrong-way vehicle meeting a police checkpoint (Nine Lanterns seed 50767299)', () => {
     const level = LEVELS[1]!;
-    for (const name of ['cautious', 'reckless', 'random'] as const) {
-      const bot = makeBot(name, 50767299);
-      let s = init(50767299, level);
+    for (const [seed, name] of [[50767299, 'cautious'], [50767299, 'reckless'], [50767299, 'random'], [146160445, 'reckless']] as const) {
+      const bot = makeBot(name, seed);
+      let s = init(seed, level);
       for (let i = 0; i < 2400 && s.phase === 'playing'; i++) {
         s = step(s, bot(s, level), FIXED_DT, level).state;
         expect(overlaps(s)).toEqual([]);

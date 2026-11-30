@@ -1,3 +1,4 @@
+import { LEARNER_TOP } from './school';
 import type { LogEntry } from './penalty';
 import { blockedAt, isVehicle, separateTraffic, spawnClear } from './traffic';
 import { sweptHit } from './collision';
@@ -151,6 +152,7 @@ export interface State {
   /** Kit taken by robbers this ride (removed from the garage afterwards). */
   powerbank: boolean;
   stolen: string[];
+  learner: boolean;
   lowWarned: [boolean, boolean];
   /** True once the gauge has been below 0.9 since the last refill, so a refill announces itself once. */
   needsRefill: boolean;
@@ -265,6 +267,7 @@ export function init(seed: number, level: Level = DEFAULT_LEVEL, loadout: Loadou
     insurance: loadout.insurance,
     powerbank: loadout.powerbank,
     stolen: [],
+    learner: !!loadout.learner,
     lowWarned: [false, false],
     needsRefill: false,
     swapT: -1,
@@ -420,7 +423,7 @@ export function step(prev: State, input: Input, dt: number, level: Level = DEFAU
   s.coughing = lim.coughing;
 
   // speed (braking and acceleration scale with grip and grade; verge drags)
-  const top = Math.max(PUSH_SPEED, Math.min(topSpeed(surface, SPEED_GO) - Math.max(0, grade) * 0.25, lim.cap));
+  const top = Math.max(PUSH_SPEED, Math.min(topSpeed(surface, SPEED_GO) - Math.max(0, grade) * 0.25, lim.cap, s.learner ? LEARNER_TOP : Infinity));
   const onVerge = Math.abs(s.x) > ROAD_EDGE;
   let target = onVerge ? Math.min(6, targetSpeed(input.throttle, level, top)) : targetSpeed(input.throttle, level, top);
   if (lim.empty) target = Math.min(target, PUSH_SPEED);
@@ -622,7 +625,7 @@ export function step(prev: State, input: Input, dt: number, level: Level = DEFAU
     }
     if (!sweptHit(prevRel, curRel, spec.halfLen, h.x, s.x, spec.radius)) continue;
     if (prevRel < 0 && isVehicle(h) && ((h.honkAt ?? -1) < 0 || s.t - h.honkAt! < HORN_LEAD)) {
-      h.z = s.z - spec.halfLen - 0.6; // no warning yet: it stays behind and slows to the rider's pace
+      h.z = prevZ + prevRel; // no warning yet: it does not advance this step and slows to the rider's pace
       h.vz = Math.min(h.vz, s.speed);
       continue;
     }

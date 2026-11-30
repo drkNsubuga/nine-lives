@@ -1,3 +1,5 @@
+import { NO_SCHOOL, schoolAfterRide, type School } from './school';
+import { PENALTY, type LogEntry, type PenaltyKind } from './penalty';
 import type { BikeType } from './energy';
 import { BIKE_TYPES } from './energy';
 import { LEVELS } from './levels';
@@ -25,15 +27,17 @@ export interface Progress {
   bike: BikeType;
   name: string;
   board: BoardEntry[];
+  /** Rider school owed after a bad ride (quiz, then a learner ride). */
+  school: School;
 }
 
 export const BOARD_LIMIT = 50;
 export const DEFAULT_PROGRESS: Progress = {
-  v: 2, stars: {}, points: 0, owned: { ...EMPTY_OWNED }, equipped: [], bike: 'fuel', name: 'Rider', board: [],
+  v: 2, stars: {}, points: 0, owned: { ...EMPTY_OWNED }, equipped: [], bike: 'fuel', name: 'Rider', board: [], school: NO_SCHOOL,
 };
 const KEY = 'nine-lives:progress';
 
-export const fresh = (): Progress => ({ ...DEFAULT_PROGRESS, stars: {}, owned: { ...EMPTY_OWNED }, equipped: [], board: [] });
+export const fresh = (): Progress => ({ ...DEFAULT_PROGRESS, stars: {}, owned: { ...EMPTY_OWNED }, equipped: [], board: [], school: { stage: 'none', topics: [] } });
 
 export function serialize(p: Progress): string {
   return JSON.stringify(p);
@@ -78,6 +82,9 @@ export function parse(raw: string | null): Progress {
       p.equipped = Array.isArray(o.equipped) ? (o.equipped.filter((x) => ITEM_IDS.includes(x as ItemId)) as ItemId[]) : [];
       p.bike = BIKE_TYPES.find((b) => b === o.bike) ?? 'fuel';
       p.name = typeof o.name === 'string' && o.name.trim() ? o.name.trim().slice(0, 16) : 'Rider';
+      const sc = (o.school ?? {}) as Record<string, unknown>;
+      const stage = sc.stage === 'quiz' || sc.stage === 'learner' ? sc.stage : 'none';
+      p.school = { stage, topics: Array.isArray(sc.topics) ? (sc.topics.filter((k) => typeof k === 'string' && k in PENALTY) as PenaltyKind[]).slice(0, 12) : [] };
       p.board = Array.isArray(o.board) ? (o.board.map(parseEntry).filter(Boolean) as BoardEntry[]).slice(0, BOARD_LIMIT) : [];
     }
     return p;
@@ -118,6 +125,10 @@ export interface RideSettlement {
   net?: number;
   /** Items stolen on the ride: gone from the garage until bought again. */
   stolen?: string[];
+  /** The ride's penalty log (decides whether rider school is owed). */
+  log?: LogEntry[];
+  /** This was the learner ride that completes rider school. */
+  learner?: boolean;
 }
 
 /** Adds the ride's points, uses up consumables and records a leaderboard entry. Pure. */
@@ -125,7 +136,9 @@ export function settleRide(p: Progress, r: RideSettlement): Progress {
   const entry: BoardEntry = { score: r.score, level: r.level, bike: p.bike, lives: r.lives, won: r.won, name: p.name, day: r.day, daily: r.daily };
   const board = [...p.board, entry].sort((a, b) => b.score - a.score).slice(0, BOARD_LIMIT);
   const kept = removeStolen(spend(p.owned, r.consumed), p.equipped, r.stolen ?? []);
-  return { ...p, points: Math.max(0, p.points + (r.net ?? r.score)), owned: kept.owned, equipped: kept.equipped, board };
+  const points = Math.max(0, p.points + (r.net ?? r.score));
+  const school = r.learner ? NO_SCHOOL : p.school.stage !== 'none' ? p.school : schoolAfterRide(points, r.log ?? []);
+  return { ...p, points, owned: kept.owned, equipped: kept.equipped, board, school };
 }
 
 /** Top entries, optionally for one level or one day's daily ride. */
