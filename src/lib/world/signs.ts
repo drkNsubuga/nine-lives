@@ -47,8 +47,8 @@ export interface PlacedSign {
   x: number;
 }
 
-const LEFT = -6.1;
-const RIGHT = 6.1;
+const LEFT = -7.6;
+const RIGHT = 7.6;
 
 /** Every sign for a level, in order of distance. Signs on the same side are spread at least 14 m apart (no clutter). */
 export function signsFor(level: Level): PlacedSign[] {

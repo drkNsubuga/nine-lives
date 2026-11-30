@@ -88,9 +88,9 @@ describe('ride with surfaces, bends and rules', () => {
         expect(Math.abs(s.vx)).toBeLessThanOrEqual(MIN_LATERAL + s.speed * MAX_HEADING_TAN + 1e-6);
         maxX = Math.max(maxX, s.x);
         t += FIXED_DT;
-        if (Math.abs(s.x - 3) < 0.15) break;
+        if (Math.abs(s.x - 1.5) < 0.15) break;
       }
-      return { t, overshoot: maxX - 3 };
+      return { t, overshoot: maxX - 1.5 };
     };
     expect(settle(tar).t).toBeGreaterThanOrEqual(0.4);
     expect(settle(tar).t).toBeLessThanOrEqual(1.0);
@@ -99,13 +99,13 @@ describe('ride with surfaces, bends and rules', () => {
 
   it('a fast bend in mud pushes the rider to the outside', () => {
     const lv: Level = { ...DEFAULT_LEVEL, zones: [], signals: [], checkpoints: [], sections: [{ from: 0, to: 5000, surface: 'mud', curve: 0.012 }], spawnWeights: { ...DEFAULT_LEVEL.spawnWeights, pothole: 0, overloaded: 0, wrongway: 0, pedestrian: 0, matatu: 0, bus: 0, truck: 0, tractor: 0, taxi: 0, animal: 0, helmet: 0 } };
-    let s = { ...init(1, lv), speed: 26, lane: 0, x: -3 };
+    let s = { ...init(1, lv), speed: 26, lane: 0, x: -4.5 };
     const xs: number[] = [];
     for (let i = 0; i < 180; i++) { s = step(s, { lane: 0, throttle: 'go' }, FIXED_DT, lv).state; xs.push(s.x); }
-    expect(Math.min(...xs)).toBeLessThan(-3.3); // right bend: outside is left (negative x)
-    let slow = { ...init(1, lv), speed: 8, lane: 0, x: -3 };
+    expect(Math.min(...xs)).toBeLessThan(-4.8); // right bend: outside is left (negative x)
+    let slow = { ...init(1, lv), speed: 8, lane: 0, x: -4.5 };
     for (let i = 0; i < 180; i++) slow = step(slow, { lane: 0, throttle: 'slow' }, FIXED_DT, lv).state;
-    expect(Math.abs(slow.x + 3)).toBeLessThan(0.1);
+    expect(Math.abs(slow.x + 4.5)).toBeLessThan(0.1);
   });
 
   it('running a red light or a checkpoint at speed costs a life and is recorded', () => {

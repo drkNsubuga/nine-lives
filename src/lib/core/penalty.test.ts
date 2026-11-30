@@ -13,15 +13,15 @@ const quiet: Level = {
 
 describe('penalties', () => {
   it('a crash is logged and costs 150 points', () => {
-    const bus: Hazard = { id: 1, kind: 'bus', x: 0, z: 30, vz: 0, dir: 0, walking: false, done: false, variant: 0, latch: true, timer: 0 };
-    let s = { ...init(1, quiet), speed: 20, lane: 1, x: 0, hazards: [bus] };
+    const bus: Hazard = { id: 1, kind: 'bus', x: -1.5, z: 30, vz: 0, dir: 0, walking: false, done: false, variant: 0, latch: true, timer: 0 };
+    let s = { ...init(1, quiet), speed: 20, lane: 1, x: -1.5, hazards: [bus] };
     for (let i = 0; i < 200; i++) s = step(s, { lane: 0, throttle: 'none' }, FIXED_DT, quiet).state;
     expect(s.log.map((e) => e.kind)).toContain('crash');
     expect(penaltyTotal(s.log)).toBe(PENALTY.crash);
   });
   it('riding in the oncoming lane breaks a rule after the grace time and fills the lane with traffic', () => {
     let s = { ...init(1, quiet), speed: 15 };
-    s = step(s, { lane: 1, throttle: 'none' }, FIXED_DT, quiet).state; // lane 2 = oncoming
+    s = step(s, { lane: 1, throttle: 'none' }, FIXED_DT, quiet).state; // lane 2 (x > 0) = first oncoming lane
     for (let i = 0; i < Math.ceil((ONCOMING_GRACE + 0.5) / FIXED_DT); i++) s = step(s, { lane: 0, throttle: 'none' }, FIXED_DT, quiet).state;
     expect(s.violations.oncoming ?? 0).toBeGreaterThanOrEqual(1);
     expect(s.hazards.some((h) => h.vz < 0)).toBe(true);

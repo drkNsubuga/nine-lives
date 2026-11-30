@@ -47,10 +47,10 @@ export class Furniture {
     this.geos.push(discGeo);
     this.mats.push(redMat, greenMat);
     for (const sig of level.signals) {
-      for (const side of [-1, 1]) poles.push(mat(path, sig.at + 1, side * 5.9, side > 0 ? 0 : 0));
-      lines.push(mat(path, sig.at, 0));
+      for (const side of [-1, 1]) poles.push(mat(path, sig.at + 1, side * 7.4, side > 0 ? 0 : 0));
+      lines.push(mat(path, sig.at, -3)); // stop line across the two forward lanes
       for (const side of [-1, 1]) {
-        const p = toThree(path, sig.at + 1, side * 5.7);
+        const p = toThree(path, sig.at + 1, side * 7.2);
         const red = new Mesh(discGeo, redMat), green = new Mesh(discGeo, greenMat);
         for (const d of [red, green]) { d.position.set(p.x, p.y + (d === red ? 5.2 : 4.5), p.z); d.rotation.y = p.yaw; this.group.add(d); }
         this.lamps.push({ red, green, cycle: sig.cycle, redFor: sig.red });
@@ -63,13 +63,13 @@ export class Furniture {
     const zebraStripes: Matrix4[] = [];
     for (const z of level.zones) {
       if (z.kind === 'school' || z.kind === 'zebra') {
-        for (const side of [-1, 1]) signs.push(mat(path, z.at - 2, side * 5.9, side > 0 ? 0 : 0));
+        for (const side of [-1, 1]) signs.push(mat(path, z.at - 2, side * 7.4, side > 0 ? 0 : 0));
       }
       if (z.kind === 'zebra') {
         const mid = z.at + z.length * 0.5;
-        for (let i = -5; i <= 5; i++) zebraStripes.push(mat(path, mid, i * 0.85));
+        for (let i = -7; i <= 7; i++) zebraStripes.push(mat(path, mid, i * 0.85));
       }
-      if (z.kind === 'school') lines.push(mat(path, z.at, 0));
+      if (z.kind === 'school') lines.push(mat(path, z.at, -3));
     }
     void signs; // drawn warning signs now come from render/signs.ts (real symbols)
 
@@ -84,7 +84,7 @@ export class Furniture {
     addInstances('barrier', { length: 3 }, barriers);
 
     // painted stop lines and zebra stripes
-    const lineGeo = new PlaneGeometry(9.2, 0.45); lineGeo.rotateX(-Math.PI / 2);
+    const lineGeo = new PlaneGeometry(6, 0.45); lineGeo.rotateX(-Math.PI / 2);
     const stripeGeo = new PlaneGeometry(0.5, 3.2); stripeGeo.rotateX(-Math.PI / 2);
     const paint = new MeshBasicMaterial({ color: 0xece6d8 });
     this.geos.push(lineGeo, stripeGeo);

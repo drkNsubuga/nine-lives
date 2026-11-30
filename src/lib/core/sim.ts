@@ -7,7 +7,7 @@ import { consume, gauge, initEnergy, limit as energyLimit, PUSH_SPEED, refill, r
 import { DEFAULT_LEVEL, type Level, type SpawnKind, type SurfaceId } from './levels';
 import { applyHelmet, applyHit, clampLives, tickInvuln } from './lives';
 import { mulberry32, rngInt } from './rng';
-import { LANE_X, SLOW_VEHICLES, planSpawn } from './spawn';
+import { LANE_COUNT, LANE_X, SLOW_VEHICLES, isOncomingLane, laneAt, planSpawn } from './spawn';
 import { A_BRAKE, G_LAT, bendDrift, gradeAccel, gradeAt, gradeBrake, sectionAt, surfaceAt, topSpeed } from './surface';
 import { drainStep, isRed, stationAt, zoneAt, zoneIndexAt, zoneWarningDue } from './zones';
 
@@ -19,10 +19,10 @@ export const A_MAX = 24;
 export const A_ACCEL = 14;
 export const SPAWN_AHEAD = 140;
 export const WALK_TRIGGER = 45;
-export const ROAD_EDGE = 4.5;
-export const CRASH_EDGE = 5.3;
+export const ROAD_EDGE = 6;
+export const CRASH_EDGE = 6.8;
 export const STOP_SPEED = 10;
-/** Lane 2 (x = +3) carries oncoming traffic. Riding in it for longer than ONCOMING_GRACE seconds breaks a rule. */
+/** Lanes 2 and 3 (x > 0) carry oncoming traffic; ONCOMING_LANE is the first of them. Riding there for longer than ONCOMING_GRACE seconds breaks a rule. */
 export const ONCOMING_LANE = 2;
 export const ONCOMING_GRACE = 4;
 export const ONCOMING_KINDS: readonly SpawnKind[] = ['matatu', 'bus', 'truck', 'overloaded', 'tractor'];
@@ -280,7 +280,7 @@ export function init(seed: number, level: Level = DEFAULT_LEVEL, loadout: Loadou
       s.hazards.push(newHazard(s, 'roadblock', LANE_X[0], a.at), newHazard(s, 'roadblock', LANE_X[1], a.at));
       s.ambushSpawned[i] = true;
     } else if (a.kind === 'decoy') {
-      s.hazards.push(newHazard(s, 'decoy', 5.2, a.at));
+      s.hazards.push(newHazard(s, 'decoy', -7.2, a.at)); // pulled over on the left verge
       s.ambushSpawned[i] = true;
     }
   });
@@ -333,9 +333,7 @@ function violate(s: State, events: SimEvent[], rule: RuleId): void {
   events.push({ type: 'violation', rule, lives: s.lives, t: s.t });
 }
 
-function laneOf(x: number): number {
-  return x < -1.5 ? 0 : x > 1.5 ? 2 : 1;
-}
+const laneOf = laneAt;
 
 function rob(s: State, events: SimEvent[], by: 'snatcher' | 'trap'): void {
   s.lives = clampLives(s.lives - 1);
@@ -393,7 +391,7 @@ export function step(prev: State, input: Input, dt: number, level: Level = DEFAU
   });
 
   // lane request (target lane clamped)
-  if (input.lane !== 0) s.lane = Math.max(0, Math.min(2, s.lane + input.lane));
+  if (input.lane !== 0) s.lane = Math.max(0, Math.min(LANE_COUNT - 1, s.lane + input.lane));
 
   // lateral dynamics: spring toward the lane, weakened by low grip, pushed outward by bends that exceed grip
   const tr = traction(s.speed, grip, section.curve);
@@ -479,7 +477,7 @@ export function step(prev: State, input: Input, dt: number, level: Level = DEFAU
     s.lives = r.lives;
     s.invuln = r.invuln;
     s.hitCounts.offroad = (s.hitCounts.offroad ?? 0) + 1;
-    s.x = Math.sign(s.x) * 3.6;
+    s.x = Math.sign(s.x) * LANE_X[3];
     s.vx = 0;
     s.lane = laneOf(s.x);
     s.speed *= 0.6;
@@ -512,7 +510,8 @@ export function step(prev: State, input: Input, dt: number, level: Level = DEFAU
       const n = 3 + rngInt(rng, 0, 2);
       for (let i = 0; i < n; i++) {
         const k = JAM_KINDS[rngInt(rng, 0, JAM_KINDS.length - 1)]!;
-        for (const lane of [0, 1]) {
+        // the kerb lane queues; the overtaking lane stays open so the rider can pass on the right
+        for (const lane of [0]) {
           const z = group.z + i * 9 + lane * 3;
           if (!spawnClear(k, LANE_X[lane]!, z, 0, s.hazards, specOf)) continue;
           const h = newHazard(s, k, LANE_X[lane]!, z);
@@ -528,17 +527,20 @@ export function step(prev: State, input: Input, dt: number, level: Level = DEFAU
       if (k === 'pedestrian' || k === 'animal') {
         const dir = rng.next() < 0.5 ? 1 : -1;
         const variant = k === 'animal' ? rngInt(rng, 0, 2) : 0;
-        s.hazards.push(newHazard(s, k, -dir * 5, group.z, variant, dir));
+        s.hazards.push(newHazard(s, k, -dir * 7.5, group.z, variant, dir));
       } else if (k === 'taxi') {
         // overtakes from behind; half of them cut into the player's lane
-        let lane = item.lane;
-        if (lane === s.lane) lane = (lane + 1 + rngInt(rng, 0, 1)) % 3;
+        // taxis use the two forward lanes only
+        let lane = item.lane % 2;
+        if (lane === s.lane) lane = 1 - lane;
         const variant = rng.next() < 0.5 ? 1 : 0;
         const tz = s.z - 70 - rng.next() * 20;
         if (spawnClear('taxi', LANE_X[lane]!, tz, KIND_SPEC.taxi.vz, s.hazards, specOf)) s.hazards.push(newHazard(s, 'taxi', LANE_X[lane]!, tz, variant));
       } else {
-        // the right-hand lane is the oncoming lane (Uganda drives on the left): vehicles there come toward the rider
-        const oncoming = item.lane === ONCOMING_LANE && ONCOMING_KINDS.includes(k);
+        // the two right-hand lanes carry oncoming traffic (Uganda drives on the left): vehicles there come toward the rider.
+        // Vehicle kinds that only make sense in the rider's direction (police, wrong-way riders) move to the forward lanes.
+        if (isVehicle({ kind: k } as Hazard) && isOncomingLane(item.lane) && !ONCOMING_KINDS.includes(k)) item.lane -= 2;
+        const oncoming = isOncomingLane(item.lane) && ONCOMING_KINDS.includes(k);
         const vz = oncoming ? -Math.max(10, KIND_SPEC[k].vz) : KIND_SPEC[k].vz;
         if (!isVehicle({ kind: k } as Hazard) || spawnClear(k, LANE_X[item.lane]!, group.z, vz, s.hazards, specOf)) {
           const h = newHazard(s, k, LANE_X[item.lane]!, group.z);
@@ -556,7 +558,7 @@ export function step(prev: State, input: Input, dt: number, level: Level = DEFAU
     const prevRel = h.z - prevZ;
     const relNow = h.z - s.z;
     if ((h.kind === 'pedestrian' || h.kind === 'animal') && !h.walking && relNow < WALK_TRIGGER) h.walking = true;
-    if (h.walking && Math.abs(h.x) < 5.5) h.x += h.dir * (h.kind === 'animal' ? ANIMAL_WALK[h.variant] ?? 1.8 : PED_WALK) * dt;
+    if (h.walking && Math.abs(h.x) < 7.8) h.x += h.dir * (h.kind === 'animal' ? ANIMAL_WALK[h.variant] ?? 1.8 : PED_WALK) * dt;
     if (h.dir === 2) {
       h.vz = Math.max(0, 2.4 * Math.sin(s.t * 0.45 + h.z * 0.01)); // stop-and-go, the whole queue together
       if (relNow > 0 && relNow < 90 && h.z > s.jamWarnedZ + 60) { s.jamWarnedZ = h.z + 60; events.push({ type: 'jam_ahead', t: s.t }); }
@@ -581,7 +583,7 @@ export function step(prev: State, input: Input, dt: number, level: Level = DEFAU
         s.stats.remedies++;
         events.push({ type: 'remedy', how: 'safe', t: s.t });
       } else {
-        const wantX = Math.max(-4.2, Math.min(4.2, s.x + h.dir * 2.7));
+        const wantX = Math.max(-6, Math.min(6, s.x + h.dir * 2.7));
         h.x += Math.sign(wantX - h.x) * Math.min(Math.abs(wantX - h.x), 5 * dt);
         const aligned = Math.abs(wantX - h.x) < 0.4;
         if (!h.latch) {
@@ -710,7 +712,8 @@ export function step(prev: State, input: Input, dt: number, level: Level = DEFAU
     }
   }
   // riding against the traffic: a rule broken every ONCOMING_GRACE s, and the oncoming lane fills up while you are in it
-  if (laneOf(s.x) === ONCOMING_LANE && s.speed > 2) {
+  const myLane = laneOf(s.x);
+  if (isOncomingLane(myLane) && s.speed > 2) {
     s.oncomingT = Math.max(0, s.oncomingT) + dt;
     if (s.oncomingT >= ONCOMING_GRACE) { s.oncomingT = 0; violate(s, events, 'oncoming'); }
     const ahead = s.hazards.some((h) => h.dir === -1 && isVehicle(h) && h.z - s.z > 20 && h.z - s.z < 140);
@@ -718,7 +721,7 @@ export function step(prev: State, input: Input, dt: number, level: Level = DEFAU
       const k = ONCOMING_KINDS[Math.floor(s.t * 7) % ONCOMING_KINDS.length]!;
       const z = s.z + 120;
       const vz = -Math.max(10, KIND_SPEC[k].vz);
-      if (spawnClear(k, LANE_X[ONCOMING_LANE]!, z, vz, s.hazards, specOf)) { const h = newHazard(s, k, LANE_X[ONCOMING_LANE]!, z); h.vz = vz; h.dir = -1; s.hazards.push(h); }
+      if (spawnClear(k, LANE_X[myLane]!, z, vz, s.hazards, specOf)) { const h = newHazard(s, k, LANE_X[myLane]!, z); h.vz = vz; h.dir = -1; s.hazards.push(h); }
     }
   } else s.oncomingT = -1;
   separateTraffic(s.hazards, dt, specOf);

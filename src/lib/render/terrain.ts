@@ -87,7 +87,7 @@ export class Terrain {
       // parapet posts and rails along both edges of the deck, piers underneath
       for (let s = r.from - 4; s <= r.to + 4; s += 3) {
         for (const side of [-1, 1]) {
-          const p = toThree(path, s, side * 4.9);
+          const p = toThree(path, s, side * 6.4);
           const local = this.local(path, c, p, mid);
           b.box(0.22, 1.0, 0.22, 0x6a6e78, local.x, local.y - c.y + 0, local.z);
         }

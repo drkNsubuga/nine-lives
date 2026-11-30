@@ -45,7 +45,7 @@ export class Ghosts {
           if (gi >= this.creatures.capacity('ghost')) break;
           const bob = Math.sin(t * 1.3 + k * 2 + side) * 0.3;
           // they drift toward the road edge and back, as if waiting to cross
-          const lat = side * (6.4 + (k % 2) * 0.9 - 0.8 * (0.5 + 0.5 * Math.sin(t * 0.35 + k * 1.7 + side)));
+          const lat = side * (7.9 + (k % 2) * 0.9 - 0.8 * (0.5 + 0.5 * Math.sin(t * 0.35 + k * 1.7 + side)));
           nearest = Math.min(nearest, Math.abs(zz - simZ));
           const p = toThree(this.path, zz, lat);
           this.creatures.place('ghost', gi++, p.x, p.y + terrainOffset(L.id, zz, lat) + 0.25 + bob, p.z, p.yaw + (side > 0 ? -Math.PI / 2 : Math.PI / 2) + Math.sin(t + k) * 0.1, dt);

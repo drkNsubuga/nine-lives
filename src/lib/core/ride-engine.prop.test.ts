@@ -40,7 +40,7 @@ describe('ride engine properties', () => {
         s = r.state;
         expect(s.lives).toBeGreaterThanOrEqual(0);
         expect(s.lives).toBeLessThanOrEqual(9);
-        expect([0, 1, 2]).toContain(s.lane);
+        expect([0, 1, 2, 3]).toContain(s.lane);
         expect(s.speed).toBeGreaterThanOrEqual(0);
         expect(s.speed).toBeLessThanOrEqual(30);
         expect(Math.abs(s.speed - before.speed)).toBeLessThanOrEqual(A_MAX * level.handling * FIXED_DT + 1e-9);
