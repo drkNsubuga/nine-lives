@@ -75,6 +75,114 @@ export const TEXTURES: readonly AssetEntry[] = [
     "url": "https://ambientcg.com/view?id=Gravel043"
   },
   {
+    "id": "tex-hq-paint",
+    "kind": "texture",
+    "file": "textures/hq-paint.webp",
+    "name": "ambientCG PaintedMetal009 (hq-paint tile)",
+    "author": "ambientCG (Lennart Demes)",
+    "license": "CC0-1.0",
+    "url": "https://ambientcg.com/view?id=PaintedMetal009"
+  },
+  {
+    "id": "tex-hq-paint-n",
+    "kind": "texture",
+    "file": "textures/hq-paint-n.webp",
+    "name": "ambientCG PaintedMetal009 (hq-paint normal map)",
+    "author": "ambientCG (Lennart Demes)",
+    "license": "CC0-1.0",
+    "url": "https://ambientcg.com/view?id=PaintedMetal009"
+  },
+  {
+    "id": "tex-hq-paint-r",
+    "kind": "texture",
+    "file": "textures/hq-paint-r.webp",
+    "name": "ambientCG PaintedMetal009 (hq-paint roughness map)",
+    "author": "ambientCG (Lennart Demes)",
+    "license": "CC0-1.0",
+    "url": "https://ambientcg.com/view?id=PaintedMetal009"
+  },
+  {
+    "id": "tex-hq-chrome",
+    "kind": "texture",
+    "file": "textures/hq-chrome.webp",
+    "name": "ambientCG Metal032 (hq-chrome tile)",
+    "author": "ambientCG (Lennart Demes)",
+    "license": "CC0-1.0",
+    "url": "https://ambientcg.com/view?id=Metal032"
+  },
+  {
+    "id": "tex-hq-chrome-n",
+    "kind": "texture",
+    "file": "textures/hq-chrome-n.webp",
+    "name": "ambientCG Metal032 (hq-chrome normal map)",
+    "author": "ambientCG (Lennart Demes)",
+    "license": "CC0-1.0",
+    "url": "https://ambientcg.com/view?id=Metal032"
+  },
+  {
+    "id": "tex-hq-chrome-r",
+    "kind": "texture",
+    "file": "textures/hq-chrome-r.webp",
+    "name": "ambientCG Metal032 (hq-chrome roughness map)",
+    "author": "ambientCG (Lennart Demes)",
+    "license": "CC0-1.0",
+    "url": "https://ambientcg.com/view?id=Metal032"
+  },
+  {
+    "id": "tex-hq-rubber",
+    "kind": "texture",
+    "file": "textures/hq-rubber.webp",
+    "name": "ambientCG Rubber004 (hq-rubber tile)",
+    "author": "ambientCG (Lennart Demes)",
+    "license": "CC0-1.0",
+    "url": "https://ambientcg.com/view?id=Rubber004"
+  },
+  {
+    "id": "tex-hq-rubber-n",
+    "kind": "texture",
+    "file": "textures/hq-rubber-n.webp",
+    "name": "ambientCG Rubber004 (hq-rubber normal map)",
+    "author": "ambientCG (Lennart Demes)",
+    "license": "CC0-1.0",
+    "url": "https://ambientcg.com/view?id=Rubber004"
+  },
+  {
+    "id": "tex-hq-rubber-r",
+    "kind": "texture",
+    "file": "textures/hq-rubber-r.webp",
+    "name": "ambientCG Rubber004 (hq-rubber roughness map)",
+    "author": "ambientCG (Lennart Demes)",
+    "license": "CC0-1.0",
+    "url": "https://ambientcg.com/view?id=Rubber004"
+  },
+  {
+    "id": "tex-hq-leather",
+    "kind": "texture",
+    "file": "textures/hq-leather.webp",
+    "name": "ambientCG Leather037 (hq-leather tile)",
+    "author": "ambientCG (Lennart Demes)",
+    "license": "CC0-1.0",
+    "url": "https://ambientcg.com/view?id=Leather037"
+  },
+  {
+    "id": "tex-hq-leather-n",
+    "kind": "texture",
+    "file": "textures/hq-leather-n.webp",
+    "name": "ambientCG Leather037 (hq-leather normal map)",
+    "author": "ambientCG (Lennart Demes)",
+    "license": "CC0-1.0",
+    "url": "https://ambientcg.com/view?id=Leather037"
+  },
+  {
+    "id": "tex-hq-leather-r",
+    "kind": "texture",
+    "file": "textures/hq-leather-r.webp",
+    "name": "ambientCG Leather037 (hq-leather roughness map)",
+    "author": "ambientCG (Lennart Demes)",
+    "license": "CC0-1.0",
+    "url": "https://ambientcg.com/view?id=Leather037"
+  },
+  {
     "id": "tex-grass",
     "kind": "texture",
     "file": "textures/grass.webp",

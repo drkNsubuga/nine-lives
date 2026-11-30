@@ -14,6 +14,11 @@ const T = [
   ['murram-n', 'Ground111', 512, 6, '', 'NormalGL'],
   ['mud-n', 'Ground106', 512, 6, '', 'NormalGL'],
   ['gravel-n', 'Gravel043', 512, 6, '', 'NormalGL'],
+  // HQ tier only (capable devices): PBR sets for the player's boda. Colour, normal and roughness at 1K.
+  ['hq-paint', 'PaintedMetal009', 1024, 5], ['hq-paint-n', 'PaintedMetal009', 1024, 6, '', 'NormalGL'], ['hq-paint-r', 'PaintedMetal009', 512, 5, '', 'Roughness'],
+  ['hq-chrome', 'Metal032', 1024, 5], ['hq-chrome-n', 'Metal032', 1024, 6, '', 'NormalGL'], ['hq-chrome-r', 'Metal032', 512, 5, '', 'Roughness'],
+  ['hq-rubber', 'Rubber004', 1024, 5], ['hq-rubber-n', 'Rubber004', 1024, 6, '', 'NormalGL'], ['hq-rubber-r', 'Rubber004', 512, 5, '', 'Roughness'],
+  ['hq-leather', 'Leather037', 1024, 5], ['hq-leather-n', 'Leather037', 1024, 6, '', 'NormalGL'], ['hq-leather-r', 'Leather037', 512, 5, '', 'Roughness'],
   // detail tiles are made grey: the terrain's vertex colours supply the hue (grass, murram, swamp, rock)
   ['grass', 'Grass004', 256, 5, ',hue=s=0'],
   ['rock', 'Rock051', 256, 5, ',hue=s=0'],
@@ -29,7 +34,7 @@ for (const [name, id, size, q, extra = '', map = 'Color'] of T) {
   execFileSync('ffmpeg', ['-y', '-v', 'error', '-i', `${dir}/${src}`, '-vf', `scale=${size}:${size}${extra}`, '-c:v', 'libwebp', '-q:v', String(30 + q * 8), out], { stdio: 'pipe' });
   const kb = statSync(out).size / 1024;
   total += kb;
-  entries.push({ id: `tex-${name}`, kind: 'texture', file: `textures/${name}.webp`, name: `ambientCG ${id} (${name.endsWith('-n') ? name.slice(0, -2) + ' normal map' : name + ' tile'})`, author: 'ambientCG (Lennart Demes)', license: 'CC0-1.0', url: `https://ambientcg.com/view?id=${id}` });
+  entries.push({ id: `tex-${name}`, kind: 'texture', file: `textures/${name}.webp`, name: `ambientCG ${id} (${name.endsWith('-n') ? name.slice(0, -2) + ' normal map' : name.endsWith('-r') ? name.slice(0, -2) + ' roughness map' : name + ' tile'})`, author: 'ambientCG (Lennart Demes)', license: 'CC0-1.0', url: `https://ambientcg.com/view?id=${id}` });
   console.log(`${name.padEnd(8)} ${size}px ${kb.toFixed(0)} KB`);
 }
 console.log(`total ${total.toFixed(0)} KB`);
