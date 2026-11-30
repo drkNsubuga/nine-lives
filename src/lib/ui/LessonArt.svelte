@@ -8,7 +8,7 @@
   const uid = Math.random().toString(36).slice(2, 7);
 </script>
 
-<svg viewBox="0 0 240 140" role="img" aria-hidden="true" focusable="false">
+<svg viewBox="0 0 240 140" preserveAspectRatio="xMidYMid slice" role="img" aria-hidden="true" focusable="false">
   <defs>
     <linearGradient id="sky{uid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#05070d" /><stop offset="1" stop-color="#1a2232" /></linearGradient>
     <radialGradient id="lamp{uid}" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffd49a" stop-opacity=".9" /><stop offset="1" stop-color="#ff9a3c" stop-opacity="0" /></radialGradient>

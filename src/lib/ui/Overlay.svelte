@@ -4,6 +4,7 @@
   import type { RideResult } from '../../game';
   import { shareCard } from './share-card';
   import RuleIcon from './RuleIcon.svelte';
+  import Paged from './Paged.svelte';
   import { LESSONS, lessonForHit, lessonForRide } from '../content/lessons';
   import { penaltySummary, type PenaltyKind } from '../core/penalty';
 
@@ -40,13 +41,13 @@
   <div class="card">
     <h2 id="t">{result.won ? 'Delivered' : 'You joined the ghosts'}</h2>
     <p class="score"><b>{result.score}</b> pts{#if result.best} · <span class="best">new best</span>{/if}</p>
-    <p class="meta">You now have ◈ {result.points}. <a href="#/garage">Spend them in the garage</a>.</p>
-    <p class="stars" aria-label="{stars} of 3 stars">{'★'.repeat(stars)}{'☆'.repeat(3 - stars)}</p>
+    <p class="meta"><span class="stars" aria-label="{stars} of 3 stars">{'★'.repeat(stars)}{'☆'.repeat(3 - stars)}</span> You now have ◈ {result.points}. <a href="#/garage">Spend them in the garage</a>.</p>
     <p class="meta">{level.name} · {result.lives} of 9 lanterns left · {result.zonesPassed} haunted junctions passed</p>
     {#if !result.won && result.worst}<p class="meta">Most lives lost to: <b>{result.worst}</b></p>{/if}
     <div class="tally" aria-label="Points">
       <span>Earned <b>+{result.earned}</b></span><span class="neg">Penalties <b>−{result.penalty}</b></span><span>Net <b class:neg={result.net < 0}>{result.net >= 0 ? '+' : '−'}{Math.abs(result.net)}</b></span>
     </div>
+    <Paged label="Ride report" col="19rem" gap={18}>
     {#if costs.length}
       <h3 class="ch">What it cost you</h3>
       <ul class="costs">
@@ -65,10 +66,11 @@
       </ul>
       {#if result.stolen.length}<p class="meta warn">Stolen: {result.stolen.join(', ')}. Replace {result.stolen.length > 1 ? 'them' : 'it'} in the garage.</p>{/if}
     {:else if rules.length === 0}<p class="meta clean">Clean ride: no rules broken.</p>{/if}
-    <p class="meta"><b>{lesson.title}</b></p>
+    <div class="keep"><p class="meta"><b>{lesson.title}</b></p>
     <p class="lesson">{lesson.endText}</p>
-    <p class="src"><a href={lesson.source.url} target="_blank" rel="noopener noreferrer">{lesson.source.name}</a>{#if lesson.also}; <a href={lesson.also.url} target="_blank" rel="noopener noreferrer">{lesson.also.name}</a>{/if}</p>
+    <p class="src"><a href={lesson.source.url} target="_blank" rel="noopener noreferrer">{lesson.source.name}</a>{#if lesson.also}; <a href={lesson.also.url} target="_blank" rel="noopener noreferrer">{lesson.also.name}</a>{/if}</p></div>
     <p class="real">Real riders don't get nine lives.</p>
+    </Paged>
     <div class="actions">
       <button class="btn primary" bind:this={btn} onclick={onagain}>Ride again</button>
       <button class="btn ghost" onclick={() => shareCard({ won: result.won, lives: result.lives, level: level.name, url: location.origin + location.pathname })}>Share card</button>
@@ -78,26 +80,28 @@
 </section>
 
 <style>
-  .end { position: absolute; inset: 0; display: grid; place-items: center; background: radial-gradient(ellipse at center, #0b0d14cc, #0b0d14f0); padding: 16px; overflow-y: auto; }
+  /* the report always fits the screen: summary on top, the cost list and lesson turn pages, the buttons stay at the bottom */
+  .end { position: absolute; inset: 0; display: grid; place-items: center; background: radial-gradient(ellipse at center, #0b0d14cc, #0b0d14f0); overflow: hidden;
+    padding: calc(clamp(6px, 2dvh, 16px) + env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) calc(clamp(6px, 2dvh, 16px) + env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)); }
   .end.win { background: radial-gradient(ellipse at center, #3a2a1acc, #1a1428f0); }
-  .card { max-width: 32rem; text-align: center; padding: 44px 26px 28px; border: 1px solid color-mix(in srgb, var(--bone) 30%, transparent); border-radius: 46% 46% 10px 10px / 18% 18% 10px 10px; background: linear-gradient(180deg, #232738, #12141f); box-shadow: 0 0 80px #000, inset 0 0 40px #0008; position: relative; }
+  .card { width: min(100%, 44rem); max-height: 100%; display: flex; flex-direction: column; text-align: center; padding: clamp(26px, 6dvh, 44px) clamp(12px, 3vw, 26px) clamp(10px, 2.5dvh, 24px); border: 1px solid color-mix(in srgb, var(--bone) 30%, transparent); border-radius: 46% 46% 10px 10px / 18% 18% 10px 10px; background: linear-gradient(180deg, #232738, #12141f); box-shadow: 0 0 80px #000, inset 0 0 40px #0008; position: relative; }
   .card::before { content: ''; position: absolute; left: 50%; top: 12px; width: 6px; height: 22px; margin-left: -3px; background: var(--lantern); border-radius: 3px; box-shadow: 0 0 18px var(--lantern); animation: flicker 4s infinite; }
   .win .card { background: linear-gradient(180deg, #4a3a2e, #241a2a); }
-  h2 { font-size: clamp(1.8rem, 6vw, 2.6rem); color: var(--lantern); text-shadow: 0 0 22px #ffb54766; }
+  h2 { font-size: clamp(1.4rem, min(6vw, 7dvh), 2.6rem); color: var(--lantern); text-shadow: 0 0 22px #ffb54766; }
   .score { margin: 4px 0; font: 600 1.4rem var(--font-title); color: var(--bone); }
   .best { color: var(--ghost); font-style: italic; }
   .meta a { color: var(--ghost); }
   .stars { font-size: 1.8rem; letter-spacing: .3em; color: var(--lantern); margin: 6px 0; }
   .meta { margin: 4px 0; opacity: .9; }
-  .lesson { margin: 16px 0 4px; font-style: italic; color: var(--ghost); font-family: var(--font-display); font-size: 1.1rem; }
+  .lesson { margin: 6px 0 4px; font-style: italic; color: var(--ghost); font-family: var(--font-display); font-size: 1.1rem; }
   .src { margin: 0 0 12px; font-size: .85rem; } .src a { color: color-mix(in srgb, var(--bone) 75%, transparent); }
-  .real { margin: 14px 0 18px; font: italic 600 1.05rem var(--font-display); color: var(--bone); }
+  .real { margin: 8px 0 0; font: italic 600 1.05rem var(--font-display); color: var(--bone); }
   .actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
   a.btn { text-decoration: none; display: inline-grid; place-items: center; }
   .tally { display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; margin: 6px 0; font-size: .95rem; }
   .tally .neg, .tally b.neg { color: var(--ember); }
-  .ch { font-size: .95rem; letter-spacing: .1em; text-transform: uppercase; color: var(--ghost); margin: 14px 0 6px; }
-  .costs { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; text-align: left; }
+  .ch { font-size: .95rem; letter-spacing: .1em; text-transform: uppercase; color: var(--ghost); margin: 0 0 6px; }
+  .costs { list-style: none; padding: 0; margin: 0; text-align: left; }
   .costs li { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 12px; background: #ffffff0b; border: 1px solid #ff5a3c33; }
   .what { flex: 1; display: grid; gap: 2px; }
   .what small { opacity: .85; font-family: var(--font-display); font-style: italic; } .what a { color: var(--ghost); }
@@ -108,4 +112,14 @@
   .zoom { position: fixed; inset: 0; z-index: 20; display: grid; place-content: center; gap: 8px; background: #000d; border: 0; color: var(--bone); }
   .zoom img { width: min(92vw, 720px); border-radius: 10px; image-rendering: auto; }
   .warn { color: var(--ember); } .clean { color: var(--ghost); }
+  .card > :global(*:not(.paged)) { flex: none; }
+  .card > :global(.paged) { min-height: 6rem; }
+  .costs li { break-inside: avoid; margin-bottom: 6px; }
+  .actions { padding-top: clamp(6px, 1.5dvh, 12px); }
+  @media (max-height: 520px) {
+    .card::before { top: 6px; height: 14px; }
+    .meta { font-size: .88rem; margin: 2px 0; }
+    .score { font-size: 1.15rem; margin: 0; }
+    .stars { font-size: 1.1rem; }
+  }
 </style>

@@ -22,6 +22,7 @@ await p.waitForTimeout(400);
 check('Esc resumes', !(await p.$('.pause')));
 await p.goto(`${BASE}#/`);
 await p.getByRole('button', { name: 'Settings' }).first().click();
+await p.getByRole('tab', { name: 'Keys' }).click();
 check('settings lists shortcuts', (await p.locator('dl.keys').count()) === 2);
 check('no page errors', errors.length === 0);
 if (errors.length) console.log(errors.join('\n'));

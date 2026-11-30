@@ -8,7 +8,15 @@
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
-html, body, #app { margin: 0; height: 100%; background: var(--ink); color: var(--bone); font: 16px/1.5 var(--font-body); overflow: hidden; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+/* fluid type: 14 px on small phones (either orientation) up to 17 px on large screens; rem scales with it */
+html { font-size: clamp(14px, 8.5px + 1.5vmin, 17px); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+html, body, #app { margin: 0; height: 100%; background: var(--ink); color: var(--bone); font-family: var(--font-body); line-height: 1.45; overflow: hidden; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+/* every screen fills the viewport exactly and never scrolls; long content goes through <Paged> */
+.screen { position: fixed; inset: 0; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; width: 100%; max-width: 56rem; margin: 0 auto;
+  padding: 0 max(14px, env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); }
+.screen > * { flex: none; }
+p { overflow-wrap: anywhere; }
+@media (max-height: 520px) { .btn { min-height: 44px; padding: 8px 18px; } }
 h1, h2, h3 { font-family: var(--font-title); font-weight: 600; letter-spacing: .06em; margin: 0; }
 button { font: inherit; color: inherit; cursor: pointer; }
 .btn { min-height: 48px; min-width: 48px; padding: 12px 24px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--lantern) 60%, transparent); background: color-mix(in srgb, var(--ink2) 85%, transparent); color: var(--bone); letter-spacing: .06em; transition: box-shadow .3s, transform .15s; }

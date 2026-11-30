@@ -4,6 +4,10 @@
   import type { Voice } from '../audio/voice';
   import { uiAudio } from '../audio/ui';
   import { GAME_KEYS, RIDING_KEYS } from '../input/shortcuts';
+  import Paged from './Paged.svelte';
+  type Tab = 'sound' | 'voice' | 'music' | 'graphics' | 'keys' | 'data';
+  const TABS: [Tab, string][] = [['sound', 'Sound'], ['voice', 'Voice'], ['music', 'Music'], ['graphics', 'Graphics'], ['keys', 'Keys'], ['data', 'Data']];
+  let tab = $state<Tab>('sound');
   const beep = (e: Event) => uiAudio.level(Number((e.currentTarget as HTMLInputElement).value));
 
   let dlg: HTMLDialogElement;
@@ -75,7 +79,15 @@
       <button type="button" class="x" data-sound="close" onclick={() => (ui.settingsOpen = false)} aria-label="Close settings">✕</button>
     </header>
 
-    <section>
+    <div class="tabs" role="tablist" aria-label="Settings sections">
+      {#each TABS as [id, name]}
+        <button type="button" role="tab" id="tab-{id}" aria-controls="set-{id}" aria-selected={tab === id} class:on={tab === id} data-sound="tab" onclick={() => (tab = id)}>{name}</button>
+      {/each}
+    </div>
+
+    <Paged label="Settings" col="20rem">
+    {#if tab === 'sound'}
+    <div id="set-sound" role="tabpanel" aria-labelledby="tab-sound">
       <h3>Sound</h3>
       <label class="row"><span>Sound on start</span>
         <select bind:value={settings.sound}><option value="ask">Ask me</option><option value="sound">Always on</option><option value="silent">Always silent</option></select>
@@ -83,9 +95,11 @@
       <label class="row"><span>Master volume</span><input type="range" min="0" max="1" step="0.05" bind:value={settings.master} oninput={beep} /></label>
       <label class="row"><span>Music</span><input type="range" min="0" max="1" step="0.05" bind:value={settings.music} oninput={beep} /></label>
       <label class="row"><span>Effects</span><input type="range" min="0" max="1" step="0.05" bind:value={settings.sfx} oninput={beep} /></label>
-    </section>
+    </div>
+    {/if}
 
-    <section>
+    {#if tab === 'voice'}
+    <div id="set-voice" role="tabpanel" aria-labelledby="tab-voice">
       <h3>Voice guidance</h3>
       <label class="row"><span>Spoken warnings</span><input type="checkbox" bind:checked={settings.voiceOn} /></label>
       <label class="row"><span>Voice volume</span><input type="range" min="0" max="1" step="0.05" bind:value={settings.voice} oninput={beep} onchange={preview} /></label>
@@ -100,9 +114,11 @@
       <label class="row"><span>On-screen captions</span>
         <select bind:value={settings.captions}><option value="auto">Auto (when sound is off)</option><option value="on">Always</option><option value="off">Never</option></select>
       </label>
-    </section>
+    </div>
+    {/if}
 
-    <section>
+    {#if tab === 'music'}
+    <div id="set-music" role="tabpanel" aria-labelledby="tab-music">
       <h3>Your music</h3>
       <p class="hint">Play your own track in the background. It stays on this device and is never uploaded.</p>
       <label class="file btn ghost">Choose a song<input type="file" accept="audio/*" onchange={pickTrack} /></label>
@@ -111,9 +127,11 @@
         <label class="row"><span>Use my track</span><input type="checkbox" bind:checked={settings.customMusicOn} onchange={toggleCustom} /></label>
         <button type="button" class="btn ghost" onclick={removeTrack}>Remove</button>
       {/if}
-    </section>
+    </div>
+    {/if}
 
-    <section>
+    {#if tab === 'graphics'}
+    <div id="set-graphics" role="tabpanel" aria-labelledby="tab-graphics">
       <h3>Graphics and comfort</h3>
       <label class="row"><span>Quality</span>
         <select bind:value={settings.quality}><option value="auto">Auto</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select>
@@ -126,21 +144,27 @@
       <label class="row"><span>Theme</span>
         <select bind:value={settings.theme}><option value="night">Night</option><option value="dawn">Dawn</option></select>
       </label>
-    </section>
+    </div>
+    {/if}
 
-    <section>
+    {#if tab === 'keys'}
+    <div id="set-keys" role="tabpanel" aria-labelledby="tab-keys">
       <h3>Keyboard shortcuts</h3>
       <p class="hint">Touch: swipe for lanes, hold GO or SLOW (hold SLOW longer to stop), FLASH and SOS buttons.</p>
       <h4>Riding</h4>
       <dl class="keys">{#each RIDING_KEYS as k}<dt>{k.keys}</dt><dd>{k.does}</dd>{/each}</dl>
       <h4>Game</h4>
       <dl class="keys">{#each GAME_KEYS as k}<dt>{k.keys}</dt><dd>{k.does}</dd>{/each}</dl>
-    </section>
+    </div>
+    {/if}
 
-    <section>
+    {#if tab === 'data'}
+    <div id="set-data" role="tabpanel" aria-labelledby="tab-data">
       <h3>Data</h3>
       <button type="button" class="btn ghost" onclick={reset}>Reset progress</button>
-    </section>
+    </div>
+    {/if}
+    </Paged>
 
     <p class="note" role="status">{note}</p>
     <button type="button" class="btn primary done" data-sound="close" onclick={() => (ui.settingsOpen = false)}>Done</button>
@@ -148,12 +172,17 @@
 </dialog>
 
 <style>
-  dialog { border: 1px solid color-mix(in srgb, var(--lantern) 45%, transparent); border-radius: 18px; padding: 0; width: min(94vw, 34rem); max-height: 90vh; background: linear-gradient(180deg, #1b1f31, #0f111b); color: var(--bone); box-shadow: 0 0 80px #000; }
+  /* fixed size (no jumping between tabs), never taller than the screen, never scrolls: overflow turns pages */
+  dialog { border: 1px solid color-mix(in srgb, var(--lantern) 45%, transparent); border-radius: 18px; padding: 0; width: min(94vw, 40rem); height: min(92dvh, 34rem); max-height: none; max-width: none; background: linear-gradient(180deg, #1b1f31, #0f111b); color: var(--bone); box-shadow: 0 0 80px #000; overflow: hidden; }
   dialog::backdrop { background: #05060acc; backdrop-filter: blur(3px); }
-  .wrap { padding: 8px 18px 20px; overflow-y: auto; max-height: 90vh; }
-  header { display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; background: #1b1f31; padding: 12px 0 8px; z-index: 1; }
-  h2 { color: var(--lantern); }
-  h3 { font-size: 1rem; color: var(--ghost); margin: 14px 0 6px; letter-spacing: .1em; text-transform: uppercase; }
+  .wrap { height: 100%; display: flex; flex-direction: column; padding: 4px clamp(10px, 3vw, 18px) clamp(8px, 2dvh, 16px); }
+  header, .tabs, .note, .done { flex: none; }
+  header { display: flex; justify-content: space-between; align-items: center; padding: clamp(4px, 1.5dvh, 10px) 0 4px; }
+  h2 { color: var(--lantern); font-size: 1.3rem; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
+  .tabs button { flex: 1 0 auto; min-height: 40px; padding: 4px 10px; border-radius: 999px; border: 1px solid #ffffff2a; background: #12141f; font-size: .88rem; }
+  .tabs button.on { border-color: var(--lantern); color: var(--lantern); box-shadow: 0 0 12px #ffb54744; }
+  h3 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .x { width: 44px; height: 44px; border-radius: 50%; border: 1px solid #ffffff33; background: transparent; }
   .row { display: grid; grid-template-columns: 1fr minmax(0, 1.2fr); align-items: center; gap: 10px; min-height: 44px; }
   .row input[type='range'] { width: 100%; accent-color: var(--lantern); }
@@ -167,6 +196,7 @@
   .track { color: var(--lantern); margin: 6px 0; word-break: break-all; }
   .file { position: relative; display: inline-grid; place-items: center; overflow: hidden; cursor: pointer; }
   .file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
-  .note { min-height: 1.4em; color: var(--lantern); }
-  .done { width: 100%; margin-top: 8px; }
+  .note { min-height: 1.3em; margin: 4px 0; color: var(--lantern); font-size: .9rem; }
+  .done { width: 100%; }
+  @media (max-height: 520px) { .done { min-height: 40px; } }
 </style>

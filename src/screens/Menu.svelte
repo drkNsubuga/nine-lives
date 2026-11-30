@@ -31,7 +31,7 @@
   </svg>
 
   <header class="top">
-    <span class="pts" aria-label="{profile.points} points">◈ {profile.points} pts</span>
+    <span class="pts"><span aria-label="{profile.points} points">◈ {profile.points} pts</span> <span class="stars" aria-label="{stars} of {LEVELS.length * 3} stars">★ {stars}/{LEVELS.length * 3}</span></span>
     <button class="gear" data-sound="open" onclick={() => (ui.settingsOpen = true)} aria-label="Settings">⚙</button>
   </header>
 
@@ -54,21 +54,21 @@
       <a href="#/about"><b>About</b><small>Credits and licences</small></a>
     </nav>
 
-    <p class="foot">★ {stars} of {LEVELS.length * 3} stars{#if installEvent} · <button class="link" onclick={() => installEvent?.prompt?.()}>Install app</button>{/if}</p>
+    {#if installEvent}<p class="foot"><button class="link" onclick={() => installEvent?.prompt?.()}>Install app</button></p>{/if}
     <p class="real">Real riders don't get nine lives.</p>
   </div>
 </main>
 
 <style>
-  .menu { position: fixed; inset: 0; height: 100dvh; display: flex; flex-direction: column; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; text-align: center;
-    padding: calc(64px + env(safe-area-inset-top)) 14px calc(20px + env(safe-area-inset-bottom));
+  .menu { position: fixed; inset: 0; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; text-align: center;
+    padding: calc(clamp(52px, 9dvh, 64px) + env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) calc(clamp(8px, 2dvh, 20px) + env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
     background: radial-gradient(ellipse 80% 50% at 50% 100%, #3a1d12 0%, transparent 70%), radial-gradient(ellipse at 50% 0%, #1b2140 0%, var(--ink) 70%); }
   /* margin:auto centres the stage when it fits and lets it scroll from the top when it does not (justify-content:center would clip the title). */
   .stage { position: relative; z-index: 1; margin: auto; width: 100%; max-width: 46rem; display: flex; flex-direction: column; align-items: center; gap: 6px; }
   .top { position: absolute; top: calc(10px + env(safe-area-inset-top)); left: 12px; right: 12px; display: flex; justify-content: space-between; align-items: center; z-index: 3; }
   .pts { padding: 6px 14px; border-radius: 999px; border: 1px solid var(--lantern); color: var(--lantern); font: 600 .95rem var(--font-title); background: #161a28cc; }
   .gear { width: 48px; height: 48px; border-radius: 50%; border: 1px solid #ffffff2a; background: #161a28cc; font-size: 1.3rem; }
-  h1 { font-size: clamp(2.8rem, 13vw, 6rem); line-height: 1.05; color: var(--bone); text-shadow: 0 0 30px #ffb54788, 0 0 6px #ffb547; letter-spacing: .08em; margin-top: 4px; }
+  h1 { font-size: clamp(2.2rem, min(13vw, 10dvh), 6rem); line-height: 1.05; color: var(--bone); text-shadow: 0 0 30px #ffb54788, 0 0 6px #ffb547; letter-spacing: .08em; margin-top: 4px; }
   .sub { margin: 0; font: italic clamp(1.1rem, 4vw, 1.7rem) var(--font-display); color: var(--ghost); letter-spacing: .3em; text-transform: uppercase; text-shadow: 0 0 14px #7fe0d066; }
   .tag { max-width: 24em; margin: 2px 0 14px; opacity: .9; font-style: italic; font-family: var(--font-display); text-wrap: balance; }
   /* Mist: gradient only, no blur filter, and only transform animates, so it stays on the GPU compositor. */
@@ -90,7 +90,7 @@
   .tiles b { font-family: var(--font-title); letter-spacing: .08em; color: var(--lantern); }
   .tiles small { opacity: .8; font-size: .82rem; line-height: 1.3; }
   .tiles a:hover, .tiles button:hover, .tiles a:focus-visible, .tiles button:focus-visible { border-color: var(--ghost); box-shadow: 0 0 22px #7fe0d044; transform: translateY(-2px); outline: none; }
-  .foot { margin: 10px 0 0; opacity: .85; font-size: .9rem; }
+  .foot { margin: 4px 0 0; opacity: .85; font-size: .9rem; }
   .link { background: none; border: none; color: var(--ghost); text-decoration: underline; min-height: 32px; }
   .real { margin: 0; font: italic 1rem var(--font-display); opacity: .8; }
   @keyframes blink { 0%, 62%, 100% { opacity: 0; } 66%, 72% { opacity: .9; } 76% { opacity: 0; } 82% { opacity: .9; } 86% { opacity: 0; } }
@@ -100,6 +100,15 @@
     .tiles a, .tiles button { min-height: 68px; }
     .eyes { top: 30%; right: 6%; }
   }
+  .stars { opacity: .85; margin-left: 6px; }
+  /* shorter phones: drop the decoration first, then shrink the tiles */
+  @media (max-height: 760px) {
+    .lamps { display: none; }
+    .tag { margin-bottom: 6px; }
+    .tiles a, .tiles button { min-height: 60px; padding: 8px 6px; }
+    .tiles small { font-size: .78rem; }
+  }
+  @media (max-height: 660px) { .tag { display: none; } .tiles small { display: none; } .tiles a, .tiles button { min-height: 50px; } }
   /* short landscape phones: two columns of content would be ideal, but shrinking is enough */
   @media (max-height: 520px) {
     .menu { padding-top: calc(56px + env(safe-area-inset-top)); }
