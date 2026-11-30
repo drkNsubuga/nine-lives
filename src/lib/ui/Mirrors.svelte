@@ -1,34 +1,44 @@
 <script lang="ts">
   import type { BehindVehicle } from '../../game';
+  import { mirrorView } from './mirror';
   interface Props { behind: BehindVehicle[]; warn: boolean; side: 'left' | 'right' }
   let { behind, warn, side }: Props = $props();
-  // each mirror shows its own side plus the centre of the road
-  const seen = $derived(behind.filter((v) => (side === 'left' ? v.dx < 2.6 : v.dx > -2.6)));
-  const proj = (v: BehindVehicle) => {
-    const s = 1 / (1 + v.gap / 9);
-    return { s, x: 50 + (v.dx - (side === 'left' ? -1.2 : 1.2)) * 12 * s, y: 18 + 40 * s };
+  const items = $derived(mirrorView(behind, side));
+  const danger = $derived(items.some((v) => v.danger));
+  // silhouettes by kind, in mirror units (width, height, body colour)
+  const SHAPE: Record<string, [number, number, string]> = {
+    bus: [26, 16, '#3a3428'], truck: [24, 15, '#3a2a22'], matatu: [19, 12, '#d8d4ca'], taxi: [17, 9, '#cfcfcf'], police: [17, 9, '#1d3a7a'],
+    tractor: [14, 11, '#2b5a3a'], overloaded: [8, 10, '#5a4a32'], wrongway: [7, 9, '#2b3040'], snatcher: [7, 9, '#123a36'],
   };
-  const closing = $derived(seen.some((v) => v.closing > 3));
+  const shape = (k: string): [number, number, string] => SHAPE[k] ?? [17, 10, '#2b3040'];
 </script>
 
-<div class="mirror {side}" class:warn={warn && closing} role="img" aria-label="{side} mirror: {seen.length === 0 ? 'clear' : seen.length + ' vehicle' + (seen.length > 1 ? 's' : '') + ' behind'}">
+<div class="mirror {side}" class:warn={warn && danger} role="img" aria-label="{side} mirror: {items.length === 0 ? 'clear' : items.length + ' behind'}{danger ? ', something is closing fast' : ''}">
   <svg viewBox="0 0 100 64" width="100%" height="100%" aria-hidden="true">
     <defs>
       <radialGradient id="g-{side}" cx="50%" cy="60%" r="70%"><stop offset="0" stop-color="#1b2234" /><stop offset="1" stop-color="#07080d" /></radialGradient>
+      <radialGradient id="glare-{side}"><stop offset="0" stop-color="#fff6d8" stop-opacity=".9" /><stop offset="1" stop-color="#fff6d8" stop-opacity="0" /></radialGradient>
     </defs>
     <rect width="100" height="64" fill="url(#g-{side})" />
-    <polygon points="50,16 38,64 62,64" fill="#10131c" />
-    <polygon points="50,16 8,64 92,64" fill="#0d1018" opacity=".7" />
-    {#each seen as v (v.id)}
-      {@const p = proj(v)}
-      {@const big = v.kind === 'bus' || v.kind === 'truck'}
-      {@const bad = v.kind === 'snatcher'}
-      <g transform="translate({p.x} {p.y}) scale({p.s * (big ? 1.5 : v.kind === 'overloaded' || v.kind === 'snatcher' ? 0.55 : 1)})">
-        <rect x="-9" y="-7" width="18" height="9" rx="2" fill={bad ? '#7fe0d0' : '#2b3040'} opacity={bad ? 0.55 : 1} />
-        <circle cx="-6" cy="-1" r="2.2" fill={bad ? '#ff5a3c' : '#fff4c8'} />
-        <circle cx="6" cy="-1" r="2.2" fill={bad ? '#ff5a3c' : '#fff4c8'} />
-        {#if v.closing > 3}<rect x="-10" y="-8" width="20" height="11" rx="3" fill="none" stroke="#ff5a3c" stroke-width="1" opacity=".8" />{/if}
+    <!-- the road behind, with the centre line, seen over the shoulder -->
+    <polygon points="50,16 8,64 92,64" fill="#0d1018" />
+    <polygon points="50,16 47,64 53,64" fill="#e8e1d055" />
+    {#each items as v (v.id)}
+      {@const [w, h, body] = shape(v.kind)}
+      <g transform="translate({v.x} {v.y}) scale({v.scale})">
+        <rect x={-w / 2} y={-h} width={w} height={h} rx="2" fill={body} opacity={v.kind === 'snatcher' ? 0.6 : 1} />
+        <rect x={-w / 2 + 2} y={-h + 2} width={w - 4} height={h * 0.35} rx="1" fill="#8fb4c8" opacity=".35" />
+        {#if v.oncoming}
+          <!-- going away: red tail lights -->
+          <circle cx={-w / 2 + 2.5} cy="-2" r="1.6" fill="#ff3a2a" /><circle cx={w / 2 - 2.5} cy="-2" r="1.6" fill="#ff3a2a" />
+        {:else}
+          <circle cx={-w / 2 + 3} cy="-2.5" r="5" fill="url(#glare-{side})" /><circle cx={w / 2 - 3} cy="-2.5" r="5" fill="url(#glare-{side})" />
+          <circle cx={-w / 2 + 3} cy="-2.5" r="1.8" fill="#fff4c8" /><circle cx={w / 2 - 3} cy="-2.5" r="1.8" fill="#fff4c8" />
+        {/if}
+        {#if v.kind === 'police'}<rect x="-4" y={-h - 2} width="4" height="2" fill="#ff3b3b" class="blink" /><rect x="0" y={-h - 2} width="4" height="2" fill="#3b7bff" class="blink b" />{/if}
+        {#if v.danger}<rect x={-w / 2 - 1.5} y={-h - 1.5} width={w + 3} height={h + 3} rx="3" fill="none" stroke="#ff5a3c" stroke-width="1.2" />{/if}
       </g>
+      {#if v.honking}<text x={v.x} y={Math.max(9, v.y - 16 * v.scale - 3)} font-size="7" text-anchor="middle" fill="#ffb547">horn</text>{/if}
     {/each}
   </svg>
 </div>
@@ -38,5 +48,8 @@
   .left { left: calc(10px + env(safe-area-inset-left)); }
   .right { right: calc(10px + env(safe-area-inset-right)); }
   .warn { border-color: var(--ember); animation: slowpulse 1.2s ease-in-out infinite; }
+  .blink { animation: blink .5s steps(2) infinite; } .blink.b { animation-delay: .25s; }
+  @keyframes blink { 50% { opacity: .15; } }
   @keyframes slowpulse { 0%, 100% { box-shadow: inset 0 0 14px #000, 0 0 0 #ff5a3c00; } 50% { box-shadow: inset 0 0 14px #000, 0 0 16px #ff5a3caa; } }
+  @media (prefers-reduced-motion: reduce) { .blink, .warn { animation: none; } }
 </style>

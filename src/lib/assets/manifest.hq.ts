@@ -21,5 +21,25 @@ export const HQ_MODELS: readonly AssetEntry[] = [
     "license": "CC-BY-4.0",
     "url": "https://sketchfab.com/3d-models/fairheaven-lt-80-cop-cruiser-low-poly-model-61766c1e6e1e4b2b803c174f33433a74",
     "note": "Sketchfab, CC-BY-4.0. Changes: textures resized to 1024px WebP, meshes merged, recoloured at runtime. Loaded only on capable devices (HQ tier)."
+  },
+  {
+    "id": "hq-walker-m",
+    "kind": "model",
+    "file": "models/hq/walker-m.glb",
+    "name": "Renderpeople Nathan, walking (pedestrian, HQ)",
+    "author": "Renderpeople",
+    "license": "CC-BY-4.0",
+    "url": "https://sketchfab.com/3d-models/nathan-animated-003-walking-3d-man-143a2b1ea5eb4385ae90a73657aca3bc",
+    "note": "Sketchfab, CC-BY-4.0. Changes: textures resized to 1024px WebP, meshes merged, recoloured at runtime. Loaded only on capable devices (HQ tier)."
+  },
+  {
+    "id": "hq-walker-f",
+    "kind": "model",
+    "file": "models/hq/walker-f.glb",
+    "name": "Renderpeople Sophia, animated (pedestrian, HQ)",
+    "author": "Renderpeople",
+    "license": "CC-BY-4.0",
+    "url": "https://sketchfab.com/3d-models/sophia-animated-003-animated-3d-woman-dc448c3be0e74f96a55fb475a13433cf",
+    "note": "Sketchfab, CC-BY-4.0. Changes: textures resized to 1024px WebP, meshes merged, recoloured at runtime. Loaded only on capable devices (HQ tier)."
   }
 ];

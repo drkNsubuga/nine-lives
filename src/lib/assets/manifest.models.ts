@@ -134,6 +134,16 @@ export const MODELS: readonly AssetEntry[] = [
     "note": "Stated CC0 1.0 in the gobkit.com/api/free manifest"
   },
   {
+    "id": "person2",
+    "kind": "model",
+    "file": "models/person2.glb",
+    "name": "Gobkit Stock Clerk (pedestrian)",
+    "author": "Gobkit (gobkit.com)",
+    "license": "CC0-1.0",
+    "url": "https://gobkit.com/api/free",
+    "note": "Stated CC0 1.0 in the gobkit.com/api/free manifest"
+  },
+  {
     "id": "ghostA",
     "kind": "model",
     "file": "models/ghostA.glb",

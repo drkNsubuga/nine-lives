@@ -9,6 +9,8 @@ import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFil
 const T = [
   ['hq-matatu', '09d718c9cf72401b8534d265a06a803f', "Shvan '92 van (matatu, HQ)", 1024, false],
   ['hq-police', '61766c1e6e1e4b2b803c174f33433a74', "Fairheaven LT '80 cop cruiser (police, HQ)", 1024, false],
+  ['hq-walker-m', '143a2b1ea5eb4385ae90a73657aca3bc', 'Renderpeople Nathan, walking (pedestrian, HQ)', 1024, true],
+  ['hq-walker-f', 'dc448c3be0e74f96a55fb475a13433cf', 'Renderpeople Sophia, animated (pedestrian, HQ)', 1024, true],
   // rejected: Coach bus 89866d7d (its livery carries a real bus company's name)
 ];
 mkdirSync('public/models/hq', { recursive: true });

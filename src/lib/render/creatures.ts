@@ -1,4 +1,4 @@
-import { AnimationMixer, Group, MeshBasicMaterial, type AnimationAction, type IUniform, type Material, type Object3D } from 'three';
+import { AnimationMixer, Group, type AnimationAction, type IUniform, type Material, type Object3D } from 'three';
 import { ghostMaterial } from './ghostmat';
 import { assets } from '../assets/loader';
 import { fitModel, silhouette } from './models';
@@ -12,8 +12,9 @@ interface Slot {
   active: boolean;
 }
 
-const SPEC: Record<CreatureKind, { model: string; alt?: string[]; height: number; clip: RegExp; count: number }> = {
-  person: { model: 'person', height: 1.7, clip: /^walk$/i, count: 5 },
+const SPEC: Record<CreatureKind, { model: string; alt?: string[]; hq?: string[]; height: number; clip: RegExp; count: number }> = {
+  // pedestrians: real 3D adults (three different people), walking; no children
+  person: { model: 'person', alt: ['person', 'person2', 'ghostA'], hq: ['hq-walker-m', 'hq-walker-f'], height: 1.72, clip: /^walk$/i, count: 6 },
   dog: { model: 'dog', height: 0.6, clip: /^walk$/i, count: 3 },
   goat: { model: 'goat', height: 0.85, clip: /^walk$/i, count: 3 },
   cow: { model: 'cow', height: 1.45, clip: /^walk$/i, count: 3 },
@@ -21,7 +22,7 @@ const SPEC: Record<CreatureKind, { model: string; alt?: string[]; height: number
   ghost: { model: 'person', alt: ['ghostA', 'ghostB', 'ghostC'], height: 1.95, clip: /^(idle|walk)$/i, count: 12 },
 };
 
-/** Rigged CC0 people and animals. People and ghosts are faceless flat silhouettes (no faces, per the style guide). */
+/** Rigged CC0 people and animals. Pedestrians keep their own textured look; ghosts get the translucent ghost skin. */
 export class Creatures {
   readonly group = new Group();
   private slots = new Map<CreatureKind, Slot[]>();
@@ -31,15 +32,16 @@ export class Creatures {
   private enabled = false;
 
   constructor() {
-    const pale = new MeshBasicMaterial({ color: 0xcfeee8 });
     const g = ghostMaterial();
     const ghost = g.mat;
     this.ghostTime = g.time;
     this.ghostFade = g.fade;
-    this.mats.push(pale, ghost);
+    this.mats.push(ghost);
     for (const kind of Object.keys(SPEC) as CreatureKind[]) {
       const spec = SPEC[kind];
-      const models = (spec.alt ?? []).filter((m) => assets.raw(m));
+      // capable devices: scanned, realistic people (Renderpeople, CC-BY) when they loaded; otherwise the light set
+      const hqModels = (spec.hq ?? []).filter((m) => assets.raw(m));
+      const models = hqModels.length ? hqModels : (spec.alt ?? []).filter((m) => assets.raw(m));
       if (models.length === 0 && assets.raw(spec.model)) models.push(spec.model);
       if (models.length === 0) continue;
       this.enabled = true;
@@ -49,14 +51,13 @@ export class Creatures {
         const src = assets.raw(id)!;
         const clips = assets.clips(id);
         const fitted = fitModel(src, { height: spec.height }, true);
-        if (kind === 'person') silhouette(fitted, pale);
-        else if (kind === 'ghost') silhouette(fitted, ghost);
+        if (kind === 'ghost') silhouette(fitted, ghost);
         const root = new Group();
         root.add(fitted);
         root.visible = false;
         let mixer: AnimationMixer | null = null;
         let action: AnimationAction | null = null;
-        const clip = clips.find((c) => spec.clip.test(c.name));
+        const clip = clips.find((c) => spec.clip.test(c.name)) ?? (id.startsWith('hq-') ? clips[0] : undefined);
         if (clip) {
           mixer = new AnimationMixer(fitted);
           action = mixer.clipAction(clip);

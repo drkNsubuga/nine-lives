@@ -28,6 +28,9 @@ import { chooseAssetTier, readDevice } from './lib/render/devicetier';
 import { GameView } from './lib/render/view';
 
 /** What a mirror shows: a vehicle behind the rider. */
+/** How far back the mirrors see (units). */
+export const MIRROR_RANGE = 120;
+
 export interface BehindVehicle {
   id: number;
   kind: string;
@@ -37,6 +40,10 @@ export interface BehindVehicle {
   gap: number;
   /** Closing speed (positive = catching up). */
   closing: number;
+  /** It sounded its horn in the last 1.5 s. */
+  honking: boolean;
+  /** Coming the other way (oncoming lane), moving away behind the rider. */
+  oncoming: boolean;
 }
 
 export interface Snapshot {
@@ -119,7 +126,7 @@ export interface GameOptions {
   onSnapshot(s: Snapshot): void;
   /** A caption line (only called when captions are visible). */
   onWhisper(text: string): void;
-  onCue(cue: SfxName | 'crash'): void;
+  onCue(cue: SfxName | 'crash' | 'howl'): void;
   onEnd(r: RideResult): void;
   /** 0..1 progress while models load. */
   onProgress?(p: number): void;
@@ -281,6 +288,7 @@ export async function startGame(o: GameOptions): Promise<GameHandle> {
   const VEHICLES = new Set(['taxi', 'matatu', 'bus', 'truck', 'tractor', 'overloaded', 'wrongway', 'snatcher', 'police']);
   const ACTOR_KINDS = new Set<string>(['matatu', 'taxi', 'bus', 'truck', 'tractor', 'overloaded', 'wrongway', 'snatcher', 'police']);
   const cried = new Set<number>();
+  const howled = new Set<number>();
   function trafficAudio(st: State): void {
     const list: BehindVehicle[] = [];
     const actors: Actor[] = [];
@@ -298,9 +306,9 @@ export async function startGame(o: GameOptions): Promise<GameHandle> {
         actors.push({ id: h.id, kind: h.kind as ActorKind, dx: h.x - st.x, rel, closing: rel > 0 ? st.speed - h.vz : h.vz - st.speed, speed: Math.abs(h.vz) });
       }
       if (prev !== undefined && Math.sign(prev) !== Math.sign(rel) && Math.abs(h.x - st.x) < 8) audio.passBy(Math.abs(st.speed - h.vz), (h.x - st.x) / 6);
-      if (rel < 0 && rel > -80 && !h.done) {
+      if (rel < 0 && rel > -MIRROR_RANGE && !h.done) {
         const closing = h.vz - st.speed;
-        list.push({ id: h.id, kind: h.kind, dx: h.x - st.x, gap: -rel, closing });
+        list.push({ id: h.id, kind: h.kind, dx: h.x - st.x, gap: -rel, closing, honking: (h.honkAt ?? -1) >= 0 && st.t - h.honkAt! < 1.5, oncoming: h.vz < 0 });
         if (closing > 3 && -rel < 45 && h.kind !== 'wrongway') {
           warn = true;
           if (!warned.has(h.id) && h.kind !== 'snatcher') { warned.add(h.id); say(VOICE.taxiBehind); }
@@ -308,6 +316,14 @@ export async function startGame(o: GameOptions): Promise<GameHandle> {
       }
       if (h.kind === 'taxi' && (h.variant & 1) === 1 && rel < -6 && rel > -30 && !honked.has(h.id)) { honked.add(h.id); audio.cue('horn'); }
     }
+    // black spots: the ghosts howl as you approach (twice: far, then close), from alternating sides
+    level.zones.forEach((zn, zi) => {
+      const rel = zn.at - st.z;
+      for (const [i, d] of [[0, 90], [1, 35]] as const) {
+        const key = zi * 2 + i;
+        if (rel < d && rel > 0 && !howled.has(key)) { howled.add(key); audio.howl(1 - d / 100, i ? 0.6 : -0.6); }
+      }
+    });
     // ghosts hum at the roadside of each haunted zone that is close by
     level.zones.forEach((zn, zi) => {
       const mid = zn.at + zn.length / 2;
@@ -315,7 +331,7 @@ export async function startGame(o: GameOptions): Promise<GameHandle> {
       if (Math.abs(rel) < 70) for (const side of [-1, 1]) actors.push({ id: -(zi * 2 + (side > 0 ? 2 : 1)), kind: 'ghost', dx: side * 6.4 - st.x, rel, closing: 0, speed: 0 });
     });
     audio.updateActors(state.phase === 'playing' ? actors : []);
-    behind = list.sort((a, b) => a.gap - b.gap).slice(0, 4);
+    behind = list.sort((a, b) => a.gap - b.gap).slice(0, 6);
     warnBehind = warn;
     if (lastRel.size > 200) lastRel.clear();
     if (warned.size > 200) warned.clear();
@@ -340,7 +356,7 @@ export async function startGame(o: GameOptions): Promise<GameHandle> {
         case 'helmet_saved': say(VOICE.helmetSaved); break;
         case 'zone_warning': {
           const k = level.zones[e.zone]?.kind;
-          say(k === 'school' ? VOICE.zoneSchool : k === 'zebra' ? VOICE.zoneZebra : VOICE.zoneJunction);
+          say(k === 'school' ? VOICE.zoneSchool : k === 'zebra' ? VOICE.zoneZebra : VOICE.blackSpot);
           break;
         }
         case 'zone_speeding': pendingEvidence = e.rule; view.hitShake(); say(RULE_VOICE[e.rule] ?? { key: 'zs', text: lessonForHit(e.rule).whisper, pri: 7 }); break;
@@ -501,6 +517,7 @@ export async function startGame(o: GameOptions): Promise<GameHandle> {
     resume,
     restart() {
       state = init(o.seed, level, o.loadout);
+      howled.clear();
       acc = 0;
       ended = false;
       zonesPassed = 0;
