@@ -230,6 +230,7 @@ export class GameView {
     this.hazards.update(s.hazards, this.t, running ? dt : 0);
     this.ghosts.update(s.z, this.t, inZone, running ? dt : 0);
     this.furniture.update(s.t);
+    this.furniture.gates(s.gateT, dt);
     // lightning: two quick white flicks, then a fading glow over the hills
     let flash = 0;
     if (this.lightningT >= 0) {

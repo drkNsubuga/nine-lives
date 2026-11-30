@@ -2,7 +2,7 @@ import { getLevel } from './lib/core/levels';
 import { gauge, type BikeType } from './lib/core/energy';
 import type { Loadout } from './lib/core/loadout';
 import { rideTotals } from './lib/core/score';
-import { SWAP_TIME } from './lib/core/sim';
+import { SWAP_TIME, animalOf } from './lib/core/sim';
 import type { LogEntry } from './lib/core/penalty';
 import { captionsVisible, type Settings } from './lib/core/settings';
 import { FIXED_DT, init, step, type SimEvent, type State } from './lib/core/sim';
@@ -293,11 +293,11 @@ export async function startGame(o: GameOptions): Promise<GameHandle> {
     const list: BehindVehicle[] = [];
     const actors: Actor[] = [];
     let warn = false;
+    let caller: (typeof st.hazards)[number] | null = null;
     for (const h of st.hazards) {
-      if (h.kind === 'animal' && h.walking && !cried.has(h.id) && Math.abs(h.z - st.z) < 30) {
-        cried.add(h.id);
-        audio.creature((['dog', 'goat', 'cow'] as const)[h.variant] ?? 'goat', Math.max(-1, Math.min(1, (h.x - st.x) / 8)));
-      }
+      // an animal calls when it is the one in the headlight: walking onto the road just ahead, the nearest such animal.
+      // (Before, any animal within 30 m called, so a small dog off to the side could bark while a cow ahead was the one on screen.)
+      if (h.kind === 'animal' && h.walking && !cried.has(h.id) && h.z - st.z > 2 && h.z - st.z < 28 && Math.abs(h.x) < 6.5 && (!caller || h.z < caller.z)) caller = h;
       if (!VEHICLES.has(h.kind)) continue;
       const rel = h.z - st.z;
       const prev = lastRel.get(h.id);
@@ -315,6 +315,10 @@ export async function startGame(o: GameOptions): Promise<GameHandle> {
         }
       }
       if (h.kind === 'taxi' && (h.variant & 1) === 1 && rel < -6 && rel > -30 && !honked.has(h.id)) { honked.add(h.id); audio.cue('horn'); }
+    }
+    if (caller) {
+      cried.add(caller.id);
+      audio.creature(animalOf(caller.variant), Math.max(-1, Math.min(1, (caller.x - st.x) / 8)));
     }
     // black spots: the ghosts howl as you approach (twice: far, then close), from alternating sides
     level.zones.forEach((zn, zi) => {
@@ -376,6 +380,8 @@ export async function startGame(o: GameOptions): Promise<GameHandle> {
         case 'flash': view.flash(); break;
       case 'horn': if (!honked.has(e.id)) { honked.add(e.id); audio.cue('horn'); say(VOICE.taxiBehind); } break;
       case 'jam_ahead': say(VOICE.jam); break;
+      case 'checkpoint_stop': say(VOICE.checkpointStop); break;
+      case 'gate_open': say(VOICE.gateOpen); break;
       case 'papers': pendingEvidence = e.missing.includes('permit') ? 'no_permit' : 'no_insurance'; say(e.missing.includes('permit') ? VOICE.noPermit : VOICE.noInsurance); break;
       case 'swap_start': say(VOICE.swapStart); break;
         case 'win': say(VOICE.win); break;

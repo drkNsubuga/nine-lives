@@ -1,7 +1,7 @@
 import { mulberry32 } from '../core/rng';
 import { LANE_COUNT, LANE_X, SLOW_VEHICLES, isOncomingLane, laneAt } from '../core/spawn';
 import type { Level } from '../core/levels';
-import { KIND_SPEC, REFILL_SPEED, STOP_SPEED, TRAP_ESCAPE, type Input, type State, type Throttle } from '../core/sim';
+import { CHECK_TIME, GATE_BEFORE, KIND_SPEC, REFILL_SPEED, STOP_SPEED, TRAP_ESCAPE, type Input, type State, type Throttle } from '../core/sim';
 import { gauge } from '../core/energy';
 import { stationAt } from '../core/zones';
 import { SURFACES, safeBendSpeed } from '../core/surface';
@@ -47,7 +47,10 @@ function speedCap(s: State, level: Level): number {
   for (const sig of level.signals) {
     if (sig.at - s.z > 0 && sig.at - s.z < 45 && isRed(s.t + (sig.at - s.z) / Math.max(8, s.speed), sig.cycle, sig.red)) cap = Math.min(cap, STOP_SPEED - 3);
   }
-  for (const cp of level.checkpoints) if (cp - s.z > -2 && cp - s.z < 45) cap = Math.min(cap, STOP_SPEED - 3);
+  level.checkpoints.forEach((cp, i) => {
+    const gap = cp - GATE_BEFORE - s.z;
+    if ((s.gateT[i] ?? 0) < CHECK_TIME && gap > -2 && gap < 80) cap = Math.min(cap, gap < 35 ? 4 : STOP_SPEED - 3); // brake early for the boom
+  });
   return cap;
 }
 
@@ -74,6 +77,11 @@ export function cautiousBot(s: State, level: Level): Input {
   else if (cap < 20 && s.speed > cap - 1) throttle = 'none';
   if (refilling) throttle = 'stop'; // stop and wait for the pump or battery swap
   if (trap && throttle === 'slow' && s.speed < TRAP_ESCAPE + 1) throttle = 'none';
+  // a closed checkpoint boom: stop in front of it and wait for the officer
+  level.checkpoints.forEach((cp, i) => {
+    const gap = cp - GATE_BEFORE - s.z;
+    if ((s.gateT[i] ?? 0) < CHECK_TIME && gap > -1 && gap < 30) throttle = 'stop';
+  });
   // never pass a slow vehicle on its left: wait behind until there is room on the right
   if (s.hazards.some((h) => SLOW_VEHICLES.includes(h.kind) && !h.done && h.z - s.z > 0 && h.z - s.z < 55 && h.vz + 3 < s.speed && laneOf(h.x) > s.lane)) throttle = 'slow';
   const danger = LANE_X.map((_, l) => laneDanger(s, l));
