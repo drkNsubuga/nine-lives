@@ -38,18 +38,26 @@
         {#if v.kind === 'police'}<rect x="-4" y={-h - 2} width="4" height="2" fill="#ff3b3b" class="blink" /><rect x="0" y={-h - 2} width="4" height="2" fill="#3b7bff" class="blink b" />{/if}
         {#if v.danger}<rect x={-w / 2 - 1.5} y={-h - 1.5} width={w + 3} height={h + 3} rx="3" fill="none" stroke="#ff5a3c" stroke-width="1.2" />{/if}
       </g>
+      {#if v.danger && !v.oncoming}
+        <!-- something rides with it: a faceless shape in the glass, gone when the danger is -->
+        <g class="wraith" transform="translate({v.x + (side === 'left' ? 9 : -9)} {v.y - 2}) scale({0.6 + v.scale * 0.6})"><path d="M0 -22 c4 0 6 3 6 7 c0 3 -2 5 -3 6 l5 9 l-3 0 l-2 6 l-6 0 l-2 -6 l-3 0 l5 -9 c-1 -1 -3 -3 -3 -6 c0 -4 2 -7 6 -7 z" /></g>
+      {/if}
       {#if v.honking}<text x={v.x} y={Math.max(9, v.y - 16 * v.scale - 3)} font-size="7" text-anchor="middle" fill="#ffb547">horn</text>{/if}
     {/each}
   </svg>
 </div>
 
 <style>
-  .mirror { position: absolute; top: 40%; width: clamp(92px, 20vw, 140px); aspect-ratio: 100 / 64; border-radius: 46% / 40%; overflow: hidden; border: 3px solid #3a3d4a; box-shadow: inset 0 0 14px #000, 0 0 12px #0008; background: #07080d; pointer-events: none; }
+  /* tarnished antique mirrors in brass frames */
+  .mirror { position: absolute; top: 40%; width: clamp(92px, 20vw, 140px); aspect-ratio: 100 / 64; border-radius: 46% / 40%; overflow: hidden; border: 2px solid #2a1d08; box-shadow: inset 0 0 18px #000, inset 0 0 30px #3a4a4a55, 0 0 0 3px #6b4f1e, 0 0 0 5px #c9a45c, 0 0 0 7px #3b2a10, 0 0 16px #000c; background: #07080d; pointer-events: none; }
   .left { left: calc(10px + env(safe-area-inset-left)); }
   .right { right: calc(10px + env(safe-area-inset-right)); }
   .warn { border-color: var(--ember); animation: slowpulse 1.2s ease-in-out infinite; }
+  .wraith path { fill: #cfe9e3; opacity: .35; filter: blur(.4px); animation: wraith 1.6s ease-in-out infinite alternate; }
+  @keyframes wraith { from { opacity: .15; } to { opacity: .45; } }
+  .mirror::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 30% 20%, #ffffff14, transparent 40%), radial-gradient(circle at 80% 85%, #6a5a3a33, transparent 30%); pointer-events: none; }
   .blink { animation: blink .5s steps(2) infinite; } .blink.b { animation-delay: .25s; }
   @keyframes blink { 50% { opacity: .15; } }
-  @keyframes slowpulse { 0%, 100% { box-shadow: inset 0 0 14px #000, 0 0 0 #ff5a3c00; } 50% { box-shadow: inset 0 0 14px #000, 0 0 16px #ff5a3caa; } }
-  @media (prefers-reduced-motion: reduce) { .blink, .warn { animation: none; } }
+  @keyframes slowpulse { 0%, 100% { box-shadow: inset 0 0 18px #000, 0 0 0 3px #6b4f1e, 0 0 0 5px #c9a45c, 0 0 0 7px #3b2a10; } 50% { box-shadow: inset 0 0 18px #000, 0 0 0 3px #6b4f1e, 0 0 0 5px #ff5a3c, 0 0 0 7px #3b2a10, 0 0 22px #ff5a3caa; } }
+  @media (prefers-reduced-motion: reduce) { .blink, .warn, .wraith path { animation: none; } }
 </style>
