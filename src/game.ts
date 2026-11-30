@@ -2,6 +2,7 @@ import { getLevel } from './lib/core/levels';
 import { gauge, type BikeType } from './lib/core/energy';
 import type { Loadout } from './lib/core/loadout';
 import { rideTotals } from './lib/core/score';
+import { SWAP_TIME } from './lib/core/sim';
 import type { LogEntry } from './lib/core/penalty';
 import { captionsVisible, type Settings } from './lib/core/settings';
 import { FIXED_DT, init, step, type SimEvent, type State } from './lib/core/sim';
@@ -68,6 +69,8 @@ export interface Snapshot {
   ambush: number;
   snatcherNear: boolean;
   station: string | null;
+  /** Refuel or battery swap progress 0..1 while stopped at a station, -1 otherwise. */
+  swap: number;
   behind: BehindVehicle[];
   warnBehind: boolean;
   /** Seconds of sim time, for animation. */
@@ -257,6 +260,7 @@ export async function startGame(o: GameOptions): Promise<GameHandle> {
       ambush: state.ambush < 0 ? 0 : Math.min(1, state.ambush / 3),
       snatcherNear: state.hazards.some((h) => h.kind === 'snatcher' && !h.done && Math.abs(h.z - state.z) < 25),
       station: st ? st.kind : null,
+      swap: state.swapT >= 0 ? Math.min(1, state.swapT / SWAP_TIME) : -1,
       behind,
       warnBehind,
       t: state.t,
@@ -346,6 +350,9 @@ export async function startGame(o: GameOptions): Promise<GameHandle> {
         case 'remedy': voice.cancel(VOICE.snatcher.key); voice.cancel(VOICE.ambush.key); say(e.how === 'safe' ? VOICE.safe : VOICE.fled); break;
         case 'sos': say(VOICE.sosOn); break;
         case 'flash': view.flash(); break;
+      case 'horn': if (!honked.has(e.id)) { honked.add(e.id); audio.cue('horn'); say(VOICE.taxiBehind); } break;
+      case 'jam_ahead': say(VOICE.jam); break;
+      case 'swap_start': say(VOICE.swapStart); break;
         case 'win': say(VOICE.win); break;
         case 'over': say(VOICE.over); break;
       }

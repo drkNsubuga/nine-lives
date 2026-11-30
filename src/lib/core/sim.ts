@@ -29,6 +29,15 @@ export const ONCOMING_KINDS: readonly SpawnKind[] = ['matatu', 'bus', 'truck', '
 export const CRASH_KINDS: readonly SpawnKind[] = ['overloaded', 'wrongway', 'matatu', 'bus', 'truck', 'tractor', 'taxi', 'police', 'animal', 'roadblock', 'decoy'];
 /** Refuelling and charging need a crawl (the SLOW button holds 8 u/s). */
 export const REFILL_SPEED = 8.5;
+/** At a station the rider stops (below SWAP_SPEED) and waits SWAP_TIME seconds for the pump or the battery swap. */
+export const SWAP_SPEED = 0.6;
+export const SWAP_TIME = 10;
+/** A vehicle behind honks when it is HORN_TTC s from contact, and cannot hit until HORN_LEAD s after the horn. */
+export const HORN_TTC = 2.2;
+/** Traffic queues (dir = 2): chance per spawn group, and the kinds in them. */
+export const JAM_CHANCE = 0.07;
+export const JAM_KINDS: readonly SpawnKind[] = ['matatu', 'taxi', 'truck', 'bus'];
+export const HORN_LEAD = 0.8;
 /** A roadblock or decoy arms when you slow below this near it; speed above ESCAPE cancels it. */
 export const TRAP_SLOW = 9;
 export const TRAP_ESCAPE = 15;
@@ -76,6 +85,8 @@ export interface Hazard {
   latch: boolean;
   /** Seconds spent alongside (snatcher). */
   timer: number;
+  /** Ride time when this vehicle sounded its horn at the rider (-1 = not yet). */
+  honkAt?: number;
 }
 
 export type Phase = 'playing' | 'win' | 'over';
@@ -137,6 +148,10 @@ export interface State {
   lowWarned: [boolean, boolean];
   /** True once the gauge has been below 0.9 since the last refill, so a refill announces itself once. */
   needsRefill: boolean;
+  /** Seconds stopped at a station so far (-1 when not refuelling). */
+  swapT: number;
+  /** Distance up to which a queue ahead has already been announced. */
+  jamWarnedZ: number;
   stats: Stats;
 }
 
@@ -154,6 +169,10 @@ export type SimEvent =
   | { type: 'energy_empty'; t: number }
   | { type: 'reserve'; t: number }
   | { type: 'refuel_done'; t: number }
+  | { type: 'swap_start'; t: number }
+  | { type: 'horn'; id: number; kind: SpawnKind; x: number; t: number }
+  | { type: 'jam_ahead'; t: number }
+  | { type: 'swap_cancel'; t: number }
   | { type: 'flash'; t: number }
   | { type: 'sos'; left: number; t: number }
   | { type: 'snatcher_near'; t: number }
@@ -237,6 +256,8 @@ export function init(seed: number, level: Level = DEFAULT_LEVEL, loadout: Loadou
     headlight: loadout.headlight,
     lowWarned: [false, false],
     needsRefill: false,
+    swapT: -1,
+    jamWarnedZ: -1e9,
     stats: { helmets: 0, remedies: 0, robbed: 0, refuels: 0 },
   };
   for (const cp of level.checkpoints) s.hazards.push(newHazard(s, 'police', LANE_X[0], cp));
@@ -398,14 +419,21 @@ export function step(prev: State, input: Input, dt: number, level: Level = DEFAU
   // energy use, regeneration, refilling
   let e = consume({ fuel: s.fuel, charge: s.charge }, s.bike, s.speed, grade, dt);
   e = regenerate(e, s.bike, s.speed, grade, braking, dt);
-  if (station && station.kind !== 'police' && s.speed <= REFILL_SPEED) {
-    e = refill(e, s.bike, station.kind, dt);
-    if (s.needsRefill && gauge(e, s.bike) >= 0.98) {
+  // fuel and battery-swap stations: stop, then the pump runs (or the battery is swapped) for SWAP_TIME seconds
+  const canUse = station && station.kind !== 'police' && refill({ fuel: 0, charge: 0 }, s.bike, station.kind, 1).fuel + refill({ fuel: 0, charge: 0 }, s.bike, station.kind, 1).charge > 0;
+  if (canUse && s.speed <= SWAP_SPEED && (s.swapT >= 0 || gauge(e, s.bike) < 0.98)) {
+    if (s.swapT < 0) events.push({ type: 'swap_start', t: s.t });
+    s.swapT = Math.max(0, s.swapT) + dt;
+    const k = Math.min(1, dt / SWAP_TIME);
+    e = { fuel: s.bike !== 'electric' && station!.kind !== 'charge' ? Math.min(1, e.fuel + k) : e.fuel, charge: e.charge };
+    if (s.swapT >= SWAP_TIME) {
+      e = refill(e, s.bike, station!.kind, 1000); // done: tank full, fresh battery
+      s.swapT = -1;
       s.needsRefill = false;
       s.stats.refuels++;
       events.push({ type: 'refuel_done', t: s.t });
     }
-  }
+  } else if (s.swapT >= 0) { s.swapT = -1; events.push({ type: 'swap_cancel', t: s.t }); }
   s.fuel = e.fuel;
   s.charge = e.charge;
   const g = gauge(e, s.bike);
@@ -457,6 +485,23 @@ export function step(prev: State, input: Input, dt: number, level: Level = DEFAU
     s.nextGroupZ = group.z;
     const nearStation = level.stations.some((st) => group.z > st.at - 40 && group.z < st.at + st.length + 10);
     if (nearStation) continue;
+    // now and then a queue: vehicles stopped nose to tail with brake lights on, stop-and-go
+    const nearRule = level.zones.some((zn) => Math.abs(group.z - zn.at) < 80) || level.signals.some((sg) => Math.abs(group.z - sg.at) < 60) || level.checkpoints.some((cp) => Math.abs(group.z - cp) < 80);
+    if (group.z > 180 && group.z < level.length - 120 && !nearRule && rng.next() < JAM_CHANCE) {
+      const n = 3 + rngInt(rng, 0, 2);
+      for (let i = 0; i < n; i++) {
+        const k = JAM_KINDS[rngInt(rng, 0, JAM_KINDS.length - 1)]!;
+        for (const lane of [0, 1]) {
+          const z = group.z + i * 9 + lane * 3;
+          if (!spawnClear(k, LANE_X[lane]!, z, 0, s.hazards, specOf)) continue;
+          const h = newHazard(s, k, LANE_X[lane]!, z);
+          h.vz = 0; h.dir = 2; h.latch = true;
+          s.hazards.push(h);
+        }
+      }
+      s.nextGroupZ = group.z + n * 9 + 20;
+      continue;
+    }
     for (const item of group.items) {
       const k = item.kind;
       if (k === 'pedestrian' || k === 'animal') {
@@ -491,7 +536,11 @@ export function step(prev: State, input: Input, dt: number, level: Level = DEFAU
     const relNow = h.z - s.z;
     if ((h.kind === 'pedestrian' || h.kind === 'animal') && !h.walking && relNow < WALK_TRIGGER) h.walking = true;
     if (h.walking && Math.abs(h.x) < 5.5) h.x += h.dir * (h.kind === 'animal' ? ANIMAL_WALK[h.variant] ?? 1.8 : PED_WALK) * dt;
-    if (h.kind === 'matatu' && h.dir !== -1 && !h.latch && relNow < 55 && relNow > 0) {
+    if (h.dir === 2) {
+      h.vz = Math.max(0, 2.4 * Math.sin(s.t * 0.45 + h.z * 0.01)); // stop-and-go, the whole queue together
+      if (relNow > 0 && relNow < 90 && h.z > s.jamWarnedZ + 60) { s.jamWarnedZ = h.z + 60; events.push({ type: 'jam_ahead', t: s.t }); }
+    }
+    if (h.kind === 'matatu' && h.dir !== -1 && h.dir !== 2 && !h.latch && relNow < 55 && relNow > 0) {
       h.vz = Math.max(0, h.vz - 22 * dt);
       if (h.vz === 0) h.latch = true;
     }
@@ -540,7 +589,18 @@ export function step(prev: State, input: Input, dt: number, level: Level = DEFAU
     if (h.done) continue;
     const spec = KIND_SPEC[h.kind];
     if (h.kind === 'snatcher') continue; // snatchers never collide; they grab
+    // anything closing from behind sounds its horn first; until HORN_LEAD has passed it brakes instead of hitting
+    const fromBehind = isVehicle(h) && curRel < 0 && h.vz > s.speed + 0.5;
+    if (fromBehind && (h.honkAt ?? -1) < 0 && Math.abs(h.x - s.x) < spec.radius + 1.2 && (-curRel - spec.halfLen) / (h.vz - s.speed) < HORN_TTC) {
+      h.honkAt = s.t;
+      events.push({ type: 'horn', id: h.id, kind: h.kind, x: h.x, t: s.t });
+    }
     if (!sweptHit(prevRel, curRel, spec.halfLen, h.x, s.x, spec.radius)) continue;
+    if (prevRel < 0 && isVehicle(h) && ((h.honkAt ?? -1) < 0 || s.t - h.honkAt! < HORN_LEAD)) {
+      h.z = s.z - spec.halfLen - 0.6; // no warning yet: it stays behind and slows to the rider's pace
+      h.vz = Math.min(h.vz, s.speed);
+      continue;
+    }
     h.done = true;
     if (h.kind === 'helmet') {
       s.lives = applyHelmet(s.lives);

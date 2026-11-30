@@ -111,11 +111,20 @@ describe('energy model', () => {
     }), { numRuns: 25 });
   });
 
-  it('refuels while crawling through a station', () => {
+  it('refuels only after stopping at a station for the full swap time', () => {
     const lv = clear({ stations: [{ at: 100, length: 60, kind: 'both' }] });
-    let s = { ...init(1, lv, loadout({ bike: 'fuel' })), fuel: 0.2, z: 95, speed: 8 };
-    for (let i = 0; i < 400; i++) s = step(s, { lane: 0, throttle: 'slow' }, FIXED_DT, lv).state;
-    expect(s.fuel).toBeGreaterThan(0.5);
+    let s = { ...init(1, lv, loadout({ bike: 'fuel' })), fuel: 0.2, z: 105, speed: 8 };
+    const ev: string[] = [];
+    for (let i = 0; i < Math.round(9 / FIXED_DT); i++) { const r = step(s, { lane: 0, throttle: 'stop' }, FIXED_DT, lv); s = r.state; ev.push(...r.events.map((e) => e.type)); }
+    expect(ev).toContain('swap_start');
+    expect(ev).not.toContain('refuel_done');
+    for (let i = 0; i < Math.round(3 / FIXED_DT); i++) { const r = step(s, { lane: 0, throttle: 'stop' }, FIXED_DT, lv); s = r.state; ev.push(...r.events.map((e) => e.type)); }
+    expect(ev).toContain('refuel_done');
+    expect(s.fuel).toBeGreaterThan(0.95);
+    // crawling through without stopping does not count
+    let c = { ...init(1, lv, loadout({ bike: 'electric' })), charge: 0.2, z: 95, speed: 8 };
+    for (let i = 0; i < 400; i++) c = step(c, { lane: 0, throttle: 'slow' }, FIXED_DT, lv).state;
+    expect(c.charge).toBeLessThan(0.25);
   });
 
   it('a reserve can saves a dry tank once', () => {
