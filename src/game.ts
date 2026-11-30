@@ -22,6 +22,7 @@ import { bindSwipe } from './lib/input/touch';
 import { DebugOverlay } from './lib/perf/debug';
 import { governorStep, initGovernor, pickTier } from './lib/perf/governor';
 import type { Tier } from './lib/render/quality';
+import { chooseAssetTier, readDevice } from './lib/render/devicetier';
 import { GameView } from './lib/render/view';
 
 /** What a mirror shows: a vehicle behind the rider. */
@@ -126,13 +127,16 @@ export interface GameHandle {
 
 export async function startGame(o: GameOptions): Promise<GameHandle> {
   const level = getLevel(o.levelId);
-  await Promise.all([assets.loadModels((p) => o.onProgress?.(p)), assets.loadTextures()]);
+  // detailed PBR models and materials only on devices with the memory for them; everyone else gets the light set
+  const assetTier = chooseAssetTier(readDevice(), o.settings.quality, o.settings.dataLight);
+  const hq = assetTier === 'hq';
+  await Promise.all([assets.loadModels((p) => o.onProgress?.(p), undefined, hq), assets.loadTextures(hq)]);
   let settings = o.settings;
   const reduced = settings.motion === 'reduced' || (settings.motion === 'system' && matchMedia('(prefers-reduced-motion: reduce)').matches);
   const dataLight = settings.dataLight || (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true;
   const fixedTier: Tier | null = settings.quality === 'auto' ? null : settings.quality;
   const tier0: Tier = fixedTier ?? (dataLight ? 'low' : 'medium');
-  const view = new GameView({ canvas: o.canvas, level, tier: tier0, reducedMotion: reduced, antialias: false, brightLight: o.loadout.headlight });
+  const view = new GameView({ canvas: o.canvas, level, tier: tier0, reducedMotion: reduced, antialias: false, brightLight: o.loadout.headlight, hq });
   const controls = new Controls();
   controls.haptics = !reduced && settings.haptics;
   const unbindKeys = bindKeyboard(controls);

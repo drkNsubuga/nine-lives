@@ -1,4 +1,5 @@
-import { Box3, BufferGeometry, DoubleSide, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, PointLight, Vector3, type Material, type Object3D } from 'three';
+import { Box3, BufferGeometry, DoubleSide, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, MeshStandardMaterial, PointLight, Vector3, type Material, type Object3D } from 'three';
+import { assets } from '../assets/loader';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { palette as P } from '../world/palette';
 import { Builder } from './geo';
@@ -27,7 +28,7 @@ export class Bike {
   private proc: Object3D[] = [];
   readonly headlight: PointLight;
   private geos: BufferGeometry[] = [];
-  private mats: (MeshLambertMaterial | MeshBasicMaterial)[] = [];
+  private mats: Material[] = [];
   private tail: Mesh;
   private flashT = 0;
   private cone: HeadlightCone;
@@ -105,8 +106,8 @@ export class Bike {
    * Swaps the procedural frame, fork and wheels for a CC-BY model (oda): wheels spin and the front end steers as before.
    * Parts are found by name and position; returns false (keeping the procedural bike) if the model is not the expected one.
    */
-  useModel(src: Object3D): boolean {
-    const built = buildBodaParts(src);
+  useModel(src: Object3D, hq = false): boolean {
+    const built = buildBodaParts(src, hq);
     if (!built) return false;
     for (const o of this.proc) o.visible = false;
     for (const m of built.body) this.body.add(m);
@@ -207,6 +208,26 @@ export class Bike {
   }
 }
 
+/** Box-projected UVs (tiles per metre) so tileable PBR detail sits evenly on every part without an unwrap. */
+function boxUV(g: BufferGeometry, tiles: number): void {
+  const p = g.getAttribute('position'), n = g.getAttribute('normal');
+  const uv = new Float32Array(p.count * 2);
+  for (let i = 0; i < p.count; i++) {
+    const ax = Math.abs(n.getX(i)), ay = Math.abs(n.getY(i)), az = Math.abs(n.getZ(i));
+    const [u, v] = ax >= ay && ax >= az ? [p.getZ(i), p.getY(i)] : ay >= az ? [p.getX(i), p.getZ(i)] : [p.getX(i), p.getY(i)];
+    uv[i * 2] = u * tiles; uv[i * 2 + 1] = v * tiles;
+  }
+  g.setAttribute('uv', new Float32BufferAttribute(uv, 2));
+}
+
+/** HQ tier: physically based materials from CC0 ambientCG sets (painted metal, chrome, rubber, leather). */
+function pbrFor(name: string): MeshStandardMaterial {
+  const set = (k: string) => ({ map: assets.texture(`hq-${k}`), normalMap: assets.texture(`hq-${k}-n`), roughnessMap: assets.texture(`hq-${k}-r`) });
+  const kind = name === 'Tyre' || name === 'inner-connect' ? 'rubber' : name === 'seat' ? 'leather' : name === 'cylincer' || name === 'Tyre-Middle' || name === 'Connection' || name === 'engine' ? 'chrome' : 'paint';
+  const color = kind === 'paint' ? (LOOK[name] ?? 0x30303a) : kind === 'chrome' ? (name === 'engine' ? 0x55585e : 0xc8ccd2) : kind === 'leather' ? 0x3a2a24 : 0x2a2a2e;
+  return new MeshStandardMaterial({ ...set(kind), color, metalness: kind === 'chrome' ? 0.95 : kind === 'paint' ? 0.35 : 0, roughness: kind === 'chrome' ? 0.35 : kind === 'paint' ? 0.5 : 0.85, side: DoubleSide, envMapIntensity: kind === 'chrome' ? 1.2 : 0.6 });
+}
+
 /** Looks of the model's material names (the file ships near-black colours; a night game needs them lifted). */
 const LOOK: Record<string, number> = { 'front-support': 0x7a2a24, 'body-cover2': 0x2a2a33, engine: 0x34343c, cylincer: 0x9aa0ab, Tyre: 0x121216, 'Tyre-Middle': 0x555b66, Connection: 0x6a707c, 'inner-connect': 0x2a2a30, seat: 0x1c1418 };
 const WHEEL = /^(Tyre|Rim|Middle-Tyre|Inner-Tyre)/;
@@ -214,10 +235,10 @@ const HEAD = new Vector3(0, 0.95, 0.72); // steering head in bike space (same as
 const REAR_AXLE_Z = -0.82;
 const WHEELBASE = 1.62;
 
-interface BodaParts { body: Mesh[]; front: Mesh[]; rear: Group; frontWheel: Group; geos: BufferGeometry[]; mats: MeshLambertMaterial[] }
+interface BodaParts { body: Mesh[]; front: Mesh[]; rear: Group; frontWheel: Group; geos: BufferGeometry[]; mats: Material[] }
 interface Piece { name: string; mat: string; pos: Vector3[]; index: number[] }
 
-export function buildBodaParts(src: Object3D): BodaParts | null {
+export function buildBodaParts(src: Object3D, hq = false): BodaParts | null {
   const root = src.clone(true);
   root.updateMatrixWorld(true);
   const pieces: Piece[] = [];
@@ -255,10 +276,10 @@ export function buildBodaParts(src: Object3D): BodaParts | null {
   const toBike = (v: Vector3): Vector3 => new Vector3((v[sideAxis] - rc[sideAxis]) * s * (sideAxis === 'x' ? 1 : 1), (v.y - base) * s, (fwd(v) - fwd(rc)) * s + REAR_AXLE_Z);
   const rearAxle = toBike(rc), frontAxle = toBike(fc);
 
-  const mats = new Map<string, MeshLambertMaterial>();
-  const matFor = (name: string): MeshLambertMaterial => {
+  const mats = new Map<string, Material>();
+  const matFor = (name: string): Material => {
     let m = mats.get(name);
-    if (!m) { m = new MeshLambertMaterial({ color: LOOK[name] ?? 0x30303a, side: DoubleSide }); mats.set(name, m); }
+    if (!m) { m = hq ? pbrFor(name) : new MeshLambertMaterial({ color: LOOK[name] ?? 0x30303a, side: DoubleSide }); mats.set(name, m); }
     return m;
   };
   const geos: BufferGeometry[] = [];
@@ -272,6 +293,7 @@ export function buildBodaParts(src: Object3D): BodaParts | null {
       g.setAttribute('position', new Float32BufferAttribute(arr, 3));
       g.setIndex(p.index);
       g.computeVertexNormals();
+      if (hq) boxUV(g, 5);
       (byMat.get(p.mat) ?? byMat.set(p.mat, []).get(p.mat)!).push(g);
     }
     const out: Mesh[] = [];

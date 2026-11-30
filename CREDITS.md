@@ -49,6 +49,18 @@ Every asset in the game is listed here and in the in-game About screen. Allowed 
 | ambientCG Ground111 (murram normal map) | ambientCG (Lennart Demes) | CC0-1.0 | https://ambientcg.com/view?id=Ground111 | texture: textures/murram-n.webp |
 | ambientCG Ground106 (mud normal map) | ambientCG (Lennart Demes) | CC0-1.0 | https://ambientcg.com/view?id=Ground106 | texture: textures/mud-n.webp |
 | ambientCG Gravel043 (gravel normal map) | ambientCG (Lennart Demes) | CC0-1.0 | https://ambientcg.com/view?id=Gravel043 | texture: textures/gravel-n.webp |
+| ambientCG PaintedMetal009 (hq-paint tile) | ambientCG (Lennart Demes) | CC0-1.0 | https://ambientcg.com/view?id=PaintedMetal009 | texture: textures/hq-paint.webp |
+| ambientCG PaintedMetal009 (hq-paint normal map) | ambientCG (Lennart Demes) | CC0-1.0 | https://ambientcg.com/view?id=PaintedMetal009 | texture: textures/hq-paint-n.webp |
+| ambientCG PaintedMetal009 (hq-paint roughness map) | ambientCG (Lennart Demes) | CC0-1.0 | https://ambientcg.com/view?id=PaintedMetal009 | texture: textures/hq-paint-r.webp |
+| ambientCG Metal032 (hq-chrome tile) | ambientCG (Lennart Demes) | CC0-1.0 | https://ambientcg.com/view?id=Metal032 | texture: textures/hq-chrome.webp |
+| ambientCG Metal032 (hq-chrome normal map) | ambientCG (Lennart Demes) | CC0-1.0 | https://ambientcg.com/view?id=Metal032 | texture: textures/hq-chrome-n.webp |
+| ambientCG Metal032 (hq-chrome roughness map) | ambientCG (Lennart Demes) | CC0-1.0 | https://ambientcg.com/view?id=Metal032 | texture: textures/hq-chrome-r.webp |
+| ambientCG Rubber004 (hq-rubber tile) | ambientCG (Lennart Demes) | CC0-1.0 | https://ambientcg.com/view?id=Rubber004 | texture: textures/hq-rubber.webp |
+| ambientCG Rubber004 (hq-rubber normal map) | ambientCG (Lennart Demes) | CC0-1.0 | https://ambientcg.com/view?id=Rubber004 | texture: textures/hq-rubber-n.webp |
+| ambientCG Rubber004 (hq-rubber roughness map) | ambientCG (Lennart Demes) | CC0-1.0 | https://ambientcg.com/view?id=Rubber004 | texture: textures/hq-rubber-r.webp |
+| ambientCG Leather037 (hq-leather tile) | ambientCG (Lennart Demes) | CC0-1.0 | https://ambientcg.com/view?id=Leather037 | texture: textures/hq-leather.webp |
+| ambientCG Leather037 (hq-leather normal map) | ambientCG (Lennart Demes) | CC0-1.0 | https://ambientcg.com/view?id=Leather037 | texture: textures/hq-leather-n.webp |
+| ambientCG Leather037 (hq-leather roughness map) | ambientCG (Lennart Demes) | CC0-1.0 | https://ambientcg.com/view?id=Leather037 | texture: textures/hq-leather-r.webp |
 | ambientCG Grass004 (grass tile) | ambientCG (Lennart Demes) | CC0-1.0 | https://ambientcg.com/view?id=Grass004 | texture: textures/grass.webp |
 | ambientCG Rock051 (rock tile) | ambientCG (Lennart Demes) | CC0-1.0 | https://ambientcg.com/view?id=Rock051 | texture: textures/rock.webp |
 | Motor Sound Effect (looping) | EZduzziteh (OpenGameArt) | CC0-1.0 | https://opengameart.org/content/motor-sound-effect | audio: audio/sfx-engine.mp3 |
@@ -159,6 +171,8 @@ Every asset in the game is listed here and in the in-game About screen. Allowed 
 | Narrator: energy_crit | ElevenLabs (generated for this project) | generated-elevenlabs | https://elevenlabs.io/text-to-speech | audio: voice/voice-energy_crit-uj5f6x.mp3 (generated 2026-11-29; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Battery almost gone! Find a station!) |
 | Narrator: energy_low | ElevenLabs (generated for this project) | generated-elevenlabs | https://elevenlabs.io/text-to-speech | audio: voice/voice-energy_low-jamwfd.mp3 (generated 2026-11-29; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Power low. Look for a station.) |
 | Narrator: energy_crit | ElevenLabs (generated for this project) | generated-elevenlabs | https://elevenlabs.io/text-to-speech | audio: voice/voice-energy_crit-1w0ks35.mp3 (generated 2026-11-29; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Power almost gone! Find a station!) |
+| Shvan '92 van (matatu, HQ) | Daniel Zhabotinsky | CC-BY-4.0 | https://sketchfab.com/3d-models/shvan-92-low-poly-model-09d718c9cf72401b8534d265a06a803f | model: models/hq/matatu.glb (Sketchfab, CC-BY-4.0. Changes: textures resized to 1024px WebP, meshes merged, recoloured at runtime. Loaded only on capable devices (HQ tier).) |
+| Fairheaven LT '80 cop cruiser (police, HQ) | Daniel Zhabotinsky | CC-BY-4.0 | https://sketchfab.com/3d-models/fairheaven-lt-80-cop-cruiser-low-poly-model-61766c1e6e1e4b2b803c174f33433a74 | model: models/hq/police.glb (Sketchfab, CC-BY-4.0. Changes: textures resized to 1024px WebP, meshes merged, recoloured at runtime. Loaded only on capable devices (HQ tier).) |
 
 ## Data and references
 - Road safety figures in `src/lib/content/lessons.ts`: each lesson cites its source with the retrieval date. Cited, not redistributed.

@@ -1,4 +1,4 @@
-import { Box3, BoxGeometry, Group, MeshBasicMaterial, Mesh, Vector3, type BufferGeometry, type Object3D } from 'three';
+import { Box3, BoxGeometry, Group, MeshBasicMaterial, Mesh, Vector3, type BufferGeometry, type MeshStandardMaterial, type Object3D } from 'three';
 import { assets } from '../assets/loader';
 import { palette as P } from '../world/palette';
 import { Builder } from './geo';
@@ -122,7 +122,9 @@ export function createVehicle(kind: VehicleKind, litMat: import('three').Materia
     return { root, wheels: [] };
   }
   const def = MODEL[kind];
-  const src = assets.raw(def.id);
+  // capable devices get the detailed PBR model when one exists for this kind (see render/devicetier.ts)
+  const hqSrc = assets.raw(`hq-${def.id}`);
+  const src = hqSrc ?? assets.raw(def.id);
   if (!src) {
     // fallback: coloured block with lights
     const b = new Builder();
@@ -131,8 +133,8 @@ export function createVehicle(kind: VehicleKind, litMat: import('three').Materia
     addLights(root);
     return { root, wheels: [] };
   }
-  const fitted = fitModel(src, { length: def.length });
-  if (def.tintColor !== undefined) tint(fitted, def.tintColor, def.tintMul ?? 1);
+  const fitted = fitModel(src, { length: def.length, yaw: hqSrc ? HQ_YAW[kind] ?? 0 : def.yaw });
+  if (hqSrc) { hqPaint(fitted, kind); } else if (def.tintColor !== undefined) tint(fitted, def.tintColor, def.tintMul ?? 1);
   root.add(fitted);
   addLights(root, kind === 'tractor' ? sodiumMat : headMat);
   if (kind === 'police') {
@@ -141,5 +143,23 @@ export function createVehicle(kind: VehicleKind, litMat: import('three').Materia
     bar.position.set(0, box.max.y + 0.05, 0);
     root.add(bar);
   }
-  return { root, wheels: wheelsOf(fitted) };
+  // HQ wheel nodes are not centred on their axles, so they stay still rather than wobble
+  return { root, wheels: hqSrc ? [] : wheelsOf(fitted) };
+}
+
+/** Extra yaw so each HQ model's nose points to +z like the Kenney set (measured from the files). */
+const HQ_YAW: Partial<Record<VehicleKind, number>> = { matatu: -Math.PI / 2, police: -Math.PI / 2 };
+
+/** The HQ van ships with a black body: paint it matatu white. Materials are cloned so the cache stays untouched. */
+function hqPaint(obj: Object3D, kind: VehicleKind): void {
+  if (kind !== 'matatu') return;
+  obj.traverse((o) => {
+    const m = o as Mesh;
+    if (!m.isMesh) return;
+    const mat = m.material as MeshStandardMaterial;
+    if (!/bodymat/i.test(mat.name)) return;
+    const c = mat.clone();
+    c.color.setHex(0xe9e6de);
+    m.material = c;
+  });
 }

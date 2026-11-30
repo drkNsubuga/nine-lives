@@ -1,4 +1,4 @@
-import { ACESFilmicToneMapping, Color, FogExp2, HemisphereLight, Object3D, PerspectiveCamera, Scene, SRGBColorSpace, WebGLRenderer } from 'three';
+import { ACESFilmicToneMapping, Color, type CubeTexture, FogExp2, HemisphereLight, Object3D, PerspectiveCamera, Scene, SRGBColorSpace, WebGLRenderer } from 'three';
 import type { Level } from '../core/levels';
 import type { State } from '../core/sim';
 import { sectionAt, surfaceAt } from '../core/surface';
@@ -12,6 +12,7 @@ import { Furniture } from './furniture';
 import { Ghosts, Sky } from './ghosts';
 import { HeavyRain } from './rain';
 import { Signs } from './signs';
+import { nightEnvMap } from './envmap';
 import { Hazards } from './hazards';
 import { PropField } from './props';
 import { TIERS, type Tier } from './quality';
@@ -29,6 +30,8 @@ export interface ViewOptions {
   antialias: boolean;
   /** A brighter headlight from the shop. */
   brightLight?: boolean;
+  /** Detailed PBR models and materials are loaded (capable device). */
+  hq?: boolean;
 }
 
 /** Everything three.js lives here. Reads sim state, never changes rules. Road coordinates map to world through the level path. */
@@ -53,6 +56,7 @@ export class GameView {
   private halos: Halos;
   private dome: SkyDome;
   private heading = 0;
+  private envTex: CubeTexture | null = null;
   private backdrops: Backdrops;
   private pools: LightPools;
   private horizonCol = new Color();
@@ -113,7 +117,9 @@ export class GameView {
     this.halos = new Halos(this.scene, this.path, this.level.id, this.theme.id, ts.segmentsAhead);
     this.dome = new SkyDome(this.scene, this.theme.fogColor, 0x03040a, opts.tier !== 'low');
     const bodaSrc = assets.raw('boda');
-    if (bodaSrc) this.bike.useModel(bodaSrc);
+    if (bodaSrc) this.bike.useModel(bodaSrc, !!opts.hq);
+    // PBR models need something to reflect: the same tiny night environment the wet roads use
+    if (opts.hq) { this.envTex = nightEnvMap(); this.scene.environment = this.envTex; this.scene.environmentIntensity = 0.5; }
     const wet = (s: number) => { const id = surfaceAt(this.level, s).id; return id === 'wet' || id === 'mud' || this.theme.rain; };
     this.pools = new LightPools(this.scene, this.path, this.level.id, this.theme.id, ts.segmentsAhead, wet);
     this.pools.mesh.visible = opts.tier !== 'low';
@@ -282,6 +288,7 @@ export class GameView {
     this.dome.dispose();
     this.backdrops.dispose();
     this.pools.dispose();
+    this.envTex?.dispose();
     this.renderer.dispose();
   }
 }
