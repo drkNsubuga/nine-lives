@@ -11,7 +11,7 @@ import { loadNamed, loadSamples, type Samples } from './samples';
 import { createAmbience, createEngineHum, createEvWhine, playSfx, type EngineHum, type SfxName } from './synth';
 
 export interface CueListener {
-  (cue: SfxName | 'crash'): void;
+  (cue: SfxName | 'crash' | 'howl'): void;
 }
 
 export interface Volumes {
@@ -211,6 +211,28 @@ export class AudioEngine {
     if (name === 'pothole') this.oneShot(this.samples.hit, 0.45, 0.6);
     if (name === 'thunder') this.oneShot(this.samples.thunder, 0.8, 0.9);
     if (name === 'skid') this.oneShot(this.samples.crunch, 0.5, 0.7);
+  }
+
+  /**
+   * A ghost's howl at a black spot: a falling, wavering voice-like tone over cold wind, panned to one side,
+   * plus the recorded ghost voice when it exists. 
+ear 0..1 makes it louder as the rider closes in.
+   */
+  howl(near: number, pan: number): void {
+    const m = this.mixer;
+    if (!m || this.muted) return;
+    this.onCue('howl');
+    const t = m.ctx.currentTime + 0.02, dur = 2.8, g0 = 0.06 + 0.16 * Math.max(0, Math.min(1, near));
+    const p = m.ctx.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan));
+    const lp = m.ctx.createBiquadFilter(); lp.type = 'bandpass'; lp.frequency.value = 900; lp.Q.value = 1.4;
+    const g = m.ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(g0, t + 0.6); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    const o = m.ctx.createOscillator(); o.type = 'sawtooth';
+    o.frequency.setValueAtTime(330, t); o.frequency.linearRampToValueAtTime(560, t + 0.7); o.frequency.exponentialRampToValueAtTime(190, t + dur);
+    const vib = m.ctx.createOscillator(); vib.frequency.value = 5.5; const vg = m.ctx.createGain(); vg.gain.value = 14; vib.connect(vg).connect(o.frequency);
+    o.connect(lp).connect(g).connect(p).connect(m.ambience);
+    o.start(t); vib.start(t); o.stop(t + dur + 0.1); vib.stop(t + dur + 0.1);
+    const ghost = this.actorVoices?.samples.ghost;
+    if (ghost) this.oneShot(ghost, 0.5 + near * 0.5, 0.8, pan);
   }
 
   /** Thrown off the bike: a heavy impact, metal scraping along the road, glass, then the heartbeat. */

@@ -30,6 +30,7 @@ const T = [
   ['cow', '.assets-cache/gob/HolsteinCow.glb', 'Gobkit Holstein Cow', gob],
   ['dog', '.assets-cache/gob/Corgi.glb', 'Gobkit Corgi', gob],
   ['person', '.assets-cache/gob/OfficeLady.glb', 'Gobkit Office Lady', gob],
+  ['person2', '.assets-cache/gob/StockClerk.glb', 'Gobkit Stock Clerk (pedestrian)', gob],
   // ghosts: different people so the roadside dead are not clones (rendered as translucent, faceless figures)
   ['ghostA', '.assets-cache/gob/GrandmaShopper.glb', 'Gobkit Grandma Shopper (ghost)', gob],
   ['ghostB', '.assets-cache/gob/FoodCourier.glb', 'Gobkit Food Courier (ghost)', gob],

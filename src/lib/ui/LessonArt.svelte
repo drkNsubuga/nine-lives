@@ -116,7 +116,7 @@
     {@render ghost(70, 100, 1.2)}{@render ghost(176, 102, 1.1)}<rect x="96" y="94" width="48" height="3" fill="#7fe0d0" opacity=".7" />
     {@render sign(40, 92, '30')}{@render boda(120, 138, 0.9)}
   {:else if kind === 'school_speeding'}
-    {@render sign(40, 92, '')}{@render person(64, 106, 0.7)}{@render person(76, 108, 0.6)}{@render person(170, 104, 0.7)}
+    {@render sign(40, 92, '')}{@render person(66, 106, 0.95)}{@render person(170, 104, 0.95, '#9fb4c0')}
     {@render boda(120, 138, 0.9)}
   {:else}
     {@render ghost(120, 110, 1.3)}{@render boda(120, 140, 0.8)}

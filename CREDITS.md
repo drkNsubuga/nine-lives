@@ -21,6 +21,7 @@ Every asset in the game is listed here and in the in-game About screen. Allowed 
 | Gobkit Holstein Cow | Gobkit (gobkit.com) | CC0-1.0 | https://gobkit.com/api/free | model: models/cow.glb (Stated CC0 1.0 in the gobkit.com/api/free manifest) |
 | Gobkit Corgi | Gobkit (gobkit.com) | CC0-1.0 | https://gobkit.com/api/free | model: models/dog.glb (Stated CC0 1.0 in the gobkit.com/api/free manifest) |
 | Gobkit Office Lady | Gobkit (gobkit.com) | CC0-1.0 | https://gobkit.com/api/free | model: models/person.glb (Stated CC0 1.0 in the gobkit.com/api/free manifest) |
+| Gobkit Stock Clerk (pedestrian) | Gobkit (gobkit.com) | CC0-1.0 | https://gobkit.com/api/free | model: models/person2.glb (Stated CC0 1.0 in the gobkit.com/api/free manifest) |
 | Gobkit Grandma Shopper (ghost) | Gobkit (gobkit.com) | CC0-1.0 | https://gobkit.com/api/free | model: models/ghostA.glb (Stated CC0 1.0 in the gobkit.com/api/free manifest) |
 | Gobkit Food Courier (ghost) | Gobkit (gobkit.com) | CC0-1.0 | https://gobkit.com/api/free | model: models/ghostB.glb (Stated CC0 1.0 in the gobkit.com/api/free manifest) |
 | Gobkit Priestess (ghost) | Gobkit (gobkit.com) | CC0-1.0 | https://gobkit.com/api/free | model: models/ghostC.glb (Stated CC0 1.0 in the gobkit.com/api/free manifest) |
@@ -173,6 +174,8 @@ Every asset in the game is listed here and in the in-game About screen. Allowed 
 | Narrator: energy_crit | ElevenLabs (generated for this project) | generated-elevenlabs | https://elevenlabs.io/text-to-speech | audio: voice/voice-energy_crit-1w0ks35.mp3 (generated 2026-11-29; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Power almost gone! Find a station!) |
 | Shvan '92 van (matatu, HQ) | Daniel Zhabotinsky | CC-BY-4.0 | https://sketchfab.com/3d-models/shvan-92-low-poly-model-09d718c9cf72401b8534d265a06a803f | model: models/hq/matatu.glb (Sketchfab, CC-BY-4.0. Changes: textures resized to 1024px WebP, meshes merged, recoloured at runtime. Loaded only on capable devices (HQ tier).) |
 | Fairheaven LT '80 cop cruiser (police, HQ) | Daniel Zhabotinsky | CC-BY-4.0 | https://sketchfab.com/3d-models/fairheaven-lt-80-cop-cruiser-low-poly-model-61766c1e6e1e4b2b803c174f33433a74 | model: models/hq/police.glb (Sketchfab, CC-BY-4.0. Changes: textures resized to 1024px WebP, meshes merged, recoloured at runtime. Loaded only on capable devices (HQ tier).) |
+| Renderpeople Nathan, walking (pedestrian, HQ) | Renderpeople | CC-BY-4.0 | https://sketchfab.com/3d-models/nathan-animated-003-walking-3d-man-143a2b1ea5eb4385ae90a73657aca3bc | model: models/hq/walker-m.glb (Sketchfab, CC-BY-4.0. Changes: textures resized to 1024px WebP, meshes merged, recoloured at runtime. Loaded only on capable devices (HQ tier).) |
+| Renderpeople Sophia, animated (pedestrian, HQ) | Renderpeople | CC-BY-4.0 | https://sketchfab.com/3d-models/sophia-animated-003-animated-3d-woman-dc448c3be0e74f96a55fb475a13433cf | model: models/hq/walker-f.glb (Sketchfab, CC-BY-4.0. Changes: textures resized to 1024px WebP, meshes merged, recoloured at runtime. Loaded only on capable devices (HQ tier).) |
 
 ## Data and references
 - Road safety figures in `src/lib/content/lessons.ts`: each lesson cites its source with the retrieval date. Cited, not redistributed.
