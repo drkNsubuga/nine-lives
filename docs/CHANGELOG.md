@@ -1,7 +1,15 @@
 # Changelog
 Conventional Commits style. Newest first. The `Keep submission docs current` hook appends entries after each spec task.
 
-## Unreleased (v3.3)
+## Unreleased (v3.4)
+- fix(ui): every screen fits the screen without scrolling, on phones in both orientations, tablets and desktops. Long content (garage, leaderboard, credits, settings, the ride report) turns pages with arrows, dots, a swipe or PageUp/PageDown. Type scales with the screen (14 to 17 px). Settings are grouped in tabs. Checked at 8 screen sizes on 10 screens by a script.
+- feat(world): a four-lane road. Lanes 1 and 2 (left) carry the rider's direction, lanes 3 and 4 carry oncoming traffic; a double centre line divides them. Riding in either right-hand lane breaks the wrong-way rule after 4 s. Taxis and police stay on the rider's side; traffic queues fill the kerb lane and leave the overtaking lane open.
+- feat(core): police checkpoints close the road with a red and white boom. Stop near it and wait 5 s while the papers are checked, then it lifts. Traffic in both directions waits at it too. Riding into it fast breaks the checkpoint rule and throws the rider off; it cannot be ridden through.
+- feat(world): speed humps before crossings, schools, signals, fuel stations and checkpoints, each with a road-hump sign. Over one above about 30 km/h the bike is jolted; above about 43 km/h a lantern goes out and it costs 60 points. New quiz question and lesson.
+- fix(audio): an animal calls only when it is the nearest one walking onto the road just ahead, so the call always matches the animal in the headlight (before, a small dog off to the side could bark while a cow crossed in front). The model and the call share one list.
+- fix(render): the first frame could get a negative time step, which threw the chase camera to the wrong side of the road at the start of a ride.
+- feat(voice): ElevenLabs recordings for the v3.3 lines.
+## v3.3
 - feat(core): every rule broken and every crash costs points (crash 150, hit 60, red light 100, checkpoint 120, left overtake 60, speeding 80, school zone 120, zebra 100, robbed 100, wrong way 120; no permit 150, no insurance 100; an insured crash costs half). Ride points never drop below 0. Each one is logged with its time and an evidence frame.
 - feat(core): riding in the oncoming lane (lane 2) does not end the ride: after 4 s it breaks a rule and more oncoming traffic spawns.
 - feat(traffic): a vehicle closing from behind always sounds its horn at least 0.8 s before it can reach you. Random traffic jams with brake lights. Fuel and battery swap stations: stop for 10 s to refill.

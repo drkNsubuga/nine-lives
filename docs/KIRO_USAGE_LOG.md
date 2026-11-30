@@ -34,3 +34,10 @@ Evidence for `KIRO_USAGE.md`. Newest first.
 - Rejected assets: Gobkit chibi figures on HQ (look childlike), a re-uploaded scanned walker (unclear licence), Poly Haven trees (300k+ polygons).
 - Balance (cautious bot): 100%, 95%, 93% wins. 101 tests.
 - Not done: real phone numbers; new narrator lines (oncoming, swap, jam, permit, insurance, black spot) use the browser voice until `npm run gen:voice` is re-run.
+## 2026-11-30 (Mon), v3.4 fit, four lanes, checkpoints, humps
+- User asked: every screen fits without scrolling on any device; a four-lane road (two each way) with all rules applying; police checkpoints that really block and open after a wait; speed humps; animal calls that match the animal shown; what SOS does; what is missing to win.
+- Fit: a Playwright script visits 10 screens at 8 sizes (360x640 to 1366x768, both orientations) and fails on any scroll, off-screen control or text under 11 px. Long content now turns pages (CSS columns) instead of scrolling.
+- Lanes are 3 m: centres at -4.5, -1.5 (forward) and 1.5, 4.5 (oncoming). Every prop, sign, lamp and the terrain's flat band moved out 1.5 m.
+- Checkpoint boom: the sim holds the rider and all vehicles at it until the rider has stood within 40 m for 5 s. Three new tests (cannot ride through, opens after the wait and checks papers, traffic waits both ways).
+- Bugs found: the first frame's time step could be negative (rAF timestamp older than performance.now()), which threw the chase camera to the wrong side of the road; the old animal-call trigger (any animal within 30 m) let an off-screen dog bark while a cow crossed in front.
+- Balance (cautious bot): 100%, 98%, 85% wins. 106 tests.
