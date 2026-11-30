@@ -7,10 +7,9 @@ import { Builder } from './geo';
 import { Creatures, type CreatureKind } from './creatures';
 import { toThree } from './road';
 import { brakeMat, createVehicle, tailMat, type Vehicle, type VehicleKind } from './vehicles';
-import { KIND_SPEC } from '../core/sim';
+import { KIND_SPEC, animalOf } from '../core/sim';
 
 const VEHICLE_POOL: Record<VehicleKind, number> = { matatu: 6, taxi: 5, police: 2, truck: 6, tractor: 3, bus: 4, overloaded: 4, wrongway: 3, snatcher: 2, roadblock: 4, decoy: 2 };
-const ANIMALS: CreatureKind[] = ['dog', 'goat', 'cow'];
 
 interface VSlot { v: Vehicle; used: boolean; tails: Mesh[] }
 
@@ -100,7 +99,7 @@ export class Hazards {
         g.position.set(w.x, w.y + 0.2 + Math.sin(t * 3 + h.id) * 0.12, w.z);
         g.rotation.y = t * 1.5;
       } else if (h.kind === 'pedestrian' || h.kind === 'animal') {
-        const ck: CreatureKind = h.kind === 'pedestrian' ? 'person' : (ANIMALS[h.variant] ?? 'goat');
+        const ck: CreatureKind = h.kind === 'pedestrian' ? 'person' : animalOf(h.variant); // same list as the animal's call
         const i = take(ck);
         if (i >= this.creatures.capacity(ck)) continue;
         const yaw = w.yaw + (h.dir >= 0 ? Math.PI / 2 : -Math.PI / 2);
