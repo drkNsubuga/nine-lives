@@ -1,7 +1,15 @@
 # Changelog
 Conventional Commits style. Newest first. The `Keep submission docs current` hook appends entries after each spec task.
 
-## Unreleased (v3.1)
+## Unreleased (v3.2)
+
+- fix(assets): the tiled road and ground textures (and their normal maps) were requested with an empty URL since v3 and never loaded; they load now, so the road really is textured.
+- feat(render): asset tiers. Devices with at least 6 GB memory (4 GB with Quality set to High), a 4096 px GPU texture limit and no data saver get the HQ set; others keep the low-poly set. Data-light mode and Low quality always use the light set.
+- feat(assets): HQ set: detailed PBR matatu (Shvan '92 van, recoloured white) and police car (Fairheaven LT '80) by Daniel Zhabotinsky (CC-BY 4.0, textures resized to 1K WebP, about 1.3 to 1.6 MB each), and physically based materials on the player's boda from CC0 ambientCG sets (painted metal, chrome, rubber, leather; 1K colour and normal, 512 px roughness). A coach bus model was rejected because its livery names a real company.
+- feat(ui): lessons are a swipeable carousel (scroll-snap, arrows, dots, keyboard) with an own-work illustration per lesson; the page loads on demand.
+- feat(voice): 71 pre-recorded ElevenLabs narrator lines (734 KB).
+
+## v3.1
 
 - fix(audio): sound effects credited to ElevenLabs (free plan, attribution) on the About screen, README and Devpost text; no idle hums: the synth engine hum only covers until the recorded loop loads, the menu lantern hum is gone, everything is suspended on pause and the world goes quiet when a ride ends.
 - feat(voice): the narrator stays in sync with the screen. Captions appear when a line actually starts; queued lines expire (danger 0.9 s, rules 1.5 s, tips 3 s); lines about a situation that ended (snatcher fled, ambush escaped) are cut. `npm run gen:voice` pre-records all 50+ lines with ElevenLabs text-to-speech; the browser voice is the fallback.

@@ -5,13 +5,13 @@ Measured on 2026-11-29 on the dev machine. Browser FPS below comes from headless
 | Budget | Limit | Now |
 |---|---|---|
 | Menu JS, first load (gzip) | 60 KB | 49.5 KB (plus 9.1 KB loaded on demand: About, voice preview, asset list) |
-| Game chunk JS (gzip) | 350 KB | 201.8 KB |
-| 3D models + textures | 12 MB | 2.2 MB: 35 GLB (1.2 MB, Meshopt) and 1K CC0 road tiles with 512 px normal maps (1.0 MB WebP) |
-| Audio | 1.5 MB | 451 KB (30 MP3: 7 CC0, 23 ElevenLabs). Pre-recorded narrator lines (`npm run gen:voice`, 71 lines, 2,568 characters) are not generated yet; estimated 0.5 to 0.8 MB at 32 kbps |
+| Game chunk JS (gzip) | 350 KB | 202.6 KB |
+| 3D models + textures | 12 MB | 6.1 MB of files. Light tier downloads 2.2 MB (35 GLB at 1.2 MB, 1K road tiles and normals at 1.0 MB); the HQ tier adds 2.8 MB of PBR vehicles and 1.1 MB of boda PBR maps |
+| Audio | 1.5 MB | 1.19 MB: 7 CC0 samples, 23 ElevenLabs effects, 71 ElevenLabs narrator lines (734 KB) |
 | Fonts | 300 KB | 130 KB (3 woff2) |
 
 ## Graphics
-- Draw calls in the debug overlay (v3.1, medium tier): 91 (level 2 mud), 104 (level 2 wet start, rain and signs), 111 (level 1 junction with ghosts). Limit 150. Triangles 30k to 47k. Rain is 2 calls, signs 3, lamp pools and wet reflections 2.
+- Draw calls in the debug overlay (v3.1, medium tier): 91 (level 2 mud), 104 (level 2 wet start, rain and signs), 111 (level 1 junction with ghosts). Limit 150. Triangles 30k to 47k. Rain is 2 calls, signs 3, lamp pools and wet reflections 2. HQ tier with a parked HQ matatu and police car in view: 108 to 142 calls, 73k to 77k triangles; the PBR boda is 19 calls. Close to the limit, so HQ is only chosen on capable devices.
 - Road is one ribbon mesh built once per level from the bend path (circular arcs), with surface colours per section, instanced dashes, and pothole and puddle decals.
 - Kenney and nature props are merged into one instanced mesh per type. Vehicles are separate meshes (a Kenney van has 5 meshes), so each visible vehicle costs about 5 calls. Merging the vehicle bodies would save about 20 calls in dense traffic.
 - Fixed in review: gltfpack stores quantized integers, and baking world matrices into them truncated the vertices. `mergeStatic` now converts to floats first (found from a screenshot where a giant purple prism filled the screen).
