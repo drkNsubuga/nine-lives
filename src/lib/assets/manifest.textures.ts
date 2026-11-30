@@ -156,6 +156,141 @@ export const TEXTURES: readonly AssetEntry[] = [
     "url": "https://ambientcg.com/view?id=Rubber004"
   },
   {
+    "id": "tex-hq-plaster",
+    "kind": "texture",
+    "file": "textures/hq-plaster.webp",
+    "name": "ambientCG Plaster001 (hq-plaster tile)",
+    "author": "ambientCG (Lennart Demes)",
+    "license": "CC0-1.0",
+    "url": "https://ambientcg.com/view?id=Plaster001"
+  },
+  {
+    "id": "tex-hq-plaster-n",
+    "kind": "texture",
+    "file": "textures/hq-plaster-n.webp",
+    "name": "ambientCG Plaster001 (hq-plaster normal map)",
+    "author": "ambientCG (Lennart Demes)",
+    "license": "CC0-1.0",
+    "url": "https://ambientcg.com/view?id=Plaster001"
+  },
+  {
+    "id": "tex-hq-plaster-r",
+    "kind": "texture",
+    "file": "textures/hq-plaster-r.webp",
+    "name": "ambientCG Plaster001 (hq-plaster roughness map)",
+    "author": "ambientCG (Lennart Demes)",
+    "license": "CC0-1.0",
+    "url": "https://ambientcg.com/view?id=Plaster001"
+  },
+  {
+    "id": "tex-hq-metal",
+    "kind": "texture",
+    "file": "textures/hq-metal.webp",
+    "name": "ambientCG CorrugatedSteel002 (hq-metal tile)",
+    "author": "ambientCG (Lennart Demes)",
+    "license": "CC0-1.0",
+    "url": "https://ambientcg.com/view?id=CorrugatedSteel002"
+  },
+  {
+    "id": "tex-hq-metal-n",
+    "kind": "texture",
+    "file": "textures/hq-metal-n.webp",
+    "name": "ambientCG CorrugatedSteel002 (hq-metal normal map)",
+    "author": "ambientCG (Lennart Demes)",
+    "license": "CC0-1.0",
+    "url": "https://ambientcg.com/view?id=CorrugatedSteel002"
+  },
+  {
+    "id": "tex-hq-metal-r",
+    "kind": "texture",
+    "file": "textures/hq-metal-r.webp",
+    "name": "ambientCG CorrugatedSteel002 (hq-metal roughness map)",
+    "author": "ambientCG (Lennart Demes)",
+    "license": "CC0-1.0",
+    "url": "https://ambientcg.com/view?id=CorrugatedSteel002"
+  },
+  {
+    "id": "tex-hq-bark",
+    "kind": "texture",
+    "file": "textures/hq-bark.webp",
+    "name": "ambientCG Bark007 (hq-bark tile)",
+    "author": "ambientCG (Lennart Demes)",
+    "license": "CC0-1.0",
+    "url": "https://ambientcg.com/view?id=Bark007"
+  },
+  {
+    "id": "tex-hq-bark-n",
+    "kind": "texture",
+    "file": "textures/hq-bark-n.webp",
+    "name": "ambientCG Bark007 (hq-bark normal map)",
+    "author": "ambientCG (Lennart Demes)",
+    "license": "CC0-1.0",
+    "url": "https://ambientcg.com/view?id=Bark007"
+  },
+  {
+    "id": "tex-hq-bark-r",
+    "kind": "texture",
+    "file": "textures/hq-bark-r.webp",
+    "name": "ambientCG Bark007 (hq-bark roughness map)",
+    "author": "ambientCG (Lennart Demes)",
+    "license": "CC0-1.0",
+    "url": "https://ambientcg.com/view?id=Bark007"
+  },
+  {
+    "id": "tex-hq-wood",
+    "kind": "texture",
+    "file": "textures/hq-wood.webp",
+    "name": "ambientCG Planks012 (hq-wood tile)",
+    "author": "ambientCG (Lennart Demes)",
+    "license": "CC0-1.0",
+    "url": "https://ambientcg.com/view?id=Planks012"
+  },
+  {
+    "id": "tex-hq-wood-n",
+    "kind": "texture",
+    "file": "textures/hq-wood-n.webp",
+    "name": "ambientCG Planks012 (hq-wood normal map)",
+    "author": "ambientCG (Lennart Demes)",
+    "license": "CC0-1.0",
+    "url": "https://ambientcg.com/view?id=Planks012"
+  },
+  {
+    "id": "tex-hq-wood-r",
+    "kind": "texture",
+    "file": "textures/hq-wood-r.webp",
+    "name": "ambientCG Planks012 (hq-wood roughness map)",
+    "author": "ambientCG (Lennart Demes)",
+    "license": "CC0-1.0",
+    "url": "https://ambientcg.com/view?id=Planks012"
+  },
+  {
+    "id": "tex-hq-leaf",
+    "kind": "texture",
+    "file": "textures/hq-leaf.webp",
+    "name": "ambientCG Foliage001 (hq-leaf tile)",
+    "author": "ambientCG (Lennart Demes)",
+    "license": "CC0-1.0",
+    "url": "https://ambientcg.com/view?id=Foliage001"
+  },
+  {
+    "id": "tex-hq-leaf-n",
+    "kind": "texture",
+    "file": "textures/hq-leaf-n.webp",
+    "name": "ambientCG Foliage001 (hq-leaf normal map)",
+    "author": "ambientCG (Lennart Demes)",
+    "license": "CC0-1.0",
+    "url": "https://ambientcg.com/view?id=Foliage001"
+  },
+  {
+    "id": "tex-hq-leaf-r",
+    "kind": "texture",
+    "file": "textures/hq-leaf-r.webp",
+    "name": "ambientCG Foliage001 (hq-leaf roughness map)",
+    "author": "ambientCG (Lennart Demes)",
+    "license": "CC0-1.0",
+    "url": "https://ambientcg.com/view?id=Foliage001"
+  },
+  {
     "id": "tex-hq-leather",
     "kind": "texture",
     "file": "textures/hq-leather.webp",

@@ -18,6 +18,12 @@ const T = [
   ['hq-paint', 'PaintedMetal009', 1024, 5], ['hq-paint-n', 'PaintedMetal009', 1024, 6, '', 'NormalGL'], ['hq-paint-r', 'PaintedMetal009', 512, 5, '', 'Roughness'],
   ['hq-chrome', 'Metal032', 1024, 5], ['hq-chrome-n', 'Metal032', 1024, 6, '', 'NormalGL'], ['hq-chrome-r', 'Metal032', 512, 5, '', 'Roughness'],
   ['hq-rubber', 'Rubber004', 1024, 5], ['hq-rubber-n', 'Rubber004', 1024, 6, '', 'NormalGL'], ['hq-rubber-r', 'Rubber004', 512, 5, '', 'Roughness'],
+  // HQ roadside: grey detail sets (the model's own baked colours give the hue), box-projected onto buildings, stalls and trees
+  ['hq-plaster', 'Plaster001', 1024, 5, ',hue=s=0'], ['hq-plaster-n', 'Plaster001', 512, 6, '', 'NormalGL'], ['hq-plaster-r', 'Plaster001', 256, 5, '', 'Roughness'],
+  ['hq-metal', 'CorrugatedSteel002', 1024, 5, ',hue=s=0'], ['hq-metal-n', 'CorrugatedSteel002', 512, 6, '', 'NormalGL'], ['hq-metal-r', 'CorrugatedSteel002', 256, 5, '', 'Roughness'],
+  ['hq-bark', 'Bark007', 512, 5, ',hue=s=0'], ['hq-bark-n', 'Bark007', 512, 6, '', 'NormalGL'], ['hq-bark-r', 'Bark007', 256, 5, '', 'Roughness'],
+  ['hq-wood', 'Planks012', 512, 5, ',hue=s=0'], ['hq-wood-n', 'Planks012', 512, 6, '', 'NormalGL'], ['hq-wood-r', 'Planks012', 256, 5, '', 'Roughness'],
+  ['hq-leaf', 'Foliage001', 512, 5, ',hue=s=0'], ['hq-leaf-n', 'Foliage001', 512, 6, '', 'NormalGL'], ['hq-leaf-r', 'Foliage001', 256, 5, '', 'Roughness'],
   ['hq-leather', 'Leather037', 1024, 5], ['hq-leather-n', 'Leather037', 1024, 6, '', 'NormalGL'], ['hq-leather-r', 'Leather037', 512, 5, '', 'Roughness'],
   // detail tiles are made grey: the terrain's vertex colours supply the hue (grass, murram, swamp, rock)
   ['grass', 'Grass004', 256, 5, ',hue=s=0'],

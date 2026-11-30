@@ -1,4 +1,5 @@
-import { BufferGeometry, DynamicDrawUsage, InstancedMesh, MeshBasicMaterial, MeshLambertMaterial, Object3D } from 'three';
+import { BufferGeometry, DynamicDrawUsage, InstancedMesh, MeshBasicMaterial, MeshLambertMaterial, MeshStandardMaterial, Object3D, type Texture } from 'three';
+import { bakeAtlasToVertexColors, boxProjectUV, hqMaterial, TILE, type SurfaceSet } from './hqsurface';
 import { assets } from '../assets/loader';
 import type { PathModel } from '../world/path';
 import { mergeStatic } from './models';
@@ -140,12 +141,28 @@ const builders: Partial<Record<PropId, () => PropGeo>> = {
   },
 };
 
+/** HQ tier: which tileable PBR set each roadside thing wears (box-projected, tinted by its own colours). */
+const SURFACE: Partial<Record<PropId, SurfaceSet>> = {
+  houseA: 'plaster', houseB: 'plaster', shopA: 'plaster', shopB: 'plaster', shopC: 'plaster', shop: 'plaster',
+  kiosk: 'metal', stall: 'wood', rolex: 'wood', pole: 'wood', log: 'bark',
+  palm: 'leaf', oak: 'leaf', bush: 'leaf', maize: 'leaf', banana: 'leaf', tree: 'leaf',
+};
+
+/** Swaps a prop onto its PBR set when the HQ maps are loaded; null keeps the light Lambert look. */
+function upgrade(geo: BufferGeometry, atlas: Texture | null, set: SurfaceSet): MeshStandardMaterial | null {
+  const mat = hqMaterial(set);
+  if (!mat) return null;
+  if (!bakeAtlasToVertexColors(geo, atlas)) { mat.dispose(); return null; }
+  boxProjectUV(geo, TILE[set]);
+  return mat;
+}
+
 export class PropField {
   readonly group: Object3D;
   private meshes = new Map<PropId, { lit: InstancedMesh; glow?: InstancedMesh; cap: number }>();
   private lastKey = '';
   private tmp = new Object3D();
-  private materials: (MeshLambertMaterial | MeshBasicMaterial)[] = [];
+  private materials: (MeshLambertMaterial | MeshBasicMaterial | MeshStandardMaterial)[] = [];
   private geos: BufferGeometry[] = [];
 
   constructor(parent: Object3D, private theme: ThemeId, private ahead: number, private path: PathModel, private levelId = 0, private behind = 1) {
@@ -159,14 +176,20 @@ export class PropField {
       let glow: InstancedMesh | undefined;
       const src = def.model ? assets.raw(def.model.id) : null;
       const merged = src && def.model ? mergeStatic(src, def.model.fit) : null;
+      const set = SURFACE[id];
       if (merged) {
-        this.materials.push(merged.material);
+        const hq = set ? upgrade(merged.geometry, merged.material.map, set) : null;
+        const mat = hq ?? merged.material;
+        if (hq) merged.material.dispose();
+        this.materials.push(mat);
         this.geos.push(merged.geometry);
-        lit = new InstancedMesh(merged.geometry, merged.material, def.cap);
+        lit = new InstancedMesh(merged.geometry, mat, def.cap);
       } else if (builders[id]) {
         const geo = builders[id]!();
         this.geos.push(geo.lit);
-        lit = new InstancedMesh(geo.lit, litMat, def.cap);
+        const hq = set ? upgrade(geo.lit, null, set) : null;
+        if (hq) this.materials.push(hq);
+        lit = new InstancedMesh(geo.lit, hq ?? litMat, def.cap);
         if (geo.glow) { this.geos.push(geo.glow); glow = new InstancedMesh(geo.glow, glowMat, def.cap); }
       }
       if (!lit) continue;
