@@ -27,6 +27,10 @@ export const ONCOMING_LANE = 2;
 export const ONCOMING_GRACE = 4;
 export const ONCOMING_KINDS: readonly SpawnKind[] = ['matatu', 'bus', 'truck', 'overloaded', 'tractor'];
 /** Collisions that throw the rider off the bike. Potholes and people do not (no one is shown being thrown into). */
+/** Animal variants, one list for the model, the call and the crossing speed: 0 dog, 1 goat, 2 cow. */
+export const ANIMAL_KINDS = ['dog', 'goat', 'cow'] as const;
+export type AnimalKind = (typeof ANIMAL_KINDS)[number];
+export const animalOf = (variant: number): AnimalKind => ANIMAL_KINDS[variant] ?? 'goat';
 export const CRASH_KINDS: readonly SpawnKind[] = ['overloaded', 'wrongway', 'matatu', 'bus', 'truck', 'tractor', 'taxi', 'police', 'animal', 'roadblock', 'decoy'];
 /** Refuelling and charging need a crawl (the SLOW button holds 8 u/s). */
 export const REFILL_SPEED = 8.5;
@@ -42,6 +46,15 @@ export const HORN_LEAD = 0.8;
 /** A roadblock or decoy arms when you slow below this near it; speed above ESCAPE cancels it. */
 export const TRAP_SLOW = 9;
 export const TRAP_ESCAPE = 15;
+/**
+ * Police checkpoints: a boom across the whole road GATE_BEFORE m before the police car. It stays down until the rider has
+ * stood still (below CHECK_SPEED) within CHECK_RANGE m of it for CHECK_TIME s while the officer checks the papers. Every
+ * vehicle in both directions waits at the boom too. Riding into it fast breaks the checkpoint rule and throws the rider off.
+ */
+export const GATE_BEFORE = 6;
+export const CHECK_TIME = 5;
+export const CHECK_SPEED = 1;
+export const CHECK_RANGE = 40;
 export const TRAP_RANGE = 14;
 /** Lane spring. A bike steers into a lane over about a second, it does not slide sideways. */
 const OMEGA = 7;
@@ -88,6 +101,8 @@ export interface Hazard {
   timer: number;
   /** Ride time when this vehicle sounded its horn at the rider (-1 = not yet). */
   honkAt?: number;
+  /** Waiting at a closed checkpoint boom. */
+  held?: boolean;
 }
 
 export type Phase = 'playing' | 'win' | 'over';
@@ -141,6 +156,8 @@ export interface State {
   /** Seconds a roadblock or decoy has held the rider (-1 = none). */
   ambush: number;
   ambushSpawned: boolean[];
+  /** Seconds the rider has waited at each checkpoint boom; at CHECK_TIME or more the boom is up. */
+  gateT: number[];
   helmetCharges: number;
   reserveLeft: boolean;
   vest: boolean;
@@ -180,6 +197,8 @@ export type SimEvent =
   | { type: 'swap_start'; t: number }
   | { type: 'horn'; id: number; kind: SpawnKind; x: number; t: number }
   | { type: 'jam_ahead'; t: number }
+  | { type: 'checkpoint_stop'; t: number }
+  | { type: 'gate_open'; t: number }
   | { type: 'swap_cancel'; t: number }
   | { type: 'flash'; t: number }
   | { type: 'sos'; left: number; t: number }
@@ -272,9 +291,10 @@ export function init(seed: number, level: Level = DEFAULT_LEVEL, loadout: Loadou
     needsRefill: false,
     swapT: -1,
     jamWarnedZ: -1e9,
+    gateT: level.checkpoints.map(() => 0),
     stats: { helmets: 0, remedies: 0, robbed: 0, refuels: 0 },
   };
-  for (const cp of level.checkpoints) s.hazards.push(newHazard(s, 'police', LANE_X[0], cp));
+  for (const cp of level.checkpoints) s.hazards.push(newHazard(s, 'police', -7.4, cp)); // parked on the left verge past the boom
   level.ambushes.forEach((a, i) => {
     if (a.kind === 'roadblock') {
       s.hazards.push(newHazard(s, 'roadblock', LANE_X[0], a.at), newHazard(s, 'roadblock', LANE_X[1], a.at));
@@ -295,6 +315,7 @@ function cloneState(s: State): State {
     sectionWarned: [...s.sectionWarned],
     signalWarned: [...s.signalWarned],
     ambushSpawned: [...s.ambushSpawned],
+    gateT: [...s.gateT],
     lowWarned: [...s.lowWarned],
     hitCounts: { ...s.hitCounts },
     violations: { ...s.violations },
@@ -331,6 +352,52 @@ function violate(s: State, events: SimEvent[], rule: RuleId): void {
   s.violations[rule] = (s.violations[rule] ?? 0) + 1;
   s.log.push({ t: s.t, z: s.z, kind: rule });
   events.push({ type: 'violation', rule, lives: s.lives, t: s.t });
+}
+
+/** The officer checks the papers: no permit or no insurance costs points (a fine), not a lantern. */
+function checkPapers(s: State, events: SimEvent[]): void {
+  const missing: ('permit' | 'insurance')[] = [];
+  if (!s.permit) { missing.push('permit'); s.log.push({ t: s.t, z: s.z, kind: 'no_permit' }); }
+  if (!s.insurance) { missing.push('insurance'); s.log.push({ t: s.t, z: s.z, kind: 'no_insurance' }); }
+  if (missing.length) events.push({ type: 'papers', missing, t: s.t });
+}
+
+/** Checkpoint booms: hold the rider and all traffic at a closed boom; open it after the rider has waited CHECK_TIME s. */
+function gates(s: State, level: Level, prevZ: number, dt: number, events: SimEvent[]): void {
+  level.checkpoints.forEach((cp, i) => {
+    if ((s.gateT[i] ?? 0) >= CHECK_TIME) return;
+    const boom = cp - GATE_BEFORE;
+    const stopAt = boom - 0.8;
+    if (prevZ <= stopAt + 1e-6 && s.z > stopAt) {
+      s.z = stopAt;
+      if (s.speed > STOP_SPEED) {
+        // rode into the barrier: the rule is broken and the rider is thrown off
+        violate(s, events, 'checkpoint');
+        s.hitCounts.police = (s.hitCounts.police ?? 0) + 1;
+        events.push({ type: 'hit', kind: 'police', lives: s.lives, t: s.t, crash: true });
+      }
+      s.speed = 0;
+      s.vx = 0;
+    }
+    const gap = boom - s.z;
+    if (gap >= 0 && gap < CHECK_RANGE && s.speed <= CHECK_SPEED) {
+      if ((s.gateT[i] ?? 0) === 0) events.push({ type: 'checkpoint_stop', t: s.t });
+      s.gateT[i] = (s.gateT[i] ?? 0) + dt;
+      if (s.gateT[i]! >= CHECK_TIME) {
+        checkPapers(s, events);
+        events.push({ type: 'gate_open', t: s.t });
+        for (const h of s.hazards) if (h.held) { h.held = false; h.vz = h.dir === -1 ? -Math.max(10, KIND_SPEC[h.kind].vz) : KIND_SPEC[h.kind].vz; }
+        return;
+      }
+    }
+    // everyone else waits at the boom: forward traffic before it, oncoming traffic beyond it
+    for (const h of s.hazards) {
+      if (h.done || !isVehicle(h) || Math.abs(h.z - cp) < 1) continue; // the police car itself is parked past the boom
+      const hl = KIND_SPEC[h.kind].halfLen;
+      if (h.vz >= 0 && h.dir !== -1 && h.z < boom && h.z + hl > boom - 0.5) { h.z = boom - 0.5 - hl; h.vz = 0; h.held = true; }
+      else if (h.vz <= 0 && h.dir === -1 && h.z > boom && h.z - hl < boom + 0.5) { h.z = boom + 0.5 + hl; h.vz = 0; h.held = true; }
+    }
+  });
 }
 
 const laneOf = laneAt;
@@ -607,13 +674,9 @@ export function step(prev: State, input: Input, dt: number, level: Level = DEFAU
     if (SLOW_VEHICLES.includes(h.kind) && h.vz >= 0 && prevRel > 0 && curRel <= 0 && s.speed > h.vz + 4 && Math.abs(h.x - s.x) < 4.2 && s.x < h.x - 1) {
       violate(s, events, 'left_overtake');
     }
-    if (h.kind === 'police' && prevRel > 0 && curRel <= 0) {
+    if (h.kind === 'police' && prevRel > 0 && curRel <= 0 && !level.checkpoints.some((cp) => Math.abs(cp - h.z) < 1)) {
       if (s.speed > STOP_SPEED) violate(s, events, 'checkpoint');
-      // the officer checks your papers: no permit or no insurance costs points (a fine), not a lantern
-      const missing: ('permit' | 'insurance')[] = [];
-      if (!s.permit) { missing.push('permit'); s.log.push({ t: s.t, z: s.z, kind: 'no_permit' }); }
-      if (!s.insurance) { missing.push('insurance'); s.log.push({ t: s.t, z: s.z, kind: 'no_insurance' }); }
-      if (missing.length) events.push({ type: 'papers', missing, t: s.t });
+      checkPapers(s, events);
     }
 
     if (h.done) continue;
@@ -724,6 +787,7 @@ export function step(prev: State, input: Input, dt: number, level: Level = DEFAU
       if (spawnClear(k, LANE_X[myLane]!, z, vz, s.hazards, specOf)) { const h = newHazard(s, k, LANE_X[myLane]!, z); h.vz = vz; h.dir = -1; s.hazards.push(h); }
     }
   } else s.oncomingT = -1;
+  gates(s, level, prevZ, dt, events);
   separateTraffic(s.hazards, dt, specOf);
   s.hazards = s.hazards.filter((h) => h.z - s.z > -95);
 

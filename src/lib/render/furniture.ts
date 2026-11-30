@@ -4,8 +4,10 @@ import {
 import { assets } from '../assets/loader';
 import type { Level } from '../core/levels';
 import { isRed } from '../core/zones';
+import { CHECK_TIME, GATE_BEFORE } from '../core/sim';
 import type { PathModel } from '../world/path';
 import { mergeStatic } from './models';
+import { Builder } from './geo';
 import { toThree } from './road';
 
 const ID = new Quaternion();
@@ -22,6 +24,8 @@ export class Furniture {
   private geos: BufferGeometry[] = [];
   private mats: MeshBasicMaterial[] = [];
   private lamps: { red: Mesh; green: Mesh; cycle: number; redFor: number }[] = [];
+  /** Checkpoint booms: pivot groups that swing up when the officer opens the road. */
+  private booms: { pivot: Group; up: number }[] = [];
   private calls = 0;
 
   constructor(scene: Scene, level: Level, path: PathModel) {
@@ -73,12 +77,33 @@ export class Furniture {
     }
     void signs; // drawn warning signs now come from render/signs.ts (real symbols)
 
-    // police checkpoints: cones in the lane before the car, barriers beside it
+    // police checkpoints: a red and white boom across the whole road, cones along the centre line and the kerb before it,
+    // barriers on the verges so nobody rides round it
     const cones: Matrix4[] = [];
     const barriers: Matrix4[] = [];
+    // painted boom: unlit, so the red and white bands read in the headlight at night (two draw calls per checkpoint)
+    const paintMat = new MeshBasicMaterial({ vertexColors: true });
+    const postGeo = new Builder().box(0.35, 1.3, 0.35, 0xf2efe6, 0, 0, 0).box(0.4, 0.3, 0.4, 0xd8261c, 0, 1.3, 0).build();
+    const armB = new Builder();
+    for (let i = 0; i < 12; i++) armB.box(1.1, 0.16, 0.16, i % 2 ? 0xf2efe6 : 0xd8261c, 0.55 + i * 1.1, -0.08, 0); // over all four lanes
+    const armGeo = armB.build();
+    this.geos.push(postGeo, armGeo);
+    this.mats.push(paintMat);
     for (const cp of level.checkpoints) {
-      for (const [ds, lat] of [[-9, -3], [-7, -2.2], [-5, -1.6], [-9, 0.6], [-6, 1.2], [4, -1.5], [6, -2.5]] as const) cones.push(mat(path, cp + ds, lat));
-      barriers.push(mat(path, cp - 11, 1.8, Math.PI / 2), mat(path, cp - 11, 3.9, Math.PI / 2));
+      const boom = cp - GATE_BEFORE;
+      for (const ds of [-22, -18, -14, -10, -7]) cones.push(mat(path, boom + ds, -0.4), mat(path, boom + ds, -6.3));
+      barriers.push(mat(path, boom, -7.6, Math.PI / 2), mat(path, boom, 7.6, Math.PI / 2));
+      const p = toThree(path, boom, -6.6);
+      const root = new Group();
+      root.position.set(p.x, p.y, p.z);
+      root.rotation.y = p.yaw;
+      root.add(new Mesh(postGeo, paintMat));
+      const pivot = new Group();
+      pivot.position.y = 1.15;
+      pivot.add(new Mesh(armGeo, paintMat));
+      root.add(pivot);
+      this.group.add(root);
+      this.booms.push({ pivot, up: 0 });
     }
     addInstances('cone', { height: 0.9 }, cones);
     addInstances('barrier', { length: 3 }, barriers);
@@ -109,8 +134,17 @@ export class Furniture {
     }
   }
 
+  /** Booms swing up (over about a second) once the rider has waited at them. */
+  gates(gateT: readonly number[], dt: number): void {
+    this.booms.forEach((b, i) => {
+      const want = (gateT[i] ?? 0) >= CHECK_TIME ? 1 : 0;
+      b.up += Math.sign(want - b.up) * Math.min(Math.abs(want - b.up), dt * 1.2);
+      b.pivot.rotation.z = b.up * 1.35;
+    });
+  }
+
   get drawCalls(): number {
-    return this.calls + this.lamps.length;
+    return this.calls + this.lamps.length + this.booms.length * 2;
   }
 
   dispose(): void {
