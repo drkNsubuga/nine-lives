@@ -8,6 +8,7 @@ import { captionsVisible, type Settings } from './lib/core/settings';
 import { FIXED_DT, init, step, type SimEvent, type State } from './lib/core/sim';
 import { zoneIndexAt, zoneAt, stationAt } from './lib/core/zones';
 import { surfaceAt } from './lib/core/surface';
+import { dread, type DreadCause } from './lib/core/dread';
 import { assets } from './lib/assets/loader';
 import { AudioEngine } from './lib/audio/engine';
 import type { Actor, ActorKind } from './lib/audio/actors';
@@ -82,6 +83,12 @@ export interface Snapshot {
   warnBehind: boolean;
   /** Seconds of sim time, for animation. */
   t: number;
+  /** 0..1 how close the ride is to death right now (smoothed); drives every haunting effect. */
+  dread: number;
+  dreadCause: DreadCause;
+  /** 0..1 nearness of a black spot, and whether the rider is under its limit inside it. */
+  blackSpot: number;
+  respected: boolean;
 }
 export interface RideResult {
   won: boolean;
@@ -244,6 +251,8 @@ export async function startGame(o: GameOptions): Promise<GameHandle> {
     [22, VOICE.tipMirror],
   ];
 
+  let dreadNow = 0;
+  let dreadInfo = dread(state, level);
   function snapshot(): Snapshot {
     const g = gauge({ fuel: state.fuel, charge: state.charge }, state.bike);
     const zone = zoneAt(state.z, level);
@@ -279,6 +288,10 @@ export async function startGame(o: GameOptions): Promise<GameHandle> {
       behind,
       warnBehind,
       t: state.t,
+      dread: dreadNow,
+      dreadCause: dreadInfo.cause,
+      blackSpot: dreadInfo.blackSpot,
+      respected: dreadInfo.respected,
     };
   }
 
@@ -456,6 +469,12 @@ export async function startGame(o: GameOptions): Promise<GameHandle> {
     }
 
     audio.update(state, level);
+    // dread rises fast and fades slowly, like a scare
+    dreadInfo = dread(state, level);
+    const target = paused ? 0 : dreadInfo.level;
+    dreadNow += (target - dreadNow) * Math.min(1, dt * (target > dreadNow ? 6 : 1.2));
+    audio.dread(dreadNow, dt);
+    view.setDread(dreadNow, dreadInfo.blackSpot);
     view.render(state, dt * scale, state.phase === 'playing');
     if (pendingEvidence) { captureEvidence(pendingEvidence); pendingEvidence = null; }
 

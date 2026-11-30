@@ -15,6 +15,7 @@
   import TouchPad from '../lib/ui/TouchPad.svelte';
   import Whisper from '../lib/ui/Whisper.svelte';
   import RainDrops from '../lib/ui/RainDrops.svelte';
+  import DreadVeil from '../lib/ui/DreadVeil.svelte';
 
   interface Props { levelId: number; daily?: boolean; learner?: boolean }
   let { levelId, daily = false, learner = false }: Props = $props();
@@ -38,6 +39,9 @@
   let hurt = $state(0);
   let hint = $state(false);
   let ready = $state(false);
+  const reduced = $derived(settings.motion === 'reduced' || (settings.motion === 'system' && typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches));
+  // black spots and real danger drain the colour from the night (skipped on Low quality: a filter costs a little GPU)
+  const drain = $derived(snap && settings.quality !== 'low' ? Math.min(0.75, Math.max(snap.blackSpot * (snap.respected ? 0.35 : 0.7), snap.dread * 0.45)) : 0);
 
   // the route is keyed, so these are fixed for the life of the screen
   const seed = untrack(() => (daily ? dailySeed(new Date()) : (Math.random() * 2 ** 31) >>> 0));
@@ -148,7 +152,7 @@
 </script>
 
 <div class="play" bind:this={root} data-phase={snap?.phase ?? 'loading'}>
-  <canvas bind:this={canvas} aria-label="Night road, boda ride"></canvas>
+  <canvas bind:this={canvas} aria-label="Night road, boda ride" style:filter={drain > 0.02 ? `saturate(${1 - drain}) contrast(${1 + drain * 0.15})` : null}></canvas>
   {#if failed}
     <section class="fail">
       <h2>The road needs WebGL</h2>
@@ -162,6 +166,7 @@
       {#if snap.kmh > 50 && !snap.paused}<div class="streaks" style="opacity:{Math.min(0.5, (snap.kmh - 50) / 40)}" aria-hidden="true"></div>{/if}
       {#if level.theme === 'ridge' && settings.quality !== 'low'}<RainDrops speed={snap.paused ? 0 : snap.kmh / 3.6} />{/if}
       {#key hurt}<div class="vignette" class:pulse={hurt > 0} aria-hidden="true"></div>{/key}
+      {#if !snap.paused}<DreadVeil level={snap.dread} cause={snap.dreadCause} blackSpot={snap.blackSpot} respected={snap.respected} {reduced} />{/if}
       <Hud {snap} {hurt} onmute={toggleMute} onpause={() => game?.pause()} />
       <Mirrors behind={snap.behind} warn={snap.warnBehind} side="left" />
       <Mirrors behind={snap.behind} warn={snap.warnBehind} side="right" />

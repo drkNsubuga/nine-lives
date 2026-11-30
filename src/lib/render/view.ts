@@ -69,6 +69,13 @@ export class GameView {
   private t = 0;
   private dawn = 0;
   private fogMul = 1;
+  private dreadK = 0;
+  private spotK = 0;
+  /** Danger thickens the fog and turns it toward ghost-teal; at a black spot the colour drains from the night. */
+  setDread(d: number, blackSpot: number): void {
+    this.dreadK = d;
+    this.spotK = blackSpot;
+  }
   private shake = 0;
   private camX = 0;
   private lastX = 0;
@@ -207,10 +214,12 @@ export class GameView {
     const dustFog = surface.dust ? 1.12 : 1;
     this.fog.density = lerp(this.theme.fogDensity * this.fogMul * dustFog, 0.008, d);
     this.fog.color.setHex(this.theme.fogColor).lerp(this.dawnFog, d);
+    this.fog.density *= 1 + this.dreadK * 0.9 + this.spotK * 0.6;
+    this.fog.color.lerp(this.tmpB.setHex(0x1c3a3a), Math.min(0.7, this.dreadK * 0.5 + this.spotK * 0.45));
     (this.scene.background as Color).copy(this.fog.color);
     this.hemi.color.copy(this.tmpA.setHex(this.theme.hemiSky).lerp(this.tmpB.setHex(DAWN.hemiSky), d));
     this.hemi.groundColor.copy(this.tmpA.setHex(this.theme.hemiGround).lerp(this.tmpB.setHex(DAWN.hemiGround), d));
-    this.hemi.intensity = lerp(this.theme.hemiIntensity, DAWN.hemiIntensity, d);
+    this.hemi.intensity = lerp(this.theme.hemiIntensity, DAWN.hemiIntensity, d) * (1 - this.spotK * 0.35);
 
     const laneVel = (s.x - this.lastX) / Math.max(dt, 1e-3);
     this.lastX = s.x;
