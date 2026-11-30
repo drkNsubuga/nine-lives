@@ -1,4 +1,5 @@
 import { LEARNER_TOP } from './school';
+import { HUMP_HARD, HUMP_SOFT, humpsFor } from './humps';
 import type { LogEntry } from './penalty';
 import { blockedAt, isVehicle, separateTraffic, spawnClear } from './traffic';
 import { sweptHit } from './collision';
@@ -199,6 +200,7 @@ export type SimEvent =
   | { type: 'jam_ahead'; t: number }
   | { type: 'checkpoint_stop'; t: number }
   | { type: 'gate_open'; t: number }
+  | { type: 'hump'; hard: boolean; lives: number; t: number }
   | { type: 'swap_cancel'; t: number }
   | { type: 'flash'; t: number }
   | { type: 'sos'; left: number; t: number }
@@ -788,6 +790,19 @@ export function step(prev: State, input: Input, dt: number, level: Level = DEFAU
     }
   } else s.oncomingT = -1;
   gates(s, level, prevZ, dt, events);
+  // speed humps: slow right down; too fast and the bike is thrown up, too fast by far and the rider is bounced off the seat
+  for (const hz of humpsFor(level)) {
+    if (!(prevZ < hz && s.z >= hz) || s.speed <= HUMP_SOFT) continue;
+    const hard = s.speed > HUMP_HARD;
+    s.speed *= hard ? 0.55 : 0.8;
+    if (hard && s.invuln <= 0) {
+      const r = applyHit(s.lives, 1);
+      s.lives = r.lives;
+      s.invuln = r.invuln;
+      s.log.push({ t: s.t, z: s.z, kind: 'hump' });
+    }
+    events.push({ type: 'hump', hard, lives: s.lives, t: s.t });
+  }
   separateTraffic(s.hazards, dt, specOf);
   s.hazards = s.hazards.filter((h) => h.z - s.z > -95);
 

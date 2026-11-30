@@ -41,6 +41,7 @@ export const VOICE = {
   permitStolen: L('permit_stolen', 'They took your permit. You must replace it.', 8),
   jam: L('jam', 'Brake lights ahead. Slow down, traffic is stopping.', 8),
   checkpointStop: L('checkpoint_stop', 'Police check. Wait at the barrier while they look at your papers.', 7),
+  humpHard: L('hump_hard', 'Too fast over the hump. Slow right down for them.', 7),
   gateOpen: L('gate_open', 'Papers checked. The barrier is up. Ride on.', 6),
   reserve: L('reserve', 'Spare power. Find a station soon.', 7),
 } as const;

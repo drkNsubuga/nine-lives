@@ -1,12 +1,13 @@
 import type { RuleId } from './sim';
 
 /** Everything that costs points: each broken rule, each crash, each other hit, each robbery. */
-export type PenaltyKind = RuleId | 'crash' | 'hit' | 'robbed' | 'no_permit' | 'no_insurance';
+export type PenaltyKind = RuleId | 'crash' | 'hit' | 'hump' | 'robbed' | 'no_permit' | 'no_insurance';
 
 /** Points lost per event (agreed with the project owner). */
 export const PENALTY: Record<PenaltyKind, number> = {
   crash: 150,
   hit: 60,
+  hump: 60,
   redlight: 100,
   checkpoint: 120,
   left_overtake: 60,
@@ -44,4 +45,4 @@ export function penaltySummary(log: readonly LogEntry[]): { kind: PenaltyKind; c
 }
 
 /** Rules (not crashes or robberies) broken in a ride. */
-export const isRule = (k: PenaltyKind): boolean => k !== 'crash' && k !== 'hit' && k !== 'robbed';
+export const isRule = (k: PenaltyKind): boolean => k !== 'crash' && k !== 'hit' && k !== 'hump' && k !== 'robbed';
