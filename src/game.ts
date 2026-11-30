@@ -136,6 +136,8 @@ export interface GameHandle {
   setCustomMusic(blob: Blob | null): Promise<boolean>;
   voices(): SpeechSynthesisVoice[];
   previewVoice(): void;
+  /** Narrate the rule behind a penalty on the result screen. */
+  announce(kind: string): void;
   dispose(): void;
 }
 
@@ -516,6 +518,7 @@ export async function startGame(o: GameOptions): Promise<GameHandle> {
     setCustomMusic: (b) => audio.setCustomTrack(b),
     voices: () => voice.list(),
     previewVoice: () => voice.preview(),
+    announce: (kind) => { const l = (RULE_VOICE as Record<string, Line>)[kind] ?? (kind === 'crash' || kind === 'hit' ? VOICE.hit : kind === 'robbed' ? VOICE.robbed : kind === 'no_permit' ? VOICE.noPermit : kind === 'no_insurance' ? VOICE.noInsurance : null); if (l) { voice.stop(); say(l); } },
     dispose() {
       disposed = true;
       cancelAnimationFrame(raf);

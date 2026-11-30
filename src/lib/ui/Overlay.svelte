@@ -1,24 +1,41 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { lessonForRide } from '../content/lessons';
   import { getLevel, starsFor } from '../core/levels';
   import type { RideResult } from '../../game';
   import { shareCard } from './share-card';
+  import RuleIcon from './RuleIcon.svelte';
+  import { LESSONS, lessonForHit, lessonForRide } from '../content/lessons';
+  import { penaltySummary, type PenaltyKind } from '../core/penalty';
 
-  interface Props { result: RideResult & { points: number; best: boolean }; onagain: () => void }
-  let { result, onagain }: Props = $props();
+  interface Props { result: RideResult & { points: number; best: boolean }; onagain: () => void; onannounce?: (kind: PenaltyKind) => void }
+  let { result, onagain, onannounce }: Props = $props();
+  const LABEL: Record<PenaltyKind, string> = {
+    crash: 'Crashed into traffic', hit: 'Hit something on the road', robbed: 'Robbed', redlight: 'Ran a red light', checkpoint: 'Rode through a police checkpoint',
+    left_overtake: 'Passed on the left', speeding: 'Speeding at a junction', school_speeding: 'Speeding near a school', zebra_speeding: 'Too fast at a zebra crossing',
+    oncoming: 'Rode against traffic', no_permit: 'No driving permit', no_insurance: 'No insurance',
+  };
+  const lessonOf = (k: PenaltyKind) => (k === 'crash' || k === 'hit' ? lessonForHit(result.worst) : k === 'robbed' ? LESSONS.snatcher : k === 'no_permit' || k === 'no_insurance' ? LESSONS.papers : LESSONS[k]);
+  const costs = $derived(penaltySummary(result.log));
+  const shot = (k: string) => result.evidence.find((e) => e.kind === k)?.image;
+  let zoom = $state<string | null>(null);
   const level = $derived(getLevel(result.levelId));
   const lesson = $derived(lessonForRide(result.hitCounts, result.violations));
   const rules = $derived(Object.entries(result.violations).filter(([, n]) => n > 0));
   const stars = $derived(result.won ? Math.max(1, starsFor(result.lives)) : 0);
   let btn: HTMLButtonElement | undefined = $state();
-  onMount(() => btn?.focus());
+  onMount(() => {
+    btn?.focus();
+    // the narrator names the costliest mistake, so the lesson is heard as well as read
+    const worst = costs[0];
+    if (worst) setTimeout(() => onannounce?.(worst.kind), 900);
+  });
   function key(e: KeyboardEvent) {
     if (e.key === 'Enter' && document.activeElement?.tagName !== 'A') { e.preventDefault(); onagain(); }
   }
 </script>
 
 <svelte:window onkeydown={key} />
+{#if zoom}<button class="zoom" onclick={() => (zoom = null)} aria-label="Close evidence"><img src={zoom} alt="The moment the rule was broken" /><span>Evidence, captured when it happened. Tap to close.</span></button>{/if}
 <section class="end fadein" class:win={result.won} aria-labelledby="t">
   <div class="card">
     <h2 id="t">{result.won ? 'Delivered' : 'You joined the ghosts'}</h2>
@@ -27,7 +44,27 @@
     <p class="stars" aria-label="{stars} of 3 stars">{'★'.repeat(stars)}{'☆'.repeat(3 - stars)}</p>
     <p class="meta">{level.name} · {result.lives} of 9 lanterns left · {result.zonesPassed} haunted junctions passed</p>
     {#if !result.won && result.worst}<p class="meta">Most lives lost to: <b>{result.worst}</b></p>{/if}
-    {#if rules.length}<p class="meta">Rules broken: {rules.map(([k, n]) => k.replace(/_/g, ' ') + ' x' + n).join(', ')}</p>{/if}
+    <div class="tally" aria-label="Points">
+      <span>Earned <b>+{result.earned}</b></span><span class="neg">Penalties <b>−{result.penalty}</b></span><span>Net <b class:neg={result.net < 0}>{result.net >= 0 ? '+' : '−'}{Math.abs(result.net)}</b></span>
+    </div>
+    {#if costs.length}
+      <h3 class="ch">What it cost you</h3>
+      <ul class="costs">
+        {#each costs as c}
+          {@const l = lessonOf(c.kind)}
+          <li>
+            <RuleIcon kind={c.kind} />
+            <div class="what">
+              <b>{LABEL[c.kind]}</b>{#if c.count > 1} <span class="x">×{c.count}</span>{/if}
+              <small>“{l.whisper}” <a href={l.source.url} target="_blank" rel="noopener noreferrer">source</a></small>
+            </div>
+            {#if shot(c.kind)}<button class="ev" onclick={() => (zoom = shot(c.kind) ?? null)} aria-label="Evidence: {LABEL[c.kind]}"><img src={shot(c.kind)} alt="" /></button>{/if}
+            <span class="cost">−{c.cost}</span>
+          </li>
+        {/each}
+      </ul>
+      {#if result.stolen.length}<p class="meta warn">Stolen: {result.stolen.join(', ')}. Replace {result.stolen.length > 1 ? 'them' : 'it'} in the garage.</p>{/if}
+    {:else if rules.length === 0}<p class="meta clean">Clean ride: no rules broken.</p>{/if}
     <p class="meta"><b>{lesson.title}</b></p>
     <p class="lesson">{lesson.endText}</p>
     <p class="src"><a href={lesson.source.url} target="_blank" rel="noopener noreferrer">{lesson.source.name}</a>{#if lesson.also}; <a href={lesson.also.url} target="_blank" rel="noopener noreferrer">{lesson.also.name}</a>{/if}</p>
@@ -57,4 +94,18 @@
   .real { margin: 14px 0 18px; font: italic 600 1.05rem var(--font-display); color: var(--bone); }
   .actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
   a.btn { text-decoration: none; display: inline-grid; place-items: center; }
+  .tally { display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; margin: 6px 0; font-size: .95rem; }
+  .tally .neg, .tally b.neg { color: var(--ember); }
+  .ch { font-size: .95rem; letter-spacing: .1em; text-transform: uppercase; color: var(--ghost); margin: 14px 0 6px; }
+  .costs { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; text-align: left; }
+  .costs li { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 12px; background: #ffffff0b; border: 1px solid #ff5a3c33; }
+  .what { flex: 1; display: grid; gap: 2px; }
+  .what small { opacity: .85; font-family: var(--font-display); font-style: italic; } .what a { color: var(--ghost); }
+  .x { color: var(--lantern); }
+  .cost { font: 600 1.05rem var(--font-title); color: var(--ember); white-space: nowrap; }
+  .ev { padding: 0; border: 1px solid #ffffff33; border-radius: 6px; overflow: hidden; width: 64px; height: 40px; background: #000; min-height: 0; }
+  .ev img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .zoom { position: fixed; inset: 0; z-index: 20; display: grid; place-content: center; gap: 8px; background: #000d; border: 0; color: var(--bone); }
+  .zoom img { width: min(92vw, 720px); border-radius: 10px; image-rendering: auto; }
+  .warn { color: var(--ember); } .clean { color: var(--ghost); }
 </style>

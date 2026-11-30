@@ -172,7 +172,7 @@
       <TouchPad controls={game.controls} ready={snap.flashReady} sosLeft={snap.sos} />
       {#if snap.paused && !result}<PauseOverlay onresume={() => game?.resume()} onrestart={again} onsettings={openSettings} />{/if}
     {/if}
-    {#if result}<Overlay {result} onagain={again} />{/if}
+    {#if result}<Overlay {result} onagain={again} onannounce={(k) => game?.announce(k)} />{/if}
   {/if}
 </div>
 
