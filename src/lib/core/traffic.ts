@@ -23,7 +23,7 @@ const LANE_CHANGE_SPEED = 3.5;
 const DODGE_SPEED = 6;
 
 export const isVehicle = (h: Hazard): boolean => (VEHICLE_KINDS as readonly string[]).includes(h.kind);
-const dirOf = (h: Hazard): 1 | -1 => (h.kind === 'wrongway' ? -1 : 1);
+const dirOf = (h: Hazard): 1 | -1 => (h.kind === 'wrongway' || h.dir === -1 || h.vz < 0 ? -1 : 1);
 
 const sideBySide = (a: Hazard, ax: number, b: Hazard, spec: SpecOf): boolean => Math.abs(ax - b.x) < LAT * (spec(a.kind).radius + spec(b.kind).radius);
 

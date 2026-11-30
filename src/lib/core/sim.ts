@@ -1,3 +1,4 @@
+import type { LogEntry } from './penalty';
 import { blockedAt, isVehicle, separateTraffic, spawnClear } from './traffic';
 import { sweptHit } from './collision';
 import { BASE_SOS, DEFAULT_LOADOUT, POWERBANK_SOS, TYRE_GRIP, type Loadout } from './loadout';
@@ -20,6 +21,10 @@ export const WALK_TRIGGER = 45;
 export const ROAD_EDGE = 4.5;
 export const CRASH_EDGE = 5.3;
 export const STOP_SPEED = 10;
+/** Lane 2 (x = +3) carries oncoming traffic. Riding in it for longer than ONCOMING_GRACE seconds breaks a rule. */
+export const ONCOMING_LANE = 2;
+export const ONCOMING_GRACE = 4;
+export const ONCOMING_KINDS: readonly SpawnKind[] = ['matatu', 'bus', 'truck', 'overloaded', 'tractor'];
 /** Collisions that throw the rider off the bike. Potholes and people do not (no one is shown being thrown into). */
 export const CRASH_KINDS: readonly SpawnKind[] = ['overloaded', 'wrongway', 'matatu', 'bus', 'truck', 'tractor', 'taxi', 'police', 'animal', 'roadblock', 'decoy'];
 /** Refuelling and charging need a crawl (the SLOW button holds 8 u/s). */
@@ -75,7 +80,7 @@ export interface Hazard {
 
 export type Phase = 'playing' | 'win' | 'over';
 export type HitKind = SpawnKind | 'offroad';
-export type RuleId = 'redlight' | 'checkpoint' | 'left_overtake' | 'speeding' | 'school_speeding' | 'zebra_speeding';
+export type RuleId = 'redlight' | 'checkpoint' | 'left_overtake' | 'speeding' | 'school_speeding' | 'zebra_speeding' | 'oncoming';
 export type RemedyKind = 'flash' | 'sos' | 'escape' | 'safe';
 
 export interface Stats {
@@ -109,6 +114,10 @@ export interface State {
   sliding: boolean;
   hitCounts: Record<string, number>;
   violations: Record<string, number>;
+  /** Every point-costing event, in order (rule, crash, hit, robbery). */
+  log: LogEntry[];
+  /** Time spent in the oncoming lane since entering it (s); -1 when not in it. */
+  oncomingT: number;
   // v2: bike, energy, kit and threats
   bike: BikeType;
   fuel: number;
@@ -210,6 +219,8 @@ export function init(seed: number, level: Level = DEFAULT_LEVEL, loadout: Loadou
     sliding: false,
     hitCounts: {},
     violations: {},
+    log: [],
+    oncomingT: -1,
     bike: loadout.bike,
     fuel: e.fuel,
     charge: e.charge,
@@ -252,6 +263,7 @@ function cloneState(s: State): State {
     lowWarned: [...s.lowWarned],
     hitCounts: { ...s.hitCounts },
     violations: { ...s.violations },
+    log: [...s.log],
     stats: { ...s.stats },
   };
 }
@@ -281,6 +293,7 @@ export function traction(speed: number, grip: number, curve: number): number {
 function violate(s: State, events: SimEvent[], rule: RuleId): void {
   s.lives = clampLives(s.lives - 1);
   s.violations[rule] = (s.violations[rule] ?? 0) + 1;
+  s.log.push({ t: s.t, z: s.z, kind: rule });
   events.push({ type: 'violation', rule, lives: s.lives, t: s.t });
 }
 
@@ -292,6 +305,7 @@ function rob(s: State, events: SimEvent[], by: 'snatcher' | 'trap'): void {
   s.lives = clampLives(s.lives - 1);
   s.sos = 0;
   s.stats.robbed++;
+  s.log.push({ t: s.t, z: s.z, kind: 'robbed' });
   events.push({ type: 'robbed', by, lives: s.lives, t: s.t });
 }
 
@@ -420,6 +434,7 @@ export function step(prev: State, input: Input, dt: number, level: Level = DEFAU
     s.vx = 0;
     s.lane = laneOf(s.x);
     s.speed *= 0.6;
+    s.log.push({ t: s.t, z: s.z, kind: 'hit' });
     events.push({ type: 'hit', kind: 'offroad', lives: s.lives, t: s.t });
   } else if (Math.abs(s.x) > CRASH_EDGE) {
     s.x = Math.sign(s.x) * CRASH_EDGE;
@@ -456,7 +471,14 @@ export function step(prev: State, input: Input, dt: number, level: Level = DEFAU
         const tz = s.z - 70 - rng.next() * 20;
         if (spawnClear('taxi', LANE_X[lane]!, tz, KIND_SPEC.taxi.vz, s.hazards, specOf)) s.hazards.push(newHazard(s, 'taxi', LANE_X[lane]!, tz, variant));
       } else {
-        if (!isVehicle({ kind: k } as Hazard) || spawnClear(k, LANE_X[item.lane]!, group.z, KIND_SPEC[k].vz, s.hazards, specOf)) s.hazards.push(newHazard(s, k, LANE_X[item.lane]!, group.z));
+        // the right-hand lane is the oncoming lane (Uganda drives on the left): vehicles there come toward the rider
+        const oncoming = item.lane === ONCOMING_LANE && ONCOMING_KINDS.includes(k);
+        const vz = oncoming ? -Math.max(10, KIND_SPEC[k].vz) : KIND_SPEC[k].vz;
+        if (!isVehicle({ kind: k } as Hazard) || spawnClear(k, LANE_X[item.lane]!, group.z, vz, s.hazards, specOf)) {
+          const h = newHazard(s, k, LANE_X[item.lane]!, group.z);
+          if (oncoming) { h.vz = vz; h.dir = -1; }
+          s.hazards.push(h);
+        }
       }
     }
   }
@@ -469,7 +491,7 @@ export function step(prev: State, input: Input, dt: number, level: Level = DEFAU
     const relNow = h.z - s.z;
     if ((h.kind === 'pedestrian' || h.kind === 'animal') && !h.walking && relNow < WALK_TRIGGER) h.walking = true;
     if (h.walking && Math.abs(h.x) < 5.5) h.x += h.dir * (h.kind === 'animal' ? ANIMAL_WALK[h.variant] ?? 1.8 : PED_WALK) * dt;
-    if (h.kind === 'matatu' && !h.latch && relNow < 55 && relNow > 0) {
+    if (h.kind === 'matatu' && h.dir !== -1 && !h.latch && relNow < 55 && relNow > 0) {
       h.vz = Math.max(0, h.vz - 22 * dt);
       if (h.vz === 0) h.latch = true;
     }
@@ -510,7 +532,7 @@ export function step(prev: State, input: Input, dt: number, level: Level = DEFAU
     const curRel = h.z - s.z;
 
     // rules
-    if (SLOW_VEHICLES.includes(h.kind) && prevRel > 0 && curRel <= 0 && s.speed > h.vz + 4 && Math.abs(h.x - s.x) < 4.2 && s.x < h.x - 1) {
+    if (SLOW_VEHICLES.includes(h.kind) && h.vz >= 0 && prevRel > 0 && curRel <= 0 && s.speed > h.vz + 4 && Math.abs(h.x - s.x) < 4.2 && s.x < h.x - 1) {
       violate(s, events, 'left_overtake');
     }
     if (h.kind === 'police' && prevRel > 0 && curRel <= 0 && s.speed > STOP_SPEED) violate(s, events, 'checkpoint');
@@ -538,6 +560,7 @@ export function step(prev: State, input: Input, dt: number, level: Level = DEFAU
       // hitting a vehicle, an animal or a barrier throws the rider off: the ride restarts from a standstill
       const crash = CRASH_KINDS.includes(h.kind);
       if (crash) { s.speed = 0; s.vx = 0; }
+      s.log.push({ t: s.t, z: s.z, kind: crash ? 'crash' : 'hit' });
       events.push({ type: 'hit', kind: h.kind, lives: s.lives, t: s.t, crash });
     }
   }
@@ -598,6 +621,18 @@ export function step(prev: State, input: Input, dt: number, level: Level = DEFAU
       events.push({ type: 'remedy', how: 'sos', t: s.t });
     }
   }
+  // riding against the traffic: a rule broken every ONCOMING_GRACE s, and the oncoming lane fills up while you are in it
+  if (laneOf(s.x) === ONCOMING_LANE && s.speed > 2) {
+    s.oncomingT = Math.max(0, s.oncomingT) + dt;
+    if (s.oncomingT >= ONCOMING_GRACE) { s.oncomingT = 0; violate(s, events, 'oncoming'); }
+    const ahead = s.hazards.some((h) => h.dir === -1 && isVehicle(h) && h.z - s.z > 20 && h.z - s.z < 140);
+    if (!ahead && s.oncomingT > 0.8) {
+      const k = ONCOMING_KINDS[Math.floor(s.t * 7) % ONCOMING_KINDS.length]!;
+      const z = s.z + 120;
+      const vz = -Math.max(10, KIND_SPEC[k].vz);
+      if (spawnClear(k, LANE_X[ONCOMING_LANE]!, z, vz, s.hazards, specOf)) { const h = newHazard(s, k, LANE_X[ONCOMING_LANE]!, z); h.vz = vz; h.dir = -1; s.hazards.push(h); }
+    }
+  } else s.oncomingT = -1;
   separateTraffic(s.hazards, dt, specOf);
   s.hazards = s.hazards.filter((h) => h.z - s.z > -95);
 
@@ -619,6 +654,7 @@ export function step(prev: State, input: Input, dt: number, level: Level = DEFAU
     s.lives = clampLives(s.lives - 1);
     const rule: RuleId = zone?.kind === 'school' ? 'school_speeding' : zone?.kind === 'zebra' ? 'zebra_speeding' : 'speeding';
     s.violations[rule] = (s.violations[rule] ?? 0) + 1;
+    s.log.push({ t: s.t, z: s.z, kind: rule });
     events.push({ type: 'zone_speeding', lives: s.lives, rule, t: s.t });
   }
 

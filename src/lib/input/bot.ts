@@ -1,7 +1,7 @@
 import { mulberry32 } from '../core/rng';
 import { LANE_X, SLOW_VEHICLES } from '../core/spawn';
 import type { Level } from '../core/levels';
-import { KIND_SPEC, REFILL_SPEED, STOP_SPEED, TRAP_ESCAPE, type Input, type State, type Throttle } from '../core/sim';
+import { KIND_SPEC, ONCOMING_LANE, REFILL_SPEED, STOP_SPEED, TRAP_ESCAPE, type Input, type State, type Throttle } from '../core/sim';
 import { gauge } from '../core/energy';
 import { stationAt } from '../core/zones';
 import { SURFACES, safeBendSpeed } from '../core/surface';
@@ -81,11 +81,15 @@ export function cautiousBot(s: State, level: Level): Input {
   let lane: -1 | 0 | 1 = 0;
   if (here < 2.8) {
     const options = [s.lane - 1, s.lane + 1].filter((l) => l >= 0 && l <= 2 && !leftOvertakeRisk(s, l));
-    options.sort((a, b) => danger[b]! - danger[a]!);
+    // the oncoming lane only as a last resort (it breaks a rule after a few seconds and fills with traffic)
+    const score = (l: number) => (l === ONCOMING_LANE ? Math.min(danger[l]!, 3) * 0.3 : danger[l]!);
+    options.sort((a, b) => score(b) - score(a));
     const pick = options[0];
-    if (pick !== undefined && danger[pick]! > here + 0.3) lane = pick > s.lane ? 1 : -1;
+    if (pick !== undefined && score(pick) > here + 0.3) lane = pick > s.lane ? 1 : -1;
     else if (here < 1.6) throttle = 'slow';
   }
+  // back to the left as soon as the own lane is clear
+  if (s.lane === ONCOMING_LANE && lane === 0 && danger[1]! > 0.9) lane = -1;
   const snatcher = s.hazards.some((h) => h.kind === 'snatcher' && !h.done && Math.abs(h.z - s.z) < 12);
   const flash = snatcher && s.flashCd <= 0;
   const sos = s.ambush >= 1.5 && s.sos > 0 && s.sosCd <= 0;
