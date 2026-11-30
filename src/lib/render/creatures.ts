@@ -15,7 +15,7 @@ interface Slot {
 const SPEC: Record<CreatureKind, { model: string; alt?: string[]; hq?: string[]; height: number; clip: RegExp; count: number }> = {
   // pedestrians: real 3D adults (three different people), walking; no children
   person: { model: 'person', alt: ['person', 'person2', 'ghostA'], hq: ['hq-walker-m', 'hq-walker-f'], height: 1.72, clip: /^walk$/i, count: 6 },
-  dog: { model: 'dog', height: 0.6, clip: /^walk$/i, count: 3 },
+  dog: { model: 'dog', height: 0.75, clip: /^walk$/i, count: 3 },
   goat: { model: 'goat', height: 0.85, clip: /^walk$/i, count: 3 },
   cow: { model: 'cow', height: 1.45, clip: /^walk$/i, count: 3 },
   // ghosts: three different people (falls back to the walker model), slightly taller than life
