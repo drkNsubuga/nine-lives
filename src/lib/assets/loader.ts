@@ -3,6 +3,9 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { MANIFEST, type AssetEntry } from './manifest';
 
+/** HQ-tier assets (detailed models, PBR sets) are only fetched on capable devices; see render/devicetier.ts. */
+export const isHq = (e: AssetEntry): boolean => /^(tex-)?hq-/.test(e.id);
+
 /** Lazy GLB loader (Meshopt). Any failure resolves to `null`; callers fall back to procedural models. */
 export class Assets {
   private loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
@@ -14,9 +17,9 @@ export class Assets {
     return MANIFEST.filter((e) => e.kind === kind);
   }
 
-  /** Loads every model in the manifest (or `ids`), reporting 0..1 progress. Never rejects. */
-  async loadModels(onProgress: (p: number) => void, ids?: string[]): Promise<void> {
-    const list = this.entries('model').filter((e) => !ids || ids.includes(e.id));
+  /** Loads every model in the manifest (or `ids`), reporting 0..1 progress. HQ models only when `hq`. Never rejects. */
+  async loadModels(onProgress: (p: number) => void, ids?: string[], hq = false): Promise<void> {
+    const list = this.entries('model').filter((e) => (!ids || ids.includes(e.id)) && (hq || !isHq(e)));
     if (list.length === 0) { onProgress(1); return; }
     const done = new Map<string, number>(list.map((e) => [e.id, 0]));
     const report = () => onProgress([...done.values()].reduce((a, b) => a + b, 0) / list.length);
@@ -36,15 +39,15 @@ export class Assets {
     }));
   }
 
-  /** Loads the small tiled ground textures (CC0). Failures are ignored: surfaces fall back to plain colours. */
-  async loadTextures(): Promise<void> {
+  /** Loads the tiled CC0 surface textures (and the HQ PBR sets when `hq`). Failures fall back to plain colours. */
+  async loadTextures(hq = false): Promise<void> {
     const base = import.meta.env.BASE_URL ?? './';
     const loader = new TextureLoader();
-    await Promise.all(this.entries('texture').map(async (e) => {
+    await Promise.all(this.entries('texture').filter((e) => hq || !isHq(e)).map(async (e) => {
       try {
-        const t = await loader.loadAsync(``);
+        const t = await loader.loadAsync(`${base}${e.file}`);
         t.wrapS = t.wrapT = RepeatWrapping;
-        t.colorSpace = e.id.endsWith('-n') ? NoColorSpace : SRGBColorSpace; // normal maps are data, not colour
+        t.colorSpace = /-(n|r)$/.test(e.id) ? NoColorSpace : SRGBColorSpace; // normal and roughness maps are data, not colour
         t.anisotropy = 4;
         this.textures.set(e.id.replace(/^tex-/, ''), t);
       } catch {
