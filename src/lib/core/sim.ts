@@ -104,6 +104,10 @@ export interface Hazard {
   honkAt?: number;
   /** Waiting at a closed checkpoint boom. */
   held?: boolean;
+  /** Caught up with the rider from behind: it follows at the rider's pace and passes in the other lane when it can. */
+  tail?: boolean;
+  /** Its own speed before it had to slow behind the rider. */
+  tailVz?: number;
 }
 
 export type Phase = 'playing' | 'win' | 'over';
@@ -669,6 +673,17 @@ export function step(prev: State, input: Input, dt: number, level: Level = DEFAU
         }
       }
     }
+    if (h.tail && h.dir !== -1 && h.dir !== 2) {
+      const cruise = h.tailVz ?? KIND_SPEC[h.kind].vz;
+      if (relNow > 0) h.tail = false; // passed
+      else if (relNow < -12) h.vz = cruise; // dropped back: back to its own pace (it slows again if it catches up)
+      else {
+        // close behind: pull out into the other forward lane if it is free, then pass once it is fully across
+        const other = LANE_X[laneOf(s.x) === 0 ? 1 : 0]!;
+        if (Math.abs(h.x - other) < 0.05) h.vz = cruise;
+        else if (!blockedAt(h, other, s.hazards, specOf, 4)) h.x += Math.sign(other - h.x) * Math.min(Math.abs(other - h.x), 2.5 * dt);
+      }
+    }
     h.z += h.vz * dt;
     const curRel = h.z - s.z;
 
@@ -691,9 +706,13 @@ export function step(prev: State, input: Input, dt: number, level: Level = DEFAU
       events.push({ type: 'horn', id: h.id, kind: h.kind, x: h.x, t: s.t });
     }
     if (!sweptHit(prevRel, curRel, spec.halfLen, h.x, s.x, spec.radius)) continue;
-    if (prevRel < 0 && isVehicle(h) && ((h.honkAt ?? -1) < 0 || s.t - h.honkAt! < HORN_LEAD)) {
-      h.z = prevZ + prevRel; // no warning yet: it does not advance this step and slows to the rider's pace
+    // Nothing hits a rider from behind in the rider's own lanes: it stays back, at the rider's pace, and overtakes when it can.
+    // Only a rider in the oncoming lanes can be hit from behind, and then only HORN_LEAD s after the horn.
+    if (prevRel < 0 && isVehicle(h) && (!isOncomingLane(laneOf(s.x)) || (h.honkAt ?? -1) < 0 || s.t - h.honkAt! < HORN_LEAD)) {
+      h.z = prevZ + prevRel; // it does not advance this step and slows to the rider's pace
+      if (!h.tail) h.tailVz = h.vz;
       h.vz = Math.min(h.vz, s.speed);
+      h.tail = true;
       continue;
     }
     h.done = true;
