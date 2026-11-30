@@ -300,6 +300,23 @@ ear 0..1 makes it louder as the rider closes in.
 
   private bikeIsElectric = false;
   private wasPlaying = true;
+  private beatT = 0;
+  private breathT = 0;
+
+  /**
+   * Dread in the speakers: a heartbeat that quickens with real danger (from about 60 to 140 beats a minute) and, when
+   * death is very close, a breath of whispers. Calm riding is quiet. dt in seconds.
+   */
+  dread(level: number, dt: number): void {
+    const m = this.mixer;
+    if (!m || this.muted || this.paused) return;
+    if (level < 0.22) { this.beatT = 0; return; }
+    this.beatT += dt;
+    const period = 1.0 - 0.58 * level;
+    if (this.beatT >= period) { this.beatT = 0; playSfx(m, 'zoneSpeeding'); this.onCue('zoneSpeeding'); }
+    this.breathT += dt;
+    if (level > 0.75 && this.breathT > 5) { this.breathT = 0; playSfx(m, 'whisper'); }
+  }
 
   update(s: State, level: Level): void {
     const playing = s.phase === 'playing';
