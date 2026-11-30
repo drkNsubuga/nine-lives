@@ -1,7 +1,7 @@
 import type { BikeType } from './energy';
 import { BIKE_TYPES } from './energy';
 import { LEVELS } from './levels';
-import { EMPTY_OWNED, ITEM_IDS, spend, type ItemId, type Owned } from './shop';
+import { EMPTY_OWNED, ITEM_IDS, removeStolen, spend, type ItemId, type Owned } from './shop';
 
 export interface BoardEntry {
   score: number;
@@ -116,13 +116,16 @@ export interface RideSettlement {
   consumed: ItemId[];
   /** Balance change: earned minus penalties, may be negative. Defaults to score. */
   net?: number;
+  /** Items stolen on the ride: gone from the garage until bought again. */
+  stolen?: string[];
 }
 
 /** Adds the ride's points, uses up consumables and records a leaderboard entry. Pure. */
 export function settleRide(p: Progress, r: RideSettlement): Progress {
   const entry: BoardEntry = { score: r.score, level: r.level, bike: p.bike, lives: r.lives, won: r.won, name: p.name, day: r.day, daily: r.daily };
   const board = [...p.board, entry].sort((a, b) => b.score - a.score).slice(0, BOARD_LIMIT);
-  return { ...p, points: Math.max(0, p.points + (r.net ?? r.score)), owned: spend(p.owned, r.consumed), board };
+  const kept = removeStolen(spend(p.owned, r.consumed), p.equipped, r.stolen ?? []);
+  return { ...p, points: Math.max(0, p.points + (r.net ?? r.score)), owned: kept.owned, equipped: kept.equipped, board };
 }
 
 /** Top entries, optionally for one level or one day's daily ride. */

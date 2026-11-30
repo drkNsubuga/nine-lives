@@ -35,6 +35,9 @@ export const VOICE = {
   empty: L('empty', 'Out of power. Push to the next station.', 9),
   refuelDone: L('refuel_done', 'Full. Ride safe.', 3),
   swapStart: L('swap_start', 'Stay stopped. Ten seconds to fill up.', 5),
+  noPermit: L('no_permit', 'No driving permit. That is a fine.', 7),
+  noInsurance: L('no_insurance', 'No insurance. That is a fine.', 7),
+  permitStolen: L('permit_stolen', 'They took your permit. You must replace it.', 8),
   jam: L('jam', 'Brake lights ahead. Slow down, traffic is stopping.', 8),
   reserve: L('reserve', 'Spare power. Find a station soon.', 7),
 } as const;

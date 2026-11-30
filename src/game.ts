@@ -98,6 +98,8 @@ export interface RideResult {
   net: number;
   /** Every rule broken, crash and robbery, in order. */
   log: LogEntry[];
+  /** Items robbers took (removed from the garage). */
+  stolen: string[];
   /** Frames captured when a rule was broken (data URLs, kept in memory only). */
   evidence: { kind: string; t: number; image: string }[];
 }
@@ -346,12 +348,13 @@ export async function startGame(o: GameOptions): Promise<GameHandle> {
         case 'refuel_done': say(VOICE.refuelDone); break;
         case 'snatcher_near': say(VOICE.snatcher); break;
         case 'ambush_warning': say(VOICE.ambush); break;
-        case 'robbed': voice.cancel(VOICE.snatcher.key); voice.cancel(VOICE.ambush.key); view.hitShake(); say(VOICE.robbed); break;
+        case 'robbed': voice.cancel(VOICE.snatcher.key); voice.cancel(VOICE.ambush.key); view.hitShake(); say(e.took === 'permit' ? VOICE.permitStolen : VOICE.robbed); break;
         case 'remedy': voice.cancel(VOICE.snatcher.key); voice.cancel(VOICE.ambush.key); say(e.how === 'safe' ? VOICE.safe : VOICE.fled); break;
         case 'sos': say(VOICE.sosOn); break;
         case 'flash': view.flash(); break;
       case 'horn': if (!honked.has(e.id)) { honked.add(e.id); audio.cue('horn'); say(VOICE.taxiBehind); } break;
       case 'jam_ahead': say(VOICE.jam); break;
+      case 'papers': pendingEvidence = e.missing.includes('permit') ? 'no_permit' : 'no_insurance'; say(e.missing.includes('permit') ? VOICE.noPermit : VOICE.noInsurance); break;
       case 'swap_start': say(VOICE.swapStart); break;
         case 'win': say(VOICE.win); break;
         case 'over': say(VOICE.over); break;
@@ -368,7 +371,7 @@ export async function startGame(o: GameOptions): Promise<GameHandle> {
     const totals = rideTotals(state, level);
     const result: RideResult = {
       won: state.phase === 'win', lives: state.lives, hitCounts: { ...state.hitCounts }, zonesPassed, levelId: level.id, seed: o.seed, worst,
-      violations: { ...state.violations }, score: totals.score, earned: totals.earned, penalty: totals.penalty, net: totals.net, log: [...state.log], evidence: [...evidence], bike: state.bike, helmets: state.stats.helmets,
+      violations: { ...state.violations }, score: totals.score, earned: totals.earned, penalty: totals.penalty, net: totals.net, log: [...state.log], stolen: [...state.stolen], evidence: [...evidence], bike: state.bike, helmets: state.stats.helmets,
       remedies: state.stats.remedies, robbed: state.stats.robbed, refuels: state.stats.refuels, daily: o.daily,
     };
     setTimeout(() => { if (!disposed) o.onEnd(result); }, state.phase === 'win' ? 2200 : 1400);

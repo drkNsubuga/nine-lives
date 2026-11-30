@@ -46,6 +46,7 @@ export function settle(r: RideSettlement): void {
   const next = settleRide($state.snapshot(profile) as Progress, r);
   profile.points = next.points;
   profile.owned = next.owned;
+  profile.equipped = next.equipped;
   profile.board = next.board;
   persistProfile();
 }

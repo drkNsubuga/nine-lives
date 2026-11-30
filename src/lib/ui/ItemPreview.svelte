@@ -33,6 +33,15 @@
       <path d="M32 8 V12" /><path d="M32 52 V56" /><path d="M8 32 H12" /><path d="M52 32 H56" />
       <path d="M15 15 L18 18" /><path d="M46 46 L49 49" /><path d="M49 15 L46 18" /><path d="M18 46 L15 49" />
     </g>
+  {:else if id === 'permit'}
+    <rect x="8" y="16" width="48" height="32" rx="4" fill="#e9e2cf" stroke="#fff5" stroke-width="1.5" />
+    <rect x="8" y="16" width="48" height="7" rx="3" fill="#1d4f9c" />
+    <rect x="13" y="27" width="12" height="15" rx="2" fill="#7a8494" />
+    <circle cx="19" cy="32" r="3" fill="#cfd5dd" />
+    <g fill="#5a6070"><rect x="29" y="28" width="22" height="3" /><rect x="29" y="34" width="18" height="3" /><rect x="29" y="40" width="14" height="3" /></g>
+  {:else if id === 'insurance'}
+    <path d="M32 8 L52 16 V30 C52 44 42 52 32 56 C22 52 12 44 12 30 V16 Z" fill="#2b8a5a" stroke="#fff5" stroke-width="1.5" />
+    <path d="M23 32 L30 39 L42 25" fill="none" stroke="#e9f2e0" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
   {:else if id === 'headlight'}
     <path d="M30 14 C20 14 14 22 14 32 C14 42 20 50 30 50 Z" fill="#555e75" stroke="#fff5" stroke-width="1.5" />
     <ellipse cx="30" cy="32" rx="8" ry="14" fill="#fff3b0" />

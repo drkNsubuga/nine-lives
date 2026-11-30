@@ -6,7 +6,7 @@ export interface Source {
   url: string;
   retrieved: string;
 }
-export type LessonKey = SpawnKind | HitKind | RuleId | 'zone';
+export type LessonKey = SpawnKind | HitKind | RuleId | 'zone' | 'papers';
 export interface Lesson {
   key: LessonKey;
   /** One short line (<= 12 words) shown during the ride. */
@@ -84,6 +84,8 @@ export const LESSONS: Record<LessonKey, Lesson> = {
     'A police officer can stop you and ask for your driving licence. Slow down early and follow instructions.', ULRC),
   left_overtake: L('left_overtake', 'Passing on the left', 'Pass on the right. Never squeeze up the left.',
     'Overtaking carelessly is prohibited, and so is driving along the road shoulders. Pass with room, on the right.', ULRC),
+  papers: L('papers', 'Permit and insurance', 'Carry your permit. Keep your insurance valid.',
+    'Every driver must hold a valid driving licence and valid motor insurance, and carry a copy of the licence. A police officer may stop you and ask for both.', ULRC),
   oncoming: L('oncoming', 'Riding against traffic', 'Keep left. The right lane is for oncoming traffic.',
     'Uganda drives on the left. Drifting into another lane and overtaking carelessly are prohibited: only use the right lane to pass, and only when it is clear.', ULRC),
   speeding: L('speeding', 'Speeding at junctions', 'Mpola. Slow down at the junction.', // TODO(review-lg)
