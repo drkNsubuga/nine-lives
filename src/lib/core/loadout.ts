@@ -15,9 +15,13 @@ export interface Loadout {
   headlight: boolean;
   /** Power bank: two more SOS calls. */
   powerbank: boolean;
+  /** Driving permit (licence): required at police checkpoints. Snatchers can steal it. */
+  permit: boolean;
+  /** Motor insurance for this ride: required at checkpoints; halves what a crash costs. */
+  insurance: boolean;
 }
 
-export const DEFAULT_LOADOUT: Loadout = { bike: 'fuel', reserve: false, helmet: false, vest: false, tyres: false, headlight: false, powerbank: false };
+export const DEFAULT_LOADOUT: Loadout = { bike: 'fuel', reserve: false, helmet: false, vest: false, tyres: false, headlight: false, powerbank: false, permit: false, insurance: false };
 
 export const BASE_SOS = 2;
 export const POWERBANK_SOS = 2;

@@ -145,6 +145,12 @@ export interface State {
   vest: boolean;
   tyres: boolean;
   headlight: boolean;
+  /** Papers carried: driving permit and insurance (checked at police checkpoints). */
+  permit: boolean;
+  insurance: boolean;
+  /** Kit taken by robbers this ride (removed from the garage afterwards). */
+  powerbank: boolean;
+  stolen: string[];
   lowWarned: [boolean, boolean];
   /** True once the gauge has been below 0.9 since the last refill, so a refill announces itself once. */
   needsRefill: boolean;
@@ -177,7 +183,8 @@ export type SimEvent =
   | { type: 'sos'; left: number; t: number }
   | { type: 'snatcher_near'; t: number }
   | { type: 'ambush_warning'; t: number }
-  | { type: 'robbed'; by: 'snatcher' | 'trap'; lives: number; t: number }
+  | { type: 'robbed'; by: 'snatcher' | 'trap'; lives: number; t: number; took: string | null }
+  | { type: 'papers'; missing: ('permit' | 'insurance')[]; t: number }
   | { type: 'remedy'; how: RemedyKind; t: number }
   | { type: 'win'; lives: number; t: number }
   | { type: 'over'; t: number };
@@ -254,6 +261,10 @@ export function init(seed: number, level: Level = DEFAULT_LEVEL, loadout: Loadou
     vest: loadout.vest,
     tyres: loadout.tyres,
     headlight: loadout.headlight,
+    permit: loadout.permit,
+    insurance: loadout.insurance,
+    powerbank: loadout.powerbank,
+    stolen: [],
     lowWarned: [false, false],
     needsRefill: false,
     swapT: -1,
@@ -285,6 +296,7 @@ function cloneState(s: State): State {
     hitCounts: { ...s.hitCounts },
     violations: { ...s.violations },
     log: [...s.log],
+    stolen: [...s.stolen],
     stats: { ...s.stats },
   };
 }
@@ -327,7 +339,13 @@ function rob(s: State, events: SimEvent[], by: 'snatcher' | 'trap'): void {
   s.sos = 0;
   s.stats.robbed++;
   s.log.push({ t: s.t, z: s.z, kind: 'robbed' });
-  events.push({ type: 'robbed', by, lives: s.lives, t: s.t });
+  // they take what they can grab: the permit first, then the phone's power bank, then the headlight
+  const took = s.permit ? 'permit' : s.powerbank ? 'powerbank' : s.headlight ? 'headlight' : null;
+  if (took === 'permit') s.permit = false;
+  if (took === 'powerbank') s.powerbank = false;
+  if (took === 'headlight') s.headlight = false;
+  if (took) s.stolen.push(took);
+  events.push({ type: 'robbed', by, lives: s.lives, t: s.t, took });
 }
 
 function flee(h: Hazard): void {
@@ -584,7 +602,14 @@ export function step(prev: State, input: Input, dt: number, level: Level = DEFAU
     if (SLOW_VEHICLES.includes(h.kind) && h.vz >= 0 && prevRel > 0 && curRel <= 0 && s.speed > h.vz + 4 && Math.abs(h.x - s.x) < 4.2 && s.x < h.x - 1) {
       violate(s, events, 'left_overtake');
     }
-    if (h.kind === 'police' && prevRel > 0 && curRel <= 0 && s.speed > STOP_SPEED) violate(s, events, 'checkpoint');
+    if (h.kind === 'police' && prevRel > 0 && curRel <= 0) {
+      if (s.speed > STOP_SPEED) violate(s, events, 'checkpoint');
+      // the officer checks your papers: no permit or no insurance costs points (a fine), not a lantern
+      const missing: ('permit' | 'insurance')[] = [];
+      if (!s.permit) { missing.push('permit'); s.log.push({ t: s.t, z: s.z, kind: 'no_permit' }); }
+      if (!s.insurance) { missing.push('insurance'); s.log.push({ t: s.t, z: s.z, kind: 'no_insurance' }); }
+      if (missing.length) events.push({ type: 'papers', missing, t: s.t });
+    }
 
     if (h.done) continue;
     const spec = KIND_SPEC[h.kind];
@@ -620,7 +645,7 @@ export function step(prev: State, input: Input, dt: number, level: Level = DEFAU
       // hitting a vehicle, an animal or a barrier throws the rider off: the ride restarts from a standstill
       const crash = CRASH_KINDS.includes(h.kind);
       if (crash) { s.speed = 0; s.vx = 0; }
-      s.log.push({ t: s.t, z: s.z, kind: crash ? 'crash' : 'hit' });
+      s.log.push({ t: s.t, z: s.z, kind: crash ? 'crash' : 'hit', ...(crash && s.insurance ? { insured: true } : {}) });
       events.push({ type: 'hit', kind: h.kind, lives: s.lives, t: s.t, crash });
     }
   }

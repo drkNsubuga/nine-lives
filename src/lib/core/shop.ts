@@ -1,7 +1,7 @@
 import type { BikeType } from './energy';
 import { DEFAULT_LOADOUT, type Loadout } from './loadout';
 
-export type ItemId = 'reserve' | 'helmet' | 'vest' | 'tyres' | 'headlight' | 'powerbank';
+export type ItemId = 'reserve' | 'helmet' | 'vest' | 'tyres' | 'headlight' | 'powerbank' | 'permit' | 'insurance';
 
 export interface Item {
   id: ItemId;
@@ -19,11 +19,20 @@ export const ITEMS: readonly Item[] = [
   { id: 'vest', name: 'Reflective vest', price: 250, durable: true, blurb: 'Criminals take longer to strike at night.' },
   { id: 'tyres', name: 'Good tyres', price: 400, durable: true, blurb: 'More grip on wet, muddy and loose roads.' },
   { id: 'headlight', name: 'Bright headlight', price: 300, durable: true, blurb: 'Your flash reaches further and recharges faster.' },
+  { id: 'permit', name: 'Driving permit', price: 350, durable: true, blurb: 'The law requires a valid licence. Police check it at checkpoints. Keep it safe: snatchers take it.' },
+  { id: 'insurance', name: 'Motor insurance (one ride)', price: 120, durable: false, blurb: 'Required by law. Shown at checkpoints, and halves what a crash costs you.' },
 ];
 
 export const ITEM_IDS: readonly ItemId[] = ITEMS.map((i) => i.id);
 export type Owned = Record<ItemId, number>;
-export const EMPTY_OWNED: Owned = { reserve: 0, helmet: 0, vest: 0, tyres: 0, headlight: 0, powerbank: 0 };
+export const EMPTY_OWNED: Owned = { reserve: 0, helmet: 0, vest: 0, tyres: 0, headlight: 0, powerbank: 0, permit: 0, insurance: 0 };
+
+/** Remove stolen items (they must be bought again) and unequip them. */
+export function removeStolen(owned: Owned, equipped: readonly ItemId[], stolen: readonly string[]): { owned: Owned; equipped: ItemId[] } {
+  const next = { ...owned };
+  for (const id of stolen) if (id in next) next[id as ItemId] = Math.max(0, next[id as ItemId] - 1);
+  return { owned: next, equipped: equipped.filter((id) => next[id] > 0) };
+}
 
 export function itemById(id: ItemId): Item {
   return ITEMS.find((i) => i.id === id)!;
