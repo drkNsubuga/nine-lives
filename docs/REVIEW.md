@@ -4,9 +4,9 @@ Measured on 2026-11-29 on the dev machine. Browser FPS below comes from headless
 ## Build budgets (`npm run build`)
 | Budget | Limit | Now |
 |---|---|---|
-| Menu JS, first load (gzip) | 60 KB | 49.5 KB (plus 9.1 KB loaded on demand: About, voice preview, asset list) |
-| Game chunk JS (gzip) | 350 KB | 202.6 KB |
-| 3D models + textures | 12 MB | 6.1 MB of files. Light tier downloads 2.2 MB (35 GLB at 1.2 MB, 1K road tiles and normals at 1.0 MB); the HQ tier adds 2.8 MB of PBR vehicles and 1.1 MB of boda PBR maps |
+| Menu JS, first load (gzip) | 60 KB | 55.1 KB (plus 19.5 KB loaded on demand: About, School, voice preview, asset list) |
+| Game chunk JS (gzip) | 350 KB | 205.0 KB |
+| 3D models + textures | 12 MB | 7.25 MB of files (v3.3 adds 560 KB of Renderpeople walkers and about 400 KB of roadside PBR maps, HQ only). Light tier downloads 2.2 MB (35 GLB at 1.2 MB, 1K road tiles and normals at 1.0 MB); the HQ tier adds 2.8 MB of PBR vehicles and 1.1 MB of boda PBR maps |
 | Audio | 1.5 MB | 1.19 MB: 7 CC0 samples, 23 ElevenLabs effects, 71 ElevenLabs narrator lines (734 KB) |
 | Fonts | 300 KB | 130 KB (3 woff2) |
 
@@ -15,8 +15,9 @@ Measured on 2026-11-29 on the dev machine. Browser FPS below comes from headless
 - Road is one ribbon mesh built once per level from the bend path (circular arcs), with surface colours per section, instanced dashes, and pothole and puddle decals.
 - Kenney and nature props are merged into one instanced mesh per type. Vehicles are separate meshes (a Kenney van has 5 meshes), so each visible vehicle costs about 5 calls. Merging the vehicle bodies would save about 20 calls in dense traffic.
 - Fixed in review: gltfpack stores quantized integers, and baking world matrices into them truncated the vertices. `mergeStatic` now converts to floats first (found from a screenshot where a giant purple prism filled the screen).
-- People and ghosts use flat faceless materials; ghosts are translucent teal copies of the same rig. They read as figures at distance but are crude up close.
-- The boda is our own procedural model. No CC0 motorbike was found. Riders are silhouettes.
+- v3.3, HQ tier with the roadside PBR sets: 111 draw calls on level 2 (13 instanced prop types on MeshStandardMaterial, same count as before since each type stays one instanced mesh).
+- Pedestrians are textured adults (Gobkit CC0 on the light tier, Renderpeople scans on HQ). The Renderpeople figures are scans of real people with faces. Ghosts are translucent teal people.
+- The boda is our own procedural model. No CC0 motorbike was found. Riders and criminals are silhouettes.
 
 ## Physics
 - Surfaces set grip (tarmac 1.0, wet 0.62, murram 0.72, mud 0.36, gravel 0.55, broken tarmac 0.85), drag and top speed.
