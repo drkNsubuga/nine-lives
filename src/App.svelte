@@ -6,7 +6,8 @@
   import Play from './screens/Play.svelte';
   import GhostLight from './lib/ui/GhostLight.svelte';
   import SettingsDialog from './lib/ui/SettingsDialog.svelte';
-  import { settings, ui } from './lib/settings.svelte';
+  import { profile, settings, ui } from './lib/settings.svelte';
+  import { untrack } from 'svelte';
   import { soundFor, uiAudio } from './lib/audio/ui';
 
   function parse(): { name: string; params: URLSearchParams } {
@@ -15,6 +16,10 @@
     return { name: name || 'menu', params: new URLSearchParams(q) };
   }
   let route = $state(parse());
+  // rider school: decided when a route is entered (not mid-ride, so the result screen stays up)
+  const owes = (r: { name: string; params: URLSearchParams }) => ['play', 'daily', 'ride'].includes(r.name) && (profile.school.stage === 'quiz' || (profile.school.stage === 'learner' && !(r.name === 'play' && r.params.get('learner') === '1')));
+  let gate = $state(false);
+  $effect(() => { const r = route; gate = untrack(() => owes(r)); });
   $effect(() => {
     const on = () => (route = parse());
     window.addEventListener('hashchange', on);
@@ -58,9 +63,11 @@
 </script>
 
 <GhostLight />
-{#if route.name === 'play'}
+{#if route.name === 'school' || gate}
+  {#await import('./screens/School.svelte') then m}<m.default />{/await}
+{:else if route.name === 'play'}
   {#key route.params.toString()}
-    <Play levelId={Number(route.params.get('level') ?? 2)} daily={route.params.get('daily') === '1'} />
+    <Play levelId={Number(route.params.get('level') ?? 2)} daily={route.params.get('daily') === '1'} learner={route.params.get('learner') === '1'} />
   {/key}
 {:else if route.name === 'daily'}
   {#key 'daily'}

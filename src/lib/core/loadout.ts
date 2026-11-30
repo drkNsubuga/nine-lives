@@ -19,6 +19,8 @@ export interface Loadout {
   permit: boolean;
   /** Motor insurance for this ride: required at checkpoints; halves what a crash costs. */
   insurance: boolean;
+  /** Learner ride (rider school): top speed capped, frequent spoken reminders. */
+  learner?: boolean;
 }
 
 export const DEFAULT_LOADOUT: Loadout = { bike: 'fuel', reserve: false, helmet: false, vest: false, tyres: false, headlight: false, powerbank: false, permit: false, insurance: false };

@@ -42,11 +42,19 @@ export function purchase(id: ItemId): boolean {
   return true;
 }
 
+/** Rider school: passing the quiz earns points back and unlocks the learner ride. */
+export function passQuiz(reward: number): void {
+  profile.points += reward;
+  profile.school = { ...profile.school, stage: 'learner' };
+  persistProfile();
+}
+
 export function settle(r: RideSettlement): void {
   const next = settleRide($state.snapshot(profile) as Progress, r);
   profile.points = next.points;
   profile.owned = next.owned;
   profile.equipped = next.equipped;
+  profile.school = next.school;
   profile.board = next.board;
   persistProfile();
 }

@@ -34,7 +34,7 @@ describe('penalties', () => {
     expect(t.net).toBe(t.earned - 350);
     expect(t.score).toBe(Math.max(0, t.net));
     expect(penaltySummary(s.log)[0]).toEqual({ kind: 'redlight', count: 2, cost: 200 });
-    const p = settleRide({ v: 2, stars: {}, points: 50, owned: { reserve: 0, helmet: 0, vest: 0, tyres: 0, headlight: 0, powerbank: 0 }, equipped: [], bike: 'fuel', name: 'R', board: [] } as never, { score: 0, net: -300, level: 1, lives: 0, won: false, daily: false, day: '2026-11-30', consumed: [] });
+    const p = settleRide({ v: 2, stars: {}, points: 50, owned: { reserve: 0, helmet: 0, vest: 0, tyres: 0, headlight: 0, powerbank: 0 }, equipped: [], bike: 'fuel', name: 'R', board: [], school: { stage: 'none', topics: [] } } as never, { score: 0, net: -300, level: 1, lives: 0, won: false, daily: false, day: '2026-11-30', consumed: [] });
     expect(p.points).toBe(0);
   });
   it('the police check papers: no permit and no insurance are fines; with both, nothing', () => {
@@ -49,7 +49,7 @@ describe('penalties', () => {
   });
   it('insurance halves a crash; a stolen permit leaves the garage', () => {
     expect(penaltyTotal([{ t: 0, z: 0, kind: 'crash', insured: true }])).toBe(PENALTY.crash / 2);
-    const p = settleRide({ v: 2, stars: {}, points: 500, owned: { reserve: 0, helmet: 0, vest: 0, tyres: 0, headlight: 0, powerbank: 1, permit: 1, insurance: 1 }, equipped: ['permit', 'powerbank', 'insurance'], bike: 'fuel', name: 'R', board: [] } as never, { score: 10, level: 1, lives: 5, won: true, daily: false, day: '2026-11-30', consumed: ['insurance'], stolen: ['permit'] });
+    const p = settleRide({ v: 2, stars: {}, points: 500, owned: { reserve: 0, helmet: 0, vest: 0, tyres: 0, headlight: 0, powerbank: 1, permit: 1, insurance: 1 }, equipped: ['permit', 'powerbank', 'insurance'], bike: 'fuel', name: 'R', board: [], school: { stage: 'none', topics: [] } } as never, { score: 10, level: 1, lives: 5, won: true, daily: false, day: '2026-11-30', consumed: ['insurance'], stolen: ['permit'] });
     expect(p.owned.permit).toBe(0);
     expect(p.owned.insurance).toBe(0);
     expect(p.equipped).toEqual(['powerbank']);
