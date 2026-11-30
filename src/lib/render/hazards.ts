@@ -6,12 +6,13 @@ import { palette as P } from '../world/palette';
 import { Builder } from './geo';
 import { Creatures, type CreatureKind } from './creatures';
 import { toThree } from './road';
-import { createVehicle, type Vehicle, type VehicleKind } from './vehicles';
+import { brakeMat, createVehicle, tailMat, type Vehicle, type VehicleKind } from './vehicles';
+import { KIND_SPEC } from '../core/sim';
 
-const VEHICLE_POOL: Record<VehicleKind, number> = { matatu: 4, taxi: 3, police: 2, truck: 4, tractor: 3, bus: 3, overloaded: 4, wrongway: 3, snatcher: 2, roadblock: 4, decoy: 2 };
+const VEHICLE_POOL: Record<VehicleKind, number> = { matatu: 6, taxi: 5, police: 2, truck: 6, tractor: 3, bus: 4, overloaded: 4, wrongway: 3, snatcher: 2, roadblock: 4, decoy: 2 };
 const ANIMALS: CreatureKind[] = ['dog', 'goat', 'cow'];
 
-interface VSlot { v: Vehicle; used: boolean }
+interface VSlot { v: Vehicle; used: boolean; tails: Mesh[] }
 
 export class Hazards {
   readonly group = new Group();
@@ -31,7 +32,9 @@ export class Hazards {
         const v = createVehicle(kind, this.litMat, this.glowMat);
         v.root.visible = false;
         this.group.add(v.root);
-        list.push({ v, used: false });
+        const tails: Mesh[] = [];
+        v.root.traverse((o) => { if ((o as Mesh).isMesh && (o as Mesh).material === tailMat) tails.push(o as Mesh); });
+        list.push({ v, used: false, tails });
       }
       this.vehicles.set(kind, list);
     }
@@ -78,6 +81,9 @@ export class Hazards {
         slot.v.tick?.(t);
         const spin = h.vz * dt * 2.2;
         for (const wheel of slot.v.wheels) wheel.rotation.x += spin;
+        // brake lights: stopped or crawling well below its normal speed (queues, stopping matatus)
+        const braking = h.vz >= 0 && h.vz < Math.max(1.2, KIND_SPEC[h.kind].vz * 0.4);
+        for (const m of slot.tails) m.material = braking ? brakeMat : tailMat;
         live++;
       } else if (h.kind === 'pothole') {
         const i = take('pothole');

@@ -15,7 +15,9 @@ export interface Vehicle {
 
 const lightGeo = new BoxGeometry(0.28, 0.16, 0.06);
 const headMat = new MeshBasicMaterial({ color: 0xfff1c9 });
-const tailMat = new MeshBasicMaterial({ color: 0xff3a2a });
+export const tailMat = new MeshBasicMaterial({ color: 0x7a1410 });
+/** Brake lights: the tail lamps glow bright red while a vehicle is stopped or slowing. */
+export const brakeMat = new MeshBasicMaterial({ color: 0xff2a1a });
 const sodiumMat = new MeshBasicMaterial({ color: P.sodium });
 const bluePolice = new MeshBasicMaterial({ color: 0x3a7bff });
 

@@ -24,7 +24,12 @@
   {/if}
   {#if snap.coughing}<span class="state warn">engine coughing</span>
   {:else if snap.lowEnergy}<span class="state warn">{snap.bike === 'electric' ? 'limp mode' : 'low'}</span>{/if}
-  {#if snap.station && snap.station !== 'police' && snap.kmh > 17}<span class="state">slow to refill</span>{/if}
+  {#if snap.swap >= 0}
+    <div class="swap" role="progressbar" aria-label="Refuelling" aria-valuemin="0" aria-valuemax="100" aria-valuenow={Math.round(snap.swap * 100)}>
+      <svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" class="bg" /><circle cx="18" cy="18" r="15" class="fg" stroke-dasharray="{snap.swap * 94.2} 94.2" /></svg>
+      <span>{snap.bike === 'fuel' ? 'Filling up' : 'Swapping battery'} · {Math.ceil(10 - snap.swap * 10)} s</span>
+    </div>
+  {:else if snap.station && snap.station !== 'police'}<span class="state">{snap.kmh > 1 ? 'stop here to refuel (10 s)' : 'refuel'}</span>{/if}
   {#if snap.station === 'police'}<span class="state safe">safe zone</span>{/if}
 </div>
 
@@ -39,5 +44,9 @@
   .state { font: italic .85rem var(--font-display); color: var(--bone); text-shadow: 0 0 6px #000; }
   .warn { color: var(--ember); }
   .safe { color: var(--ghost); }
+  .swap { display: flex; align-items: center; gap: 8px; font: italic .9rem var(--font-display); color: var(--lantern); text-shadow: 0 0 6px #000; }
+  .swap svg { width: 34px; height: 34px; transform: rotate(-90deg); }
+  .swap .bg { fill: #0b0d14b8; stroke: #ffffff22; stroke-width: 4; }
+  .swap .fg { fill: none; stroke: var(--lantern); stroke-width: 4; stroke-linecap: round; transition: stroke-dasharray .2s linear; }
   @keyframes slowpulse { 0%, 100% { box-shadow: 0 0 0 #ff5a3c00; } 50% { box-shadow: 0 0 12px #ff5a3c88; } }
 </style>

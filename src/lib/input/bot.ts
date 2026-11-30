@@ -72,7 +72,7 @@ export function cautiousBot(s: State, level: Level): Input {
   if (trap) cap = Math.max(cap, TRAP_ESCAPE);
   if (s.speed > cap) throttle = 'slow';
   else if (cap < 20 && s.speed > cap - 1) throttle = 'none';
-  if (refilling) throttle = 'slow';
+  if (refilling) throttle = 'stop'; // stop and wait for the pump or battery swap
   if (trap && throttle === 'slow' && s.speed < TRAP_ESCAPE + 1) throttle = 'none';
   // never pass a slow vehicle on its left: wait behind until there is room on the right
   if (s.hazards.some((h) => SLOW_VEHICLES.includes(h.kind) && !h.done && h.z - s.z > 0 && h.z - s.z < 55 && h.vz + 3 < s.speed && laneOf(h.x) > s.lane)) throttle = 'slow';
@@ -93,7 +93,7 @@ export function cautiousBot(s: State, level: Level): Input {
   const snatcher = s.hazards.some((h) => h.kind === 'snatcher' && !h.done && Math.abs(h.z - s.z) < 12);
   const flash = snatcher && s.flashCd <= 0;
   const sos = s.ambush >= 1.5 && s.sos > 0 && s.sosCd <= 0;
-  return { lane, throttle: refilling && !trap ? 'slow' : throttle, flash, sos };
+  return { lane, throttle: refilling && !trap ? 'stop' : throttle, flash, sos };
 }
 
 export function recklessBot(s: State, _level: Level): Input {
