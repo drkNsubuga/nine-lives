@@ -114,13 +114,15 @@ export interface RideSettlement {
   daily: boolean;
   day: string;
   consumed: ItemId[];
+  /** Balance change: earned minus penalties, may be negative. Defaults to score. */
+  net?: number;
 }
 
 /** Adds the ride's points, uses up consumables and records a leaderboard entry. Pure. */
 export function settleRide(p: Progress, r: RideSettlement): Progress {
   const entry: BoardEntry = { score: r.score, level: r.level, bike: p.bike, lives: r.lives, won: r.won, name: p.name, day: r.day, daily: r.daily };
   const board = [...p.board, entry].sort((a, b) => b.score - a.score).slice(0, BOARD_LIMIT);
-  return { ...p, points: p.points + r.score, owned: spend(p.owned, r.consumed), board };
+  return { ...p, points: Math.max(0, p.points + (r.net ?? r.score)), owned: spend(p.owned, r.consumed), board };
 }
 
 /** Top entries, optionally for one level or one day's daily ride. */

@@ -84,6 +84,8 @@ export const LESSONS: Record<LessonKey, Lesson> = {
     'A police officer can stop you and ask for your driving licence. Slow down early and follow instructions.', ULRC),
   left_overtake: L('left_overtake', 'Passing on the left', 'Pass on the right. Never squeeze up the left.',
     'Overtaking carelessly is prohibited, and so is driving along the road shoulders. Pass with room, on the right.', ULRC),
+  oncoming: L('oncoming', 'Riding against traffic', 'Keep left. The right lane is for oncoming traffic.',
+    'Uganda drives on the left. Drifting into another lane and overtaking carelessly are prohibited: only use the right lane to pass, and only when it is clear.', ULRC),
   speeding: L('speeding', 'Speeding at junctions', 'Mpola. Slow down at the junction.', // TODO(review-lg)
     'Driving beyond the speed limit is a crime. Every 1% rise in average speed raises fatal crash risk by about 4%.', WHO),
   school_speeding: L('school_speeding', 'Speeding near schools', 'School ahead. Go slowly. Watch for people.',

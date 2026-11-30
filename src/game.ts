@@ -1,7 +1,8 @@
 import { getLevel } from './lib/core/levels';
 import { gauge, type BikeType } from './lib/core/energy';
 import type { Loadout } from './lib/core/loadout';
-import { scoreFromState } from './lib/core/score';
+import { rideTotals } from './lib/core/score';
+import type { LogEntry } from './lib/core/penalty';
 import { captionsVisible, type Settings } from './lib/core/settings';
 import { FIXED_DT, init, step, type SimEvent, type State } from './lib/core/sim';
 import { zoneIndexAt, zoneAt, stationAt } from './lib/core/zones';
@@ -88,6 +89,14 @@ export interface RideResult {
   robbed: number;
   refuels: number;
   daily: boolean;
+  /** Points earned before penalties, points lost, and the balance change (may be negative). */
+  earned: number;
+  penalty: number;
+  net: number;
+  /** Every rule broken, crash and robbery, in order. */
+  log: LogEntry[];
+  /** Frames captured when a rule was broken (data URLs, kept in memory only). */
+  evidence: { kind: string; t: number; image: string }[];
 }
 export interface GameOptions {
   canvas: HTMLCanvasElement;
@@ -168,6 +177,19 @@ export async function startGame(o: GameOptions): Promise<GameHandle> {
   let raf = 0;
   let paused = false;
   let slowmo = 0;
+  // evidence: one frame per kind of rule broken (and per crash), grabbed right after the frame that shows it
+  const evidence: { kind: string; t: number; image: string }[] = [];
+  let pendingEvidence: string | null = null;
+  const captureEvidence = (kind: string): void => {
+    if (evidence.length >= 6 || evidence.some((e) => e.kind === kind)) return;
+    try {
+      const c = document.createElement('canvas');
+      const w = 320, h = Math.round((o.canvas.height / Math.max(1, o.canvas.width)) * w);
+      c.width = w; c.height = h;
+      c.getContext('2d')?.drawImage(o.canvas, 0, 0, w, h);
+      evidence.push({ kind, t: state.t, image: c.toDataURL('image/jpeg', 0.7) });
+    } catch { /* tainted or unsupported: no evidence frame */ }
+  };
   const roadSigns = signsFor(level);
   let signNext = 0;
   const signSeen = new Set<string>();
@@ -294,6 +316,7 @@ export async function startGame(o: GameOptions): Promise<GameHandle> {
       switch (e.type) {
         case 'hit':
         if (e.crash) {
+          pendingEvidence = 'crash';
           // thrown off: a moment of slow motion while the bike cartwheels away
           view.crash(state.x >= 0 ? 1 : -1);
           if (!reduced) slowmo = 0.6;
@@ -308,8 +331,8 @@ export async function startGame(o: GameOptions): Promise<GameHandle> {
           say(k === 'school' ? VOICE.zoneSchool : k === 'zebra' ? VOICE.zoneZebra : VOICE.zoneJunction);
           break;
         }
-        case 'zone_speeding': view.hitShake(); say(RULE_VOICE[e.rule] ?? { key: 'zs', text: lessonForHit(e.rule).whisper, pri: 7 }); break;
-        case 'violation': view.hitShake(); say(RULE_VOICE[e.rule]); break;
+        case 'zone_speeding': pendingEvidence = e.rule; view.hitShake(); say(RULE_VOICE[e.rule] ?? { key: 'zs', text: lessonForHit(e.rule).whisper, pri: 7 }); break;
+        case 'violation': pendingEvidence = e.rule; view.hitShake(); say(RULE_VOICE[e.rule]); break;
         case 'surface_warning': { const l = SURFACE_VOICE[e.surface]; if (l) say(l); break; }
         case 'signal_warning': say(e.red ? VOICE.redLight : VOICE.greenLight); break;
         case 'slide': say(VOICE.slide); break;
@@ -335,9 +358,10 @@ export async function startGame(o: GameOptions): Promise<GameHandle> {
     let worst: string | null = null;
     let max = 0;
     for (const [k, v] of Object.entries(state.hitCounts)) if (v > max) { max = v; worst = k; }
+    const totals = rideTotals(state, level);
     const result: RideResult = {
       won: state.phase === 'win', lives: state.lives, hitCounts: { ...state.hitCounts }, zonesPassed, levelId: level.id, seed: o.seed, worst,
-      violations: { ...state.violations }, score: scoreFromState(state, level), bike: state.bike, helmets: state.stats.helmets,
+      violations: { ...state.violations }, score: totals.score, earned: totals.earned, penalty: totals.penalty, net: totals.net, log: [...state.log], evidence: [...evidence], bike: state.bike, helmets: state.stats.helmets,
       remedies: state.stats.remedies, robbed: state.stats.robbed, refuels: state.stats.refuels, daily: o.daily,
     };
     setTimeout(() => { if (!disposed) o.onEnd(result); }, state.phase === 'win' ? 2200 : 1400);
@@ -385,6 +409,7 @@ export async function startGame(o: GameOptions): Promise<GameHandle> {
 
     audio.update(state, level);
     view.render(state, dt * scale, state.phase === 'playing');
+    if (pendingEvidence) { captureEvidence(pendingEvidence); pendingEvidence = null; }
 
     // ~2 s benchmark picks the tier; then the governor adapts scale and tier
     if (benching) {

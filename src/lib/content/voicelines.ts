@@ -50,6 +50,7 @@ export const RULE_VOICE: Record<RuleId, Line> = {
   redlight: L('rule_red', 'You ran the red light.', 7),
   checkpoint: L('rule_cp', 'Slow for the police.', 7),
   left_overtake: L('rule_left', 'Pass on the right, never the left.', 7),
+  oncoming: L('rule_oncoming', 'Wrong side! Get back to the left lane.', 9),
   speeding: L('rule_speed', 'Too fast. Slow down.', 7),
   school_speeding: L('rule_school', 'School zone. Slower.', 7),
   zebra_speeding: L('rule_zebra', 'Slow for the crossing.', 7),

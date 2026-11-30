@@ -93,7 +93,7 @@
           const stars = r.won ? Math.max(1, starsFor(r.lives)) : 0;
           if (stars) addStars(r.levelId, stars);
           const prevBest = profile.board.filter((e) => e.level === r.levelId).reduce((m, e) => Math.max(m, e.score), 0);
-          settle({ score: r.score, level: r.levelId, lives: r.lives, won: r.won, daily: r.daily, day: todayUtc(), consumed: kit.consumed });
+          settle({ score: r.score, net: r.net, level: r.levelId, lives: r.lives, won: r.won, daily: r.daily, day: todayUtc(), consumed: kit.consumed });
           persistProfile();
           result = { ...r, points: profile.points, best: r.score > prevBest };
         },

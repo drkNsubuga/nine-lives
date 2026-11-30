@@ -8,7 +8,7 @@ import { Creatures, type CreatureKind } from './creatures';
 import { toThree } from './road';
 import { createVehicle, type Vehicle, type VehicleKind } from './vehicles';
 
-const VEHICLE_POOL: Record<VehicleKind, number> = { matatu: 3, taxi: 3, police: 2, truck: 3, tractor: 2, bus: 2, overloaded: 4, wrongway: 3, snatcher: 2, roadblock: 4, decoy: 2 };
+const VEHICLE_POOL: Record<VehicleKind, number> = { matatu: 4, taxi: 3, police: 2, truck: 4, tractor: 3, bus: 3, overloaded: 4, wrongway: 3, snatcher: 2, roadblock: 4, decoy: 2 };
 const ANIMALS: CreatureKind[] = ['dog', 'goat', 'cow'];
 
 interface VSlot { v: Vehicle; used: boolean }
@@ -74,7 +74,7 @@ export class Hazards {
         slot.used = true;
         slot.v.root.visible = true;
         slot.v.root.position.set(w.x, w.y, w.z);
-        slot.v.root.rotation.y = w.yaw + (vk === 'wrongway' ? 0 : Math.PI);
+        slot.v.root.rotation.y = w.yaw + (vk === 'wrongway' || h.dir === -1 ? 0 : Math.PI); // oncoming traffic faces the rider
         slot.v.tick?.(t);
         const spin = h.vz * dt * 2.2;
         for (const wheel of slot.v.wheels) wheel.rotation.x += spin;
