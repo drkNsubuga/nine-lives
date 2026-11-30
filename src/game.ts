@@ -382,6 +382,7 @@ export async function startGame(o: GameOptions): Promise<GameHandle> {
       case 'jam_ahead': say(VOICE.jam); break;
       case 'checkpoint_stop': say(VOICE.checkpointStop); break;
       case 'gate_open': say(VOICE.gateOpen); break;
+      case 'hump': view.hitShake(); audio.cue('pothole'); if (e.hard) { pendingEvidence = 'hump'; say(VOICE.humpHard); } break;
       case 'papers': pendingEvidence = e.missing.includes('permit') ? 'no_permit' : 'no_insurance'; say(e.missing.includes('permit') ? VOICE.noPermit : VOICE.noInsurance); break;
       case 'swap_start': say(VOICE.swapStart); break;
         case 'win': say(VOICE.win); break;

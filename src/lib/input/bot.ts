@@ -3,6 +3,7 @@ import { LANE_COUNT, LANE_X, SLOW_VEHICLES, isOncomingLane, laneAt } from '../co
 import type { Level } from '../core/levels';
 import { CHECK_TIME, GATE_BEFORE, KIND_SPEC, REFILL_SPEED, STOP_SPEED, TRAP_ESCAPE, type Input, type State, type Throttle } from '../core/sim';
 import { gauge } from '../core/energy';
+import { HUMP_SOFT, humpsFor } from '../core/humps';
 import { stationAt } from '../core/zones';
 import { SURFACES, safeBendSpeed } from '../core/surface';
 import { isRed, zoneAt } from '../core/zones';
@@ -47,6 +48,7 @@ function speedCap(s: State, level: Level): number {
   for (const sig of level.signals) {
     if (sig.at - s.z > 0 && sig.at - s.z < 45 && isRed(s.t + (sig.at - s.z) / Math.max(8, s.speed), sig.cycle, sig.red)) cap = Math.min(cap, STOP_SPEED - 3);
   }
+  for (const hz of humpsFor(level)) if (hz - s.z > -1 && hz - s.z < 30) cap = Math.min(cap, HUMP_SOFT - 1.5);
   level.checkpoints.forEach((cp, i) => {
     const gap = cp - GATE_BEFORE - s.z;
     if ((s.gateT[i] ?? 0) < CHECK_TIME && gap > -2 && gap < 80) cap = Math.min(cap, gap < 35 ? 4 : STOP_SPEED - 3); // brake early for the boom

@@ -24,6 +24,8 @@
       <circle cx="30" cy="27" r="3" /><rect x="27.5" y="30" width="5" height="10" rx="2" /><rect x="27.5" y="39" width="2" height="7" /><rect x="30.5" y="39" width="2" height="7" />
       {#if kind === 'zebra_speeding'}{#each [0, 1, 2, 3] as i}<rect x={19 + i * 7} y="47" width="4" height="2" />{/each}{:else}<circle cx="39" cy="33" r="2.4" /><rect x="37" y="35.5" width="4" height="8" rx="1.5" />{/if}
     </g>
+  {:else if kind === 'hump'}
+    <path d="M32 5 L60 56 H4 Z" fill={R} stroke-linejoin="round" /><path d="M32 17 L50 50 H14 Z" fill="#fff" /><path d="M18 46 H24 C26 36 38 36 40 46 H46" fill="none" stroke={K} stroke-width="3.5" /><path d="M24 46 C26 38 38 38 40 46 Z" fill={K} />
   {:else if kind === 'oncoming'}
     <circle cx="32" cy="32" r="29" fill={R} /><rect x="12" y="27" width="40" height="10" fill="#fff" />
   {:else if kind === 'crash'}

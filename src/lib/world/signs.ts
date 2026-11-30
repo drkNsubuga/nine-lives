@@ -1,4 +1,5 @@
 import type { Level } from '../core/levels';
+import { humpsFor } from '../core/humps';
 
 /**
  * Road signs placed from the level data, drawn in the Ugandan style: Uganda's Traffic Signs Manual follows UK and
@@ -8,7 +9,7 @@ import type { Level } from '../core/levels';
 export type SignKind =
   | 'bendLeft' | 'bendRight' | 'hairpinLeft' | 'hairpinRight' | 'slippery' | 'gravel' | 'uneven' | 'steepDown' | 'steepUp'
   | 'pedestrianCrossing' | 'children' | 'crossroad' | 'signals' | 'police' | 'stop' | 'giveWay' | 'speed30' | 'speed50'
-  | 'filling' | 'animals' | 'roadworks';
+  | 'filling' | 'animals' | 'roadworks' | 'hump';
 
 export interface SignInfo {
   /** What the narrator says the first time the rider passes one. */
@@ -37,6 +38,7 @@ export const SIGN_INFO: Record<SignKind, SignInfo> = {
   filling: { name: 'Filling station', advice: 'Fuel and charge ahead.' },
   animals: { name: 'Animals on the road', advice: 'They cross without warning.' },
   roadworks: { name: 'Road works', advice: 'Slow down. Workers and loose ground.' },
+  hump: { name: 'Road hump', advice: 'Slow right down before it.' },
 };
 
 export interface PlacedSign {
@@ -74,6 +76,7 @@ export function signsFor(level: Level): PlacedSign[] {
     if (z.kind === 'junction') add('giveWay', z.at + 2, RIGHT);
   }
   for (const s of level.signals) add('signals', s.at - 60);
+  for (const h of humpsFor(level)) add('hump', h - 35, RIGHT);
   for (const c of level.checkpoints) { add('police', c - 70); add('stop', c - 6); }
   for (const st of level.stations) if (st.kind !== 'police') add('filling', st.at - 60);
   if ((level.spawnWeights.animal ?? 0) > 0) add('animals', Math.min(level.length - 50, 180));

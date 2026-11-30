@@ -4,6 +4,7 @@ import { DEFAULT_LEVEL, type Level } from './levels';
 import { DEFAULT_LOADOUT } from './loadout';
 
 const none = Object.fromEntries(Object.keys(DEFAULT_LEVEL.spawnWeights).map((k) => [k, 0])) as Level['spawnWeights'];
+none.helmet = 1; // an all-zero table falls back to potholes
 const lv: Level = { ...DEFAULT_LEVEL, zones: [], signals: [], stations: [], ambushes: [], checkpoints: [200], spawnWeights: none };
 const boom = 200 - GATE_BEFORE;
 const ride = (s: State, secs: number, throttle: 'go' | 'stop' | 'none') => {

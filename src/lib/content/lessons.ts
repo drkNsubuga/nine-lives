@@ -6,7 +6,7 @@ export interface Source {
   url: string;
   retrieved: string;
 }
-export type LessonKey = SpawnKind | HitKind | RuleId | 'zone' | 'papers';
+export type LessonKey = SpawnKind | HitKind | RuleId | 'zone' | 'papers' | 'hump';
 export interface Lesson {
   key: LessonKey;
   /** One short line (<= 12 words) shown during the ride. */
@@ -86,14 +86,16 @@ export const LESSONS: Record<LessonKey, Lesson> = {
     'Overtaking carelessly is prohibited, and so is driving along the road shoulders. Pass with room, on the right.', ULRC),
   papers: L('papers', 'Permit and insurance', 'Carry your permit. Keep your insurance valid.',
     'Every driver must hold a valid driving licence and valid motor insurance, and carry a copy of the licence. A police officer may stop you and ask for both.', ULRC),
-  oncoming: L('oncoming', 'Riding against traffic', 'Keep left. The right lane is for oncoming traffic.',
-    'Uganda drives on the left. Drifting into another lane and overtaking carelessly are prohibited: only use the right lane to pass, and only when it is clear.', ULRC),
+  oncoming: L('oncoming', 'Riding against traffic', 'Keep left. The two right lanes carry oncoming traffic.',
+    'Uganda drives on the left. Drifting into another lane and overtaking carelessly are prohibited: pass in the right-hand lane of your own side, and never cross the centre line into oncoming traffic.', ULRC),
   speeding: L('speeding', 'Speeding at junctions', 'Mpola. Slow down at the junction.', // TODO(review-lg)
     'Driving beyond the speed limit is a crime. Every 1% rise in average speed raises fatal crash risk by about 4%.', WHO),
   school_speeding: L('school_speeding', 'Speeding near schools', 'School ahead. Go slowly. Watch for people.',
     'Speed decides how badly people are hurt. Fatal crash risk climbs about 4% for every 1% rise in average speed.', WHO),
   zebra_speeding: L('zebra_speeding', 'Zebra crossings', 'Stop for people on the crossing.',
     'Driving without stopping for pedestrians at a zebra crossing is prohibited.', ULRC),
+  hump: L('hump', 'Speed humps', 'Hump ahead. Walking pace over it.',
+    'Humps stand where people cross: schools, crossings, trading centres. Hit one fast and you lose control. Every 1% rise in average speed raises fatal crash risk by about 4%.', WHO),
   zone: L('zone', 'Haunted junctions', 'Ghosts ahead. Slow to thirty.',
     'Every 1% rise in average speed raises fatal crash risk by about 4%.', WHO),
 };

@@ -13,9 +13,9 @@
   const LABEL: Record<PenaltyKind, string> = {
     crash: 'Crashed into traffic', hit: 'Hit something on the road', robbed: 'Robbed', redlight: 'Ran a red light', checkpoint: 'Rode through a police checkpoint',
     left_overtake: 'Passed on the left', speeding: 'Speeding at a junction', school_speeding: 'Speeding near a school', zebra_speeding: 'Too fast at a zebra crossing',
-    oncoming: 'Rode against traffic', no_permit: 'No driving permit', no_insurance: 'No insurance',
+    oncoming: 'Rode against traffic', hump: 'Too fast over a speed hump', no_permit: 'No driving permit', no_insurance: 'No insurance',
   };
-  const lessonOf = (k: PenaltyKind) => (k === 'crash' || k === 'hit' ? lessonForHit(result.worst) : k === 'robbed' ? LESSONS.snatcher : k === 'no_permit' || k === 'no_insurance' ? LESSONS.papers : LESSONS[k]);
+  const lessonOf = (k: PenaltyKind) => (k === 'crash' || k === 'hit' ? lessonForHit(result.worst) : k === 'hump' ? LESSONS.hump : k === 'robbed' ? LESSONS.snatcher : k === 'no_permit' || k === 'no_insurance' ? LESSONS.papers : LESSONS[k]);
   const costs = $derived(penaltySummary(result.log));
   const shot = (k: string) => result.evidence.find((e) => e.kind === k)?.image;
   let zoom = $state<string | null>(null);

@@ -5,6 +5,7 @@ import { assets } from '../assets/loader';
 import type { Level } from '../core/levels';
 import { isRed } from '../core/zones';
 import { CHECK_TIME, GATE_BEFORE } from '../core/sim';
+import { HUMP_DEPTH, humpsFor } from '../core/humps';
 import type { PathModel } from '../world/path';
 import { mergeStatic } from './models';
 import { Builder } from './geo';
@@ -107,6 +108,27 @@ export class Furniture {
     }
     addInstances('cone', { height: 0.9 }, cones);
     addInstances('barrier', { length: 3 }, barriers);
+
+    // speed humps: a low rounded ridge across all four lanes, painted in yellow and black bands (one draw call for all)
+    const humps = humpsFor(level);
+    if (humps.length) {
+      const hb = new Builder();
+      for (let i = 0; i < 14; i++) {
+        const x = -6.3 + 0.45 + i * 0.9;
+        const col = i % 2 ? 0x111114 : 0xe8b923;
+        hb.box(0.9, 0.06, HUMP_DEPTH, col, x, 0, 0);
+        hb.box(0.9, 0.06, HUMP_DEPTH * 0.6, col, x, 0.06, 0);
+      }
+      const humpGeo = hb.build();
+      const humpMat = new MeshBasicMaterial({ vertexColors: true });
+      this.geos.push(humpGeo);
+      this.mats.push(humpMat);
+      const im = new InstancedMesh(humpGeo, humpMat, humps.length);
+      humps.forEach((z, i) => im.setMatrixAt(i, mat(path, z, 0)));
+      im.frustumCulled = false;
+      this.group.add(im);
+      this.calls++;
+    }
 
     // painted stop lines and zebra stripes
     const lineGeo = new PlaneGeometry(6, 0.45); lineGeo.rotateX(-Math.PI / 2);

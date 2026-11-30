@@ -4,7 +4,7 @@ import type { PathModel } from '../world/path';
 import { signsFor, type PlacedSign, type SignKind } from '../world/signs';
 import { toThree } from './road';
 
-const KINDS: SignKind[] = ['bendLeft', 'bendRight', 'hairpinLeft', 'hairpinRight', 'slippery', 'gravel', 'uneven', 'steepDown', 'steepUp', 'pedestrianCrossing', 'children', 'crossroad', 'signals', 'police', 'stop', 'giveWay', 'speed30', 'speed50', 'filling', 'animals', 'roadworks'];
+const KINDS: SignKind[] = ['bendLeft', 'bendRight', 'hairpinLeft', 'hairpinRight', 'slippery', 'gravel', 'uneven', 'steepDown', 'steepUp', 'pedestrianCrossing', 'children', 'crossroad', 'signals', 'police', 'stop', 'giveWay', 'speed30', 'speed50', 'filling', 'animals', 'roadworks', 'hump'];
 const COLS = 8;
 const CELL = 128;
 const ROWS = Math.ceil(KINDS.length / COLS);
@@ -70,6 +70,12 @@ function draw(g: G, k: SignKind): void {
       g.fillStyle = BLACK; g.fillRect(48, 62, 34, 12); g.fillRect(54, 55, 20, 9);
       g.beginPath(); g.arc(54, 76, 5, 0, Math.PI * 2); g.arc(76, 76, 5, 0, Math.PI * 2); g.fill();
       for (const [x, y] of [[40, 88], [48, 94], [36, 96], [86, 90], [92, 96], [80, 96]] as const) { g.beginPath(); g.arc(x, y, 2.6, 0, Math.PI * 2); g.fill(); }
+      break;
+    }
+    case 'hump': {
+      triangle(g);
+      g.fillStyle = BLACK; g.fillRect(30, 90, 68, 5);
+      g.beginPath(); g.moveTo(44, 92); g.quadraticCurveTo(64, 58, 84, 92); g.closePath(); g.fill();
       break;
     }
     case 'uneven': {
