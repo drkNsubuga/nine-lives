@@ -13,3 +13,17 @@ coverage
 # NOTE: never ignore .kiro/ (Kiroween rule)
 .assets-cache
 scripts/_shot.mjs
+
+# Working notes kept locally, not part of the submission (drafts, prompts, scripts for the video and posts)
+docs/00-CONCEPT.md
+docs/AI_BACKDROPS.md
+docs/AUDIO_GUIDE.md
+docs/BLOG.md
+docs/DEMO_SCRIPT.md
+docs/DEVPOST.md
+docs/KIRO_PROMPT_UGANDAN_WORLD.md
+docs/MASTER_PROMPT.md
+docs/SOCIAL.md
+docs/SUBMISSION_CHECKLIST.md
+docs/optional/
+
