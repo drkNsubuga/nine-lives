@@ -46,8 +46,12 @@
   </button>
 {/if}
 <section class="end fadein" class:win={result.won} aria-labelledby="t">
+  {#if !result.won}
+    <svg class="risen" viewBox="0 0 100 120" aria-hidden="true"><path d="M50 8 c14 0 22 11 22 25 c0 9 -4 15 -7 19 l12 26 c4 9 2 20 -2 30 l-6 -8 l-5 10 l-6 -9 l-4 10 l-4 -10 l-6 9 l-5 -10 l-6 8 c-4 -10 -6 -21 -2 -30 l12 -26 c-3 -4 -7 -10 -7 -19 c0 -14 8 -25 22 -25 z" /></svg>
+  {/if}
   <div class="card">
     <header class="head">
+      <p class="epitaph">{result.won ? 'Home before the last lantern' : 'Here the lanterns went out'}</p>
       <h2 id="t">{result.won ? 'Delivered' : 'You joined the ghosts'}</h2>
       <p class="score"><b>{result.score}</b> <span>pts</span>{#if result.best}<em class="best">new best</em>{/if}</p>
       {#if result.won}<p class="stars" aria-label="{stars} of 3 stars">{'★'.repeat(stars)}<span class="off">{'☆'.repeat(3 - stars)}</span></p>{/if}
@@ -98,6 +102,7 @@
       </div>
       <p class="real">Real riders don't get nine lives.</p>
     </footer>
+    <span class="candle l" aria-hidden="true"></span><span class="candle r" aria-hidden="true"></span>
   </div>
 </section>
 
@@ -108,11 +113,27 @@
   .end.win { background: radial-gradient(ellipse at center, #3a2a1acc, #1a1428f2); }
   .card { position: relative; width: min(100%, 40rem); height: min(100%, 46rem); min-height: 0; display: flex; flex-direction: column; gap: clamp(6px, 1.4dvh, 12px); text-align: center;
     padding: clamp(24px, 5dvh, 40px) clamp(12px, 3vw, 24px) clamp(8px, 2dvh, 18px); border: 1px solid color-mix(in srgb, var(--bone) 28%, transparent);
-    border-radius: 46% 46% 12px 12px / 16% 16% 12px 12px; background: linear-gradient(180deg, #232738, #12141f); box-shadow: 0 0 80px #000, inset 0 0 40px #0008; }
+    border-radius: 46% 46% 12px 12px / 16% 16% 12px 12px;
+    /* a headstone: weathered granite, moss at the foot, lit from the side by a lantern */
+    background: radial-gradient(ellipse at 20% 10%, #ffffff10, transparent 50%), radial-gradient(ellipse at 80% 100%, #2f4a3266, transparent 45%),
+      repeating-radial-gradient(circle at 30% 40%, #ffffff05 0 1px, transparent 1px 3px), linear-gradient(180deg, #3a3d44, #24262c 55%, #18191d);
+    box-shadow: 0 0 80px #000, inset 0 0 40px #000a, inset 0 -18px 30px #0d1a0f99; }
   .card::before { content: ''; position: absolute; left: 50%; top: 10px; width: 6px; height: 20px; margin-left: -3px; background: var(--lantern); border-radius: 3px; box-shadow: 0 0 18px var(--lantern); animation: flicker 4s infinite; }
-  .win .card { background: linear-gradient(180deg, #4a3a2e, #241a2a); }
+  .win .card { background: radial-gradient(ellipse at 50% 0%, #ffb5472a, transparent 55%), repeating-radial-gradient(circle at 30% 40%, #ffffff05 0 1px, transparent 1px 3px), linear-gradient(180deg, #4a4038, #2a2420); }
+  /* engraved lettering: cut into the stone, light catching the lower edge */
+  h2, .score b, .epitaph { text-shadow: 0 -1px 0 #000c, 0 1px 0 #ffffff22; }
+  .epitaph { font: italic .9rem var(--font-display); letter-spacing: .12em; text-transform: uppercase; opacity: .7; }
+  .candle { position: absolute; bottom: -2px; width: 10px; height: 26px; border-radius: 2px; background: linear-gradient(#efe6cf, #b9ad90); box-shadow: 0 0 14px #ffb54766; }
+  .candle::after { content: ''; position: absolute; left: 1px; top: -13px; width: 8px; height: 13px; border-radius: 50% 50% 40% 40%; background: radial-gradient(#fff6c8, #ffb547 60%, #ff7a2a00 72%); filter: drop-shadow(0 0 6px #ffb547); animation: flicker 3s infinite; }
+  .candle.l { left: 14px; } .candle.r { right: 14px; height: 20px; }
+  .risen { position: absolute; left: 50%; bottom: 12%; width: min(46vw, 40dvh); transform: translateX(-50%); pointer-events: none; animation: rise 5s ease-out forwards; }
+  @media (min-aspect-ratio: 4/3) { .risen { left: 84%; width: min(22vw, 46dvh); } }
+  .risen path { fill: #dff7f1; opacity: .4; filter: drop-shadow(0 0 22px #7fe0d0); }
+  @keyframes rise { 0% { opacity: 0; transform: translate(-50%, 30%) scale(.8); } 40% { opacity: 1; } 100% { opacity: .55; transform: translate(-50%, -38%) scale(1.05); } }
+  @media (prefers-reduced-motion: reduce) { .risen { animation: none; opacity: .4; transform: translate(-50%, -30%); } .candle::after { animation: none; } }
   .head, .foot { flex: none; }
   .card > :global(.paged) { flex: 1 1 auto; min-height: 5rem; }
+  .card { z-index: 1; }
 
   h2 { font-size: clamp(1.4rem, min(6vw, 6.5dvh), 2.4rem); line-height: 1.1; color: var(--lantern); text-shadow: 0 0 22px #ffb54766; }
   p { margin: 0; }
@@ -135,7 +156,8 @@
   .ch, .lessonbox h3 { font-size: .85rem; letter-spacing: .1em; text-transform: uppercase; color: var(--ghost); margin: 0 0 6px; text-align: left; }
   .ch { display: flex; justify-content: space-between; } .ch span { color: var(--ember); letter-spacing: 0; }
   .costs { list-style: none; padding: 0; margin: 0; text-align: left; }
-  .costs li { break-inside: avoid; display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; gap: 8px; padding: 5px 8px; margin-bottom: 6px; border-radius: 10px; background: #ffffff0a; border: 1px solid #ff5a3c33; }
+  .costs li { break-inside: avoid; display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; gap: 8px; padding: 5px 8px; margin-bottom: 6px; border-radius: 8px; background: #0000002e; border: 1px solid #00000055; box-shadow: inset 0 1px 3px #000a, 0 1px 0 #ffffff14; }
+  .ev img { filter: sepia(.55) contrast(1.1); } /* evidence like an old photograph */
   .what { min-width: 0; display: grid; gap: 1px; }
   .what b { font-size: .92rem; line-height: 1.2; }
   .what small { opacity: .8; font: italic .82rem/1.25 var(--font-display); } .what a { color: var(--ghost); }
@@ -159,7 +181,7 @@
   .zoom img { width: min(92vw, 720px); max-height: 80dvh; object-fit: contain; border-radius: 10px; }
 
   /* short screens: tighter summary */
-  @media (max-height: 700px) { .real { display: none; } .lanterns { display: none; } }
+  @media (max-height: 700px) { .real { display: none; } .lanterns { display: none; } .epitaph { display: none; } }
   /* wide and short (phones on their side, small laptops): summary on the left, report on the right, buttons underneath */
   @media (min-aspect-ratio: 5/4) and (max-height: 640px) {
     .card { width: min(100%, 52rem); display: grid; grid-template-columns: minmax(13rem, 17rem) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; column-gap: 16px;
