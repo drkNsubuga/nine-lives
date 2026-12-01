@@ -166,7 +166,7 @@
       {#if snap.kmh > 50 && !snap.paused}<div class="streaks" style="opacity:{Math.min(0.5, (snap.kmh - 50) / 40)}" aria-hidden="true"></div>{/if}
       {#if level.theme === 'ridge' && settings.quality !== 'low'}<RainDrops speed={snap.paused ? 0 : snap.kmh / 3.6} />{/if}
       {#key hurt}<div class="vignette" class:pulse={hurt > 0} aria-hidden="true"></div>{/key}
-      {#if !snap.paused}<DreadVeil level={snap.dread} cause={snap.dreadCause} blackSpot={snap.blackSpot} respected={snap.respected} {reduced} />{/if}
+      {#if !snap.paused}<DreadVeil level={snap.dread} cause={snap.dreadCause} blackSpot={snap.blackSpot} respected={snap.respected} {reduced} scare={snap.scare} nod={snap.nod} />{/if}
       <Hud {snap} {hurt} onmute={toggleMute} onpause={() => game?.pause()} />
       <Mirrors behind={snap.behind} warn={snap.warnBehind} side="left" />
       <Mirrors behind={snap.behind} warn={snap.warnBehind} side="right" />

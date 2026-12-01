@@ -16,6 +16,8 @@ export const VOICE = {
   helmet: L('helmet', 'A helmet. A lantern relights.', 3),
   helmetSaved: L('helmet_saved', 'Your helmet took that one.', 5),
   zoneJunction: L('zone_junction', 'Ghosts ahead. Slow to thirty.', 6),
+  ghostScare: L('ghost_scare', 'Too fast. Someone died here going that fast.', 9),
+  ghostNod: L('ghost_nod', 'You slowed for them. They let you pass.', 6),
   blackSpot: L('black_spot', 'Black spot. People have died here. Slow to thirty.', 7),
   zoneSchool: L('zone_school', 'School zone. Go slowly.', 6),
   zoneZebra: L('zone_zebra', 'Zebra crossing. Stop for people.', 6),

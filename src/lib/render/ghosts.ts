@@ -26,7 +26,33 @@ export class Ghosts {
     scene.add(this.group);
   }
 
-  update(simZ: number, t: number, inZone: boolean, dt: number): void {
+  /**
+   * The black-spot moment: at every haunted junction one ghost walks into the headlight, into the rider's lane.
+   * Ride in under the limit and it turns to the rider, bows its head and steps back to the verge, fading. Ride in fast
+   * and it does not move aside: it rushes at the rider (the game adds the scare).
+   */
+  private crosser(zone: { at: number }, simZ: number, riderX: number, respected: boolean, t: number): { lat: number; z: number; sink: number; yaw: number } | null {
+    const at = zone.at + 6;
+    const rel = at - simZ;
+    if (rel > 60 || rel < -6) return null;
+    const walkIn = Math.min(1, Math.max(0, (60 - rel) / 30)); // from the left verge into the lane, as the rider comes near
+    let lat = -8 + (riderX + 8) * walkIn;
+    let z = at, sink = 0, yaw = Math.PI / 2; // walking across the road
+    if (rel < 22) {
+      yaw = 0; // turns to face the rider
+      if (respected) {
+        const k = Math.min(1, (22 - rel) / 12);
+        sink = 0.25 * Math.min(1, k * 2); // bows
+        lat = riderX + (-8.5 - riderX) * Math.max(0, k * 1.4 - 0.4); // and steps back to the verge
+      } else {
+        z = simZ + Math.max(1.2, rel * 0.45); // comes at the rider
+      }
+    }
+    lat += Math.sin(t * 2) * 0.05;
+    return { lat, z, sink, yaw };
+  }
+
+  update(simZ: number, t: number, inZone: boolean, dt: number, riderX = 0, respected = true): void {
     const L = this.level;
     let gi = 0, si = 0, nearest = Infinity;
     const q = new Quaternion(), e = new Euler(), one = new Vector3(1, 1, 1);
@@ -51,6 +77,13 @@ export class Ghosts {
           this.creatures.place('ghost', gi++, p.x, p.y + terrainOffset(L.id, zz, lat) + 0.25 + bob, p.z, p.yaw + (side > 0 ? -Math.PI / 2 : Math.PI / 2) + Math.sin(t + k) * 0.1, dt);
         }
       }
+    }
+    for (const zone of L.zones) {
+      if (zone.kind !== 'junction' || gi >= this.creatures.capacity('ghost')) continue;
+      const c = this.crosser(zone, simZ, riderX, respected, t);
+      if (!c) continue;
+      const p = toThree(this.path, c.z, c.lat);
+      this.creatures.place('ghost', gi++, p.x, p.y + 0.15 - c.sink, p.z, p.yaw + Math.PI + c.yaw, dt);
     }
     this.creatures.finish('ghost');
     // seen from afar they are clear; up close they thin out, as if they were never there
