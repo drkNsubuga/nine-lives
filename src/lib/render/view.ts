@@ -143,7 +143,7 @@ export class GameView {
     this.pools = new LightPools(this.scene, this.path, this.level.id, this.theme.id, ts.segmentsAhead, wet);
     this.pools.mesh.visible = opts.tier !== 'low';
     this.backdrops = new Backdrops(this.scene, this.horizonCol, opts.tier);
-    this.fx = new HauntFx(this.scene, this.level, this.path, opts.tier);
+    this.fx = new HauntFx(this.scene, this.level, this.path, opts.tier, this.theme.rain);
     this.bike.setBright(!!opts.brightLight);
     this.resize();
   }
@@ -237,7 +237,7 @@ export class GameView {
     this.hemi.groundColor.copy(this.tmpA.setHex(this.theme.hemiGround).lerp(this.tmpB.setHex(DAWN.hemiGround), d).lerp(this.tmpB.setHex(DAY.hemiGround), day));
     this.hemi.intensity = lerp(lerp(this.theme.hemiIntensity, DAWN.hemiIntensity, d), this.theme.rain ? DAY.hemiRain : DAY.hemiIntensity, day) * (1 - this.spotK * 0.35);
     this.daySky = day;
-    this.sun.intensity = day * (this.theme.rain ? 1.1 : 2.6);
+    this.sun.intensity = day * (this.theme.rain ? 1.4 : 3.2);
     this.sun.visible = day > 0.01;
     this.renderer.toneMappingExposure = 1.15 + day * 0.3;
 
@@ -256,6 +256,8 @@ export class GameView {
     this.props.update(s.z);
     this.halos.update(s.z);
     this.pools.update(s.z);
+    this.pools.mesh.visible = this.tier !== 'low' && this.daySky < 0.5;
+    this.halos.points.visible = this.daySky < 0.5;
     this.hazards.update(s.hazards, this.t, running ? dt : 0);
     const zn = zoneAt(s.z + 25, this.level) ?? zoneAt(s.z, this.level);
     this.ghosts.update(s.z, this.t, inZone, running ? dt : 0, s.x, !zn || s.speed <= zn.limit + 0.5);
@@ -284,7 +286,7 @@ export class GameView {
     const cp = toThree(this.path, s.z - 7.2, this.camX);
     const lp = toThree(this.path, s.z + 14, s.x * 0.5 + s.vx * 0.5);
     this.camera.position.set(cp.x + sh, cp.y + 3.5 + Math.abs(sh) * 0.4, cp.z);
-    if (this.sun.visible) { this.sun.position.set(cp.x - 40, cp.y + 80, cp.z + 30); this.sun.target.position.set(cp.x, cp.y, cp.z - 20); }
+    if (this.sun.visible) { this.sun.position.set(cp.x - 36, cp.y + 26, cp.z - 90); this.sun.target.position.set(cp.x, cp.y, cp.z); }
     this.camera.lookAt(lp.x, lp.y + 1.3, lp.z);
     this.roll = lerp(this.roll, s.sliding && !this.opts.reducedMotion ? Math.max(-0.08, Math.min(0.08, -s.vx * 0.02)) : 0, Math.min(1, dt * 6));
     this.camera.rotateZ(this.roll);
@@ -293,6 +295,7 @@ export class GameView {
     if (flash > 0) this.horizonCol.lerp(this.tmpB.setHex(0x8aa0c8), flash * 0.6);
     this.zenithCol.setHex(0x03040a).lerp(this.tmpB.setHex(0x5a7bd8), d * 0.9).lerp(this.tmpB.setHex(DAY.zenith), this.daySky);
     this.backdrops.update(this.camera.position.x, this.camera.position.z);
+    this.backdrops.look(this.horizonCol, this.daySky);
     this.dome.update(this.camera.position.x, this.camera.position.y, this.camera.position.z, this.t, this.horizonCol, this.zenithCol, this.daySky);
     // speed widens the view a little and the camera bobs; both are off with reduced motion
     if (!this.opts.reducedMotion) {
