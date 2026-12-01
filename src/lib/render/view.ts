@@ -1,4 +1,4 @@
-import { ACESFilmicToneMapping, Color, type CubeTexture, FogExp2, HemisphereLight, Object3D, PerspectiveCamera, Scene, SRGBColorSpace, WebGLRenderer } from 'three';
+import { ACESFilmicToneMapping, Color, type CubeTexture, DirectionalLight, FogExp2, HemisphereLight, Object3D, PerspectiveCamera, Scene, SRGBColorSpace, WebGLRenderer } from 'three';
 import type { Level } from '../core/levels';
 import type { State } from '../core/sim';
 import { sectionAt, surfaceAt } from '../core/surface';
@@ -7,6 +7,7 @@ import { buildPath, type PathModel } from '../world/path';
 import { DAWN, themeFor, type Theme } from '../world/themes';
 import { assets } from '../assets/loader';
 import { Backdrops, Halos, LightPools, SkyDome } from './atmosphere';
+import { HauntFx } from './hauntfx';
 import { Bike } from './bike';
 import { Furniture } from './furniture';
 import { Ghosts, Sky } from './ghosts';
@@ -21,6 +22,8 @@ import { Spray } from './spray';
 import { Terrain } from './terrain';
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+/** Overcast tropical daylight (the rainy road stays grey and wet). */
+const DAY = { fogColor: 0xbfd2dc, fogRain: 0x8e9aa2, hemiSky: 0xeaf4ff, hemiGround: 0x7a6a4a, hemiIntensity: 2.1, hemiRain: 1.4, zenith: 0x5c8fd6 } as const;
 
 export interface ViewOptions {
   canvas: HTMLCanvasElement;
@@ -55,6 +58,7 @@ export class GameView {
   private spray: Spray;
   private halos: Halos;
   private dome: SkyDome;
+  private fx: HauntFx;
   private heading = 0;
   private envTex: CubeTexture | null = null;
   private backdrops: Backdrops;
@@ -68,6 +72,13 @@ export class GameView {
   private scale = 1;
   private t = 0;
   private dawn = 0;
+  /** Daylight ride (Settings > Time of day). Blends in over a second so switching mid-ride is smooth. */
+  private day = 0;
+  private dayWanted = 0;
+  setDay(on: boolean): void { this.dayWanted = on ? 1 : 0; }
+  private daySky = 0;
+  /** Daylight: a warm sun from high on the left, off at night (no cost then: intensity 0). */
+  private sun!: DirectionalLight;
   private fogMul = 1;
   private dreadK = 0;
   private spotK = 0;
@@ -106,7 +117,8 @@ export class GameView {
     this.fog = new FogExp2(this.theme.fogColor, this.theme.fogDensity);
     this.scene.fog = this.fog;
     this.hemi = new HemisphereLight(this.theme.hemiSky, this.theme.hemiGround, this.theme.hemiIntensity);
-    this.scene.add(this.hemi, this.bike.group);
+    this.sun = new DirectionalLight(0xfff2d8, 0);
+    this.scene.add(this.hemi, this.sun, this.sun.target, this.bike.group);
 
     const ts = TIERS[opts.tier];
     this.road = new Road(this.scene, this.level, this.path, this.theme);
@@ -122,7 +134,7 @@ export class GameView {
     this.grade(opts.tier);
     this.sky = new Sky(this.scene, ts.stars);
     this.halos = new Halos(this.scene, this.path, this.level.id, this.theme.id, ts.segmentsAhead);
-    this.dome = new SkyDome(this.scene, this.theme.fogColor, 0x03040a, opts.tier !== 'low');
+    this.dome = new SkyDome(this.scene, this.theme.fogColor, 0x03040a, opts.tier !== 'low', assets.texture('sky-night'), assets.texture('sky-day'));
     const bodaSrc = assets.raw('boda');
     if (bodaSrc) this.bike.useModel(bodaSrc, !!opts.hq);
     // PBR models need something to reflect: the same tiny night environment the wet roads use
@@ -131,6 +143,7 @@ export class GameView {
     this.pools = new LightPools(this.scene, this.path, this.level.id, this.theme.id, ts.segmentsAhead, wet);
     this.pools.mesh.visible = opts.tier !== 'low';
     this.backdrops = new Backdrops(this.scene, this.horizonCol, opts.tier);
+    this.fx = new HauntFx(this.scene, this.level, this.path, opts.tier);
     this.bike.setBright(!!opts.brightLight);
     this.resize();
   }
@@ -209,17 +222,24 @@ export class GameView {
     const surface = surfaceAt(this.level, s.z);
     this.fogMul = lerp(this.fogMul, inZone ? 1.7 : 1, Math.min(1, dt * 2));
     if (s.phase === 'win') this.dawn = Math.min(1, this.dawn + dt / 3);
-    const d = this.dawn;
+    this.day += Math.sign(this.dayWanted - this.day) * Math.min(Math.abs(this.dayWanted - this.day), dt);
+    const day = this.day;
+    const d = Math.max(this.dawn * (1 - day), 0);
     // dust hangs in the air on murram and gravel
     const dustFog = surface.dust ? 1.12 : 1;
     this.fog.density = lerp(this.theme.fogDensity * this.fogMul * dustFog, 0.008, d);
-    this.fog.color.setHex(this.theme.fogColor).lerp(this.dawnFog, d);
+    this.fog.color.setHex(this.theme.fogColor).lerp(this.dawnFog, d).lerp(this.tmpA.setHex(this.theme.rain ? DAY.fogRain : DAY.fogColor), day);
+    this.fog.density = lerp(this.fog.density, this.theme.rain ? 0.011 : 0.0065, day);
     this.fog.density *= 1 + this.dreadK * 0.9 + this.spotK * 0.6;
     this.fog.color.lerp(this.tmpB.setHex(0x1c3a3a), Math.min(0.7, this.dreadK * 0.5 + this.spotK * 0.45));
     (this.scene.background as Color).copy(this.fog.color);
-    this.hemi.color.copy(this.tmpA.setHex(this.theme.hemiSky).lerp(this.tmpB.setHex(DAWN.hemiSky), d));
-    this.hemi.groundColor.copy(this.tmpA.setHex(this.theme.hemiGround).lerp(this.tmpB.setHex(DAWN.hemiGround), d));
-    this.hemi.intensity = lerp(this.theme.hemiIntensity, DAWN.hemiIntensity, d) * (1 - this.spotK * 0.35);
+    this.hemi.color.copy(this.tmpA.setHex(this.theme.hemiSky).lerp(this.tmpB.setHex(DAWN.hemiSky), d).lerp(this.tmpB.setHex(DAY.hemiSky), day));
+    this.hemi.groundColor.copy(this.tmpA.setHex(this.theme.hemiGround).lerp(this.tmpB.setHex(DAWN.hemiGround), d).lerp(this.tmpB.setHex(DAY.hemiGround), day));
+    this.hemi.intensity = lerp(lerp(this.theme.hemiIntensity, DAWN.hemiIntensity, d), this.theme.rain ? DAY.hemiRain : DAY.hemiIntensity, day) * (1 - this.spotK * 0.35);
+    this.daySky = day;
+    this.sun.intensity = day * (this.theme.rain ? 1.1 : 2.6);
+    this.sun.visible = day > 0.01;
+    this.renderer.toneMappingExposure = 1.15 + day * 0.3;
 
     const laneVel = (s.x - this.lastX) / Math.max(dt, 1e-3);
     this.lastX = s.x;
@@ -241,6 +261,7 @@ export class GameView {
     this.ghosts.update(s.z, this.t, inZone, running ? dt : 0, s.x, !zn || s.speed <= zn.limit + 0.5);
     this.furniture.update(s.t);
     this.furniture.gates(s.gateT, dt);
+    this.fx.update(s.z, this.t, this.dreadK, this.spotK, this.daySky);
     // lightning: two quick white flicks, then a fading glow over the hills
     let flash = 0;
     if (this.lightningT >= 0) {
@@ -263,15 +284,16 @@ export class GameView {
     const cp = toThree(this.path, s.z - 7.2, this.camX);
     const lp = toThree(this.path, s.z + 14, s.x * 0.5 + s.vx * 0.5);
     this.camera.position.set(cp.x + sh, cp.y + 3.5 + Math.abs(sh) * 0.4, cp.z);
+    if (this.sun.visible) { this.sun.position.set(cp.x - 40, cp.y + 80, cp.z + 30); this.sun.target.position.set(cp.x, cp.y, cp.z - 20); }
     this.camera.lookAt(lp.x, lp.y + 1.3, lp.z);
     this.roll = lerp(this.roll, s.sliding && !this.opts.reducedMotion ? Math.max(-0.08, Math.min(0.08, -s.vx * 0.02)) : 0, Math.min(1, dt * 6));
     this.camera.rotateZ(this.roll);
-    this.sky.update(this.camera.position, lerp(this.theme.starAlpha, 0, d), bw.yaw);
+    this.sky.update(this.camera.position, lerp(this.theme.starAlpha, 0, Math.max(d, this.daySky)), bw.yaw);
     this.horizonCol.copy(this.fog.color);
     if (flash > 0) this.horizonCol.lerp(this.tmpB.setHex(0x8aa0c8), flash * 0.6);
-    this.zenithCol.setHex(0x03040a).lerp(this.tmpB.setHex(0x5a7bd8), d * 0.9);
+    this.zenithCol.setHex(0x03040a).lerp(this.tmpB.setHex(0x5a7bd8), d * 0.9).lerp(this.tmpB.setHex(DAY.zenith), this.daySky);
     this.backdrops.update(this.camera.position.x, this.camera.position.z);
-    this.dome.update(this.camera.position.x, this.camera.position.y, this.camera.position.z, this.t, this.horizonCol, this.zenithCol);
+    this.dome.update(this.camera.position.x, this.camera.position.y, this.camera.position.z, this.t, this.horizonCol, this.zenithCol, this.daySky);
     // speed widens the view a little and the camera bobs; both are off with reduced motion
     if (!this.opts.reducedMotion) {
       const base = this.camera.aspect < 0.8 ? 78 : 62;
@@ -297,6 +319,7 @@ export class GameView {
     this.sky.dispose();
     this.halos.dispose();
     this.dome.dispose();
+    this.fx.dispose();
     this.backdrops.dispose();
     this.pools.dispose();
     this.envTex?.dispose();
