@@ -5,8 +5,7 @@
   import Board from './screens/Board.svelte';
   import Play from './screens/Play.svelte';
   import GhostLight from './lib/ui/GhostLight.svelte';
-  import SettingsDialog from './lib/ui/SettingsDialog.svelte';
-  import { profile, settings, ui } from './lib/settings.svelte';
+    import { profile, settings, ui } from './lib/settings.svelte';
   import { untrack } from 'svelte';
   import { soundFor, uiAudio } from './lib/audio/ui';
 
@@ -19,6 +18,9 @@
   // rider school: decided when a route is entered (not mid-ride, so the result screen stays up)
   const owes = (r: { name: string; params: URLSearchParams }) => ['play', 'daily', 'ride'].includes(r.name) && (profile.school.stage === 'quiz' || (profile.school.stage === 'learner' && !(r.name === 'play' && r.params.get('learner') === '1')));
   let gate = $state(false);
+  // the settings dialog loads the first time it is opened (keeps the first-load menu small), then stays mounted
+  let settingsWanted = $state(false);
+  $effect(() => { if (ui.settingsOpen) settingsWanted = true; });
   $effect(() => { const r = route; gate = untrack(() => owes(r)); });
   $effect(() => {
     const on = () => (route = parse());
@@ -87,4 +89,4 @@
   <Menu />
 {/if}
 {#key route.name}<div class="fogpass" aria-hidden="true"></div>{/key}
-<SettingsDialog />
+{#if settingsWanted}{#await import('./lib/ui/SettingsDialog.svelte') then m}<m.default />{/await}{/if}
