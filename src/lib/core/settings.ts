@@ -2,7 +2,8 @@ export type SoundChoice = 'ask' | 'sound' | 'silent';
 export type CaptionMode = 'auto' | 'on' | 'off';
 export type Quality = 'auto' | 'low' | 'medium' | 'high';
 export type MotionMode = 'system' | 'reduced' | 'full';
-export type ThemeChoice = 'night' | 'dawn';
+/** Time of day for the ride: the haunted night (default) or daylight. ('dawn' from older saves reads as day.) */
+export type ThemeChoice = 'night' | 'day';
 
 export interface Settings {
   v: 1;
@@ -59,7 +60,7 @@ export function parseSettings(raw: string | null): Settings {
       dataLight: o.dataLight === true,
       haptics: typeof o.haptics === 'boolean' ? o.haptics : d.haptics,
       motion: pick(o.motion, ['system', 'reduced', 'full'], d.motion),
-      theme: pick(o.theme, ['night', 'dawn'], d.theme),
+      theme: o.theme === 'dawn' ? 'day' : pick(o.theme, ['night', 'day'], d.theme),
       customMusic: typeof o.customMusic === 'string' ? o.customMusic.slice(0, 120) : null,
       customMusicOn: typeof o.customMusicOn === 'boolean' ? o.customMusicOn : d.customMusicOn,
       lastLevel: typeof o.lastLevel === 'number' && [1, 2, 3].includes(o.lastLevel) ? o.lastLevel : d.lastLevel,
