@@ -1,3 +1,4 @@
+import { assets } from '../assets/loader';
 import { AdditiveBlending, BufferGeometry, Float32BufferAttribute, LineBasicMaterial, LineSegments, Points, PointsMaterial, type Scene } from 'three';
 
 /**
@@ -12,7 +13,7 @@ export class HeavyRain {
   private pos: Float32BufferAttribute;
   private splash: Points;
   private splashGeo = new BufferGeometry();
-  private splashMat = new PointsMaterial({ color: 0xcfe6f0, size: 0.14, transparent: true, opacity: 0.6, depthWrite: false, blending: AdditiveBlending });
+  private splashMat = new PointsMaterial({ map: assets.texture('fx-spark'), color: 0xcfe6f0, size: 0.3, transparent: true, opacity: 0.6, depthWrite: false, blending: AdditiveBlending });
   private splashPos: Float32BufferAttribute;
   private n: number;
   private m: number;
