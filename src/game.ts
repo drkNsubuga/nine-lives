@@ -175,7 +175,7 @@ export async function startGame(o: GameOptions): Promise<GameHandle> {
   const controls = new Controls();
   controls.haptics = !reduced && settings.haptics;
   const unbindKeys = bindKeyboard(controls);
-  const unbindSwipe = bindSwipe(o.canvas, controls);
+  const unbindSwipe = bindSwipe(o.root, controls, () => settings.touch !== 'buttons' && !paused);
   const audio = new AudioEngine();
   // captions appear when the narrator actually starts the line, so text and voice stay together
   const voice = new Voice({ onStart: () => audio.duck(true), onEnd: () => audio.duck(false), onLine: (l) => { if (captionsVisible(settings, audio.soundOn, voice.available)) o.onWhisper(l.text); } });

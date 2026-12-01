@@ -69,6 +69,7 @@
   .why { position: absolute; left: 50%; top: 20%; transform: translateX(-50%); margin: 0; display: grid; gap: 2px; text-align: center; pointer-events: none;
     font-family: var(--font-display); color: #e6f6f2; text-shadow: 0 0 12px #7fe0d0, 0 2px 4px #000; opacity: calc(0.4 + var(--d) * 0.6); letter-spacing: .04em; }
   .why span { font-size: clamp(.9rem, 2.4vmin, 1.1rem); font-style: italic; opacity: .85; }
+  @media (max-aspect-ratio: 3/4) { .why { top: 52%; } }
   .why b { font: 600 clamp(1.15rem, 4vmin, 1.7rem) var(--font-title); letter-spacing: .12em; text-transform: uppercase; color: #fff; }
   .scare { position: absolute; inset: 0; pointer-events: none; display: grid; place-items: end center; background: radial-gradient(ellipse at 50% 60%, #cfe9e355, #02060600 60%); animation: scare 1.1s ease-out forwards; }
   .scare .fig { height: 96%; aspect-ratio: 1 / 2; opacity: .9; }

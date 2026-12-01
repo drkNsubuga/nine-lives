@@ -4,6 +4,8 @@ export type Quality = 'auto' | 'low' | 'medium' | 'high';
 export type MotionMode = 'system' | 'reduced' | 'full';
 /** Time of day for the ride: the haunted night (default) or daylight. ('dawn' from older saves reads as day.) */
 export type ThemeChoice = 'night' | 'day';
+/** Phone controls: gestures (hold to ride, swipe to steer and brake) or on-screen buttons. */
+export type TouchChoice = 'swipe' | 'buttons';
 
 export interface Settings {
   v: 1;
@@ -23,6 +25,7 @@ export interface Settings {
   haptics: boolean;
   motion: MotionMode;
   theme: ThemeChoice;
+  touch: TouchChoice;
   /** Name of the player's own background track, if one is loaded. */
   customMusic: string | null;
   customMusicOn: boolean;
@@ -32,7 +35,7 @@ export interface Settings {
 
 export const DEFAULT_SETTINGS: Settings = {
   v: 1, sound: 'ask', master: 1, music: 0.7, sfx: 0.9, voice: 1, voiceOn: true, voiceUri: null,
-  captions: 'auto', quality: 'auto', dataLight: false, haptics: true, motion: 'system', theme: 'night', customMusic: null, customMusicOn: true, lastLevel: 2,
+  captions: 'auto', quality: 'auto', dataLight: false, haptics: true, motion: 'system', theme: 'night', touch: 'swipe', customMusic: null, customMusicOn: true, lastLevel: 2,
 };
 
 const KEY = 'nine-lives:settings';
@@ -61,6 +64,7 @@ export function parseSettings(raw: string | null): Settings {
       haptics: typeof o.haptics === 'boolean' ? o.haptics : d.haptics,
       motion: pick(o.motion, ['system', 'reduced', 'full'], d.motion),
       theme: o.theme === 'dawn' ? 'day' : pick(o.theme, ['night', 'day'], d.theme),
+    touch: pick(o.touch, ['swipe', 'buttons'], d.touch),
       customMusic: typeof o.customMusic === 'string' ? o.customMusic.slice(0, 120) : null,
       customMusicOn: typeof o.customMusicOn === 'boolean' ? o.customMusicOn : d.customMusicOn,
       lastLevel: typeof o.lastLevel === 'number' && [1, 2, 3].includes(o.lastLevel) ? o.lastLevel : d.lastLevel,

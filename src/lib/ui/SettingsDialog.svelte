@@ -142,6 +142,9 @@
       <label class="row"><span>Motion</span>
         <select bind:value={settings.motion}><option value="system">Follow device</option><option value="reduced">Reduced</option><option value="full">Full</option></select>
       </label>
+      <label class="row"><span>Phone controls</span>
+        <select bind:value={settings.touch}><option value="swipe">Gestures (hold, swipe)</option><option value="buttons">Buttons</option></select>
+      </label>
       <label class="row"><span>Time of day</span>
         <select bind:value={settings.theme}><option value="night">Night (haunted)</option><option value="day">Day</option></select>
       </label>
@@ -151,7 +154,7 @@
     {#if tab === 'keys'}
     <div id="set-keys" role="tabpanel" aria-labelledby="tab-keys">
       <h3>Keyboard shortcuts</h3>
-      <p class="hint">Touch: swipe for lanes, hold GO or SLOW (hold SLOW longer to stop), FLASH and SOS buttons.</p>
+      <p class="hint">Touch (gestures): hold anywhere to ride, lift to coast, swipe left or right to change lane, swipe down and hold to brake. FLASH and SOS are buttons. Buttons mode: ◀ ▶, SLOW and GO.</p>
       <h4>Riding</h4>
       <dl class="keys">{#each RIDING_KEYS as k}<dt>{k.keys}</dt><dd>{k.does}</dd>{/each}</dl>
       <h4>Game</h4>

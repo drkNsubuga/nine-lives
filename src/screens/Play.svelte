@@ -179,7 +179,7 @@
       <Whisper text={whisper.text} id={whisper.id} {cue} />
       <button class="skip" onclick={() => game?.skipTutorial()}>Skip tips</button>
       {#if hint}<button class="hint" onclick={() => { game?.resumeAudio(); hint = false; }} aria-label="Turn sound on">🔈 Tap for sound</button>{/if}
-      <TouchPad controls={game.controls} ready={snap.flashReady} sosLeft={snap.sos} />
+      <TouchPad controls={game.controls} ready={snap.flashReady} sosLeft={snap.sos} mode={settings.touch} braking={snap.kmh > 0 && game.controls.slow} />
       {#if snap.paused && !result}<PauseOverlay onresume={() => game?.resume()} onrestart={again} onsettings={openSettings} />{/if}
     {/if}
     {#if result}<Overlay {result} onagain={again} onannounce={(k) => game?.announce(k)} />{/if}
