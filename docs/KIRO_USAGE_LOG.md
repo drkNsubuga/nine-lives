@@ -41,3 +41,9 @@ Evidence for `KIRO_USAGE.md`. Newest first.
 - Checkpoint boom: the sim holds the rider and all vehicles at it until the rider has stood within 40 m for 5 s. Three new tests (cannot ride through, opens after the wait and checks papers, traffic waits both ways).
 - Bugs found: the first frame's time step could be negative (rAF timestamp older than performance.now()), which threw the chase camera to the wrong side of the road; the old animal-call trigger (any animal within 30 m) let an off-screen dog bark while a cow crossed in front.
 - Balance (cautious bot): 100%, 98%, 85% wins. 106 tests.
+## 2026-11-30 (Mon), v3.5 the haunting teaches
+- Used the Devpost MCP server to read the Kiroween 2026 judging criteria (Potential Impact, Technological Implementation, Design, Innovation/Idea, Presentation) and dates (submissions close 2026-12-04 22:00 UTC) before planning.
+- Design rule: every haunting effect must come from real danger. One pure function (core/dread.ts) scores the danger; fog, colour drain, heartbeat, hands, whispers and the carved warning all read from it. Four tests, including a property test that it stays in 0..1 on every road for every bot.
+- Screenshots drove the tuning: the first heartbeat pulse washed the screen red (toned to a dark crimson edge); the hands were stretched into white bars by a non-uniform SVG (one fixed-aspect SVG per hand); the warning overlapped the surface badge (moved up); the results report was clipped (now a headstone with paged lines).
+- Budget: the first-load menu reached 60.0 KB; the settings dialog now loads on first open (57.1 KB).
+- Lesson: run headless browser checks one at a time; parallel Chromium instances on SwiftShader time out.
