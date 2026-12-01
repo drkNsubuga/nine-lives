@@ -141,8 +141,8 @@
       <label class="row"><span>Motion</span>
         <select bind:value={settings.motion}><option value="system">Follow device</option><option value="reduced">Reduced</option><option value="full">Full</option></select>
       </label>
-      <label class="row"><span>Theme</span>
-        <select bind:value={settings.theme}><option value="night">Night</option><option value="dawn">Dawn</option></select>
+      <label class="row"><span>Time of day</span>
+        <select bind:value={settings.theme}><option value="night">Night (haunted)</option><option value="day">Day</option></select>
       </label>
     </div>
     {/if}

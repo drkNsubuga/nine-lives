@@ -192,6 +192,7 @@ export async function startGame(o: GameOptions): Promise<GameHandle> {
     voice.volume = s.voice * s.master;
     voice.uri = s.voiceUri;
     controls.haptics = !reduced && s.haptics;
+    view.setDay(s.theme === 'day');
   };
   applySettings(settings);
 
