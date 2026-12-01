@@ -17,7 +17,7 @@ export default defineConfig({
         display: 'standalone',
         icons: [{ src: 'icons/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any maskable' }],
       },
-      workbox: { globPatterns: ['**/*.{js,css,html,svg,glb,mp3,m4a,woff2}'] },
+      workbox: { globPatterns: ['**/*.{js,css,html,svg,glb,mp3,m4a,woff2,webp}'] },
     }),
   ],
   build: { target: 'es2022', chunkSizeWarningLimit: 600 },

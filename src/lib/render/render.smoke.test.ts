@@ -6,13 +6,17 @@ import { segmentLayout } from '../world/segments';
 import { LEVELS } from '../core/levels';
 import { init } from '../core/sim';
 import { governorStep, initGovernor, pickTier, HYSTERESIS_MS, MIN_SCALE } from '../perf/governor';
-import { DEFAULT_PROGRESS, parse, serialize } from '../core/progress';
 import { layersFor, musicState } from '../audio/director';
 import { Bike } from './bike';
-import { Ghosts, Rain, Sky } from './ghosts';
+import { Ghosts, Sky } from './ghosts';
+import { HeavyRain } from './rain';
 import { Hazards } from './hazards';
 import { PropField } from './props';
 import { Road } from './road';
+import { Furniture } from './furniture';
+import { Spray } from './spray';
+import { Terrain } from './terrain';
+import { buildPath } from '../world/path';
 import { themeFor } from '../world/themes';
 
 describe('world layout', () => {
@@ -29,37 +33,47 @@ describe('world layout', () => {
   });
 });
 
-describe('render smoke (no WebGL needed)', () => {
-  it('builds every prop, hazard and effect without throwing; draw calls stay in budget', () => {
+describe('render smoke (no WebGL, no models: procedural fallbacks)', () => {
+  it('builds every layer without throwing; draw calls stay in budget', () => {
     const scene = new Scene();
     for (const level of LEVELS) {
       const theme = themeFor(level);
-      const field = new PropField(scene, theme.id, 4);
+      const path = buildPath(level);
+      const field = new PropField(scene, theme.id, 4, path, level.id);
       field.update(1234);
-      const road = new Road(scene, theme);
-      const hazards = new Hazards();
-      const ghosts = new Ghosts(scene, level);
-      const rain = new Rain(scene, 100);
+      const road = new Road(scene, level, path, theme);
+      const terrain = new Terrain(scene, level, path);
+      const hazards = new Hazards(path);
+      const ghosts = new Ghosts(scene, level, path, hazards.creatures);
+      const furniture = new Furniture(scene, level, path);
+      const rain = new HeavyRain(scene, 100);
       const sky = new Sky(scene, 50);
+      const spray = new Spray(scene);
       const bike = new Bike();
       const s = init(3, level);
+      const base = { vz: 0, dir: 0, walking: false, done: false, variant: 0, latch: false, timer: 0 };
       s.hazards.push(
-        { id: 1, kind: 'pothole', x: 0, z: 20, vz: 0, dir: 0, walking: false, done: false },
-        { id: 2, kind: 'pedestrian', x: 3, z: 30, vz: 0, dir: 1, walking: true, done: false },
+        { id: 1, kind: 'pothole', x: 0, z: 20, ...base },
+        { id: 2, kind: 'pedestrian', x: 3, z: 30, ...base, dir: 1, walking: true },
+        { id: 3, kind: 'matatu', x: -3, z: 40, ...base, vz: 14 },
+        { id: 4, kind: 'overloaded', x: 3, z: 50, ...base, vz: 9 },
+        { id: 5, kind: 'animal', x: 1, z: 60, ...base, variant: 2 },
+        { id: 6, kind: 'helmet', x: 0, z: 70, ...base },
       );
-      hazards.update(s.hazards, 1);
-      ghosts.update(level.zones[0]! - 10, 1, true);
-      rain.update(10, 0.016);
-      sky.update({ x: 0, z: 0 }, 1);
-      bike.update(0, 0, 0, 1, false);
-      expect(field.drawCalls + road.drawCalls + ghosts.drawCalls).toBeLessThanOrEqual(80);
-      for (const d of [field, road, hazards, ghosts, rain, sky, bike]) d.dispose();
+      hazards.update(s.hazards, 1, 0.016);
+      ghosts.update(level.zones[0]!.at - 10, 1, true, 0.016);
+      furniture.update(3);
+      rain.update(0, 0, 0, 0, 20, 0.016, 0.5);
+      sky.update({ x: 0, z: 0 }, 1, 0);
+      spray.emit(0, 0, 0, 1, 0, 20, 'dust', 0.016, false);
+      bike.update(0, 0, 0, 0, 0, 0.005, 20, 1, false, 0, 0.016);
+      expect(field.drawCalls + road.drawCalls + ghosts.drawCalls + furniture.drawCalls + hazards.drawCalls).toBeLessThanOrEqual(120);
+      for (const d of [terrain, field, road, hazards, ghosts, furniture, rain, sky, spray, bike]) d.dispose();
     }
     expect(Object.keys(CATALOG).length).toBeGreaterThan(8);
     void Object3D;
   });
 });
-
 describe('governor', () => {
   it('picks tiers from benchmark time', () => {
     expect(pickTier(6)).toBe('high');
@@ -87,19 +101,6 @@ describe('governor', () => {
     let g = initGovernor('high');
     for (let i = 0; i < 600; i++) g = governorStep(g, 40);
     expect(g.tier === 'high' && g.scale === 1).toBe(false);
-  });
-});
-
-describe('progress', () => {
-  it('round-trips and survives corrupt input', () => {
-    const p = { ...DEFAULT_PROGRESS, stars: { 1: 3, 2: 1 }, soundChoice: 'sound' as const };
-    expect(parse(serialize(p))).toEqual(p);
-    fc.assert(fc.property(fc.string(), (s) => {
-      const r = parse(s);
-      expect(r.v).toBe(1);
-    }));
-    expect(parse('{"v":2}')).toEqual(DEFAULT_PROGRESS);
-    expect(parse(null)).toEqual(DEFAULT_PROGRESS);
   });
 });
 

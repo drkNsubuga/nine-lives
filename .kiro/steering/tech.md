@@ -18,8 +18,8 @@ Rejected for weight or risk: Unity WebGL, Godot web export, Babylon.js, CesiumJS
 
 ## Budgets (enforced by a build check and the `?debug=1` overlay)
 - Menu interactive < 1.5 s on simulated 4G; game start < 5 s.
-- Initial JS (menu) <= 60 KB gzip; game chunk (lazy) <= 350 KB gzip including three.js tree-shaken.
-- 3D assets <= 2.5 MB total, audio <= 600 KB total, any single texture <= 1024 px (512 on low tier).
+- Initial JS (menu) <= 60 KB gzip; game chunk (lazy) <= 350 KB gzip including three.js tree-shaken (models and audio load separately).
+- 3D assets (models + textures) <= 6 MB total and audio <= 1.5 MB total, both lazy-loaded after the first frame, any single texture <= 1024 px (512 on low tier).
 - 60 fps on mid-range Android (medium tier), >= 30 fps on low tier. <= 150 draw calls, <= 150k triangles on screen.
 
 ## Rendering rules

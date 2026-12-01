@@ -53,6 +53,8 @@ export function createMusic(m: Mixer) {
   pulseGain.connect(m.music);
 
   let layers = layersFor('calm');
+  let enabled = true;
+  let lastState: MusicState = 'calm';
   let timer = 0;
   let running = true;
   const beat = 60 / 72;
@@ -87,7 +89,7 @@ export function createMusic(m: Mixer) {
   }
   let beatN = 0;
   function schedule(): void {
-    if (!running || ctx.state !== 'running') return;
+    if (!running || !enabled || ctx.state !== 'running') return;
     const t = ctx.currentTime + 0.05;
     if (layers.pulse > 0.1 && beatN % 2 === 0) pulse(t);
     if (layers.melody > 0.05 && beatN % 4 === 0 && Math.random() < 0.55 * layers.melody + 0.1) pluck(t);
@@ -96,7 +98,9 @@ export function createMusic(m: Mixer) {
   timer = window.setInterval(schedule, beat * 1000);
 
   function set(state: MusicState): void {
+    lastState = state;
     layers = layersFor(state);
+    if (!enabled) return;
     ramp(padGain.gain, 0.5 * layers.pad, ctx, 0.8);
     ramp(swell.gain, layers.swell * 0.8, ctx, 1.2);
     ramp(pulseGain.gain, layers.pulse * 0.5, ctx, 0.6);
@@ -105,6 +109,12 @@ export function createMusic(m: Mixer) {
   set('calm');
   return {
     set,
+    /** Turn the built-in music off (a custom track is playing) or back on. */
+    setEnabled(on: boolean) {
+      enabled = on;
+      if (!on) { ramp(padGain.gain, 0, ctx, 0.4); ramp(swell.gain, 0, ctx, 0.4); ramp(pulseGain.gain, 0, ctx, 0.4); }
+      else set(lastState);
+    },
     stop() {
       running = false;
       window.clearInterval(timer);

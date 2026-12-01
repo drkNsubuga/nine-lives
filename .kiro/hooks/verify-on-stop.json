@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Verify and log on stop",
+      "trigger": "Stop",
+      "description": "When the agent finishes a turn, run strict type checks and all tests, then refresh the docs stats. Works from the repo root or its parent folder.",
+      "action": {
+        "type": "command",
+        "command": "node -e \"const f=require('fs').existsSync('scripts/hook-run.mjs')?'scripts/hook-run.mjs':'src/scripts/hook-run.mjs';require('child_process').execFileSync('node',[f,'verify'],{stdio:'inherit'})\"",
+        "timeout": 180
+      }
+    }
+  ]
+}
