@@ -1,10 +1,11 @@
-import { AdditiveBlending, BufferGeometry, CircleGeometry, Euler, Float32BufferAttribute, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, PlaneGeometry, Points, PointsMaterial, Quaternion, Scene, Vector3 } from 'three';
+import { Sprite, SpriteMaterial, SphereGeometry, AdditiveBlending, BufferGeometry, CircleGeometry, Euler, Float32BufferAttribute, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, PlaneGeometry, Points, PointsMaterial, Quaternion, Scene, Vector3 } from 'three';
 import type { Level } from '../core/levels';
 import type { PathModel } from '../world/path';
 import { palette as P } from '../world/palette';
 import type { Creatures } from './creatures';
 import { toThree } from './road';
 import { terrainOffset } from '../world/terrain';
+import { assets } from '../assets/loader';
 
 /** Haunted junction visuals: teal glow strips at both ends and bobbing ghost figures at the roadside. */
 export class Ghosts {
@@ -110,8 +111,10 @@ export class Sky {
   readonly group = new Group();
   private starMat = new PointsMaterial({ color: 0xdfe8ff, size: 1.6, sizeAttenuation: false, transparent: true, fog: false, depthWrite: false });
   private geo = new BufferGeometry();
-  private moonGeo = new CircleGeometry(7, 28);
-  private moonMat = new MeshBasicMaterial({ color: 0xf3ecd2, fog: false });
+  // a real moon: the Solar System Scope map (CC-BY) on a sphere, with a soft halo
+  private moonGeo = new SphereGeometry(7, 32, 16);
+  private moonMat = new MeshBasicMaterial({ color: 0xfff6e0, fog: false, map: assets.texture('sky-moon') });
+  private haloMat = new SpriteMaterial({ map: assets.texture('fx-wisp'), color: 0xdfe8ff, transparent: true, opacity: 0.55, blending: AdditiveBlending, depthWrite: false, fog: false });
   private moon: Mesh;
 
   constructor(scene: Scene, count: number) {
@@ -129,14 +132,18 @@ export class Sky {
     pts.frustumCulled = false;
     this.moon = new Mesh(this.moonGeo, this.moonMat);
     this.moon.position.set(-90, 110, -260);
-    this.group.add(pts, this.moon);
+    const halo = new Sprite(this.haloMat);
+    halo.scale.set(60, 60, 1);
+    halo.position.copy(this.moon.position);
+    this.group.add(pts, halo, this.moon);
     scene.add(this.group);
   }
 
   update(camPos: { x: number; z: number }, alpha: number, yaw: number): void {
     this.group.position.set(camPos.x, 0, camPos.z);
     this.group.rotation.y = yaw;
-    this.starMat.opacity = alpha;
+    this.starMat.opacity = alpha * 0.6; // the photographed sky has its own stars; these add a little twinkle
+    this.haloMat.opacity = 0.55 * alpha;
     this.moon.lookAt(camPos.x, 8, camPos.z);
   }
 

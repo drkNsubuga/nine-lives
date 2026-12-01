@@ -1,5 +1,5 @@
 import {
-  AdditiveBlending, BackSide, BufferGeometry, CanvasTexture, ClampToEdgeWrapping, Color, CylinderGeometry, DoubleSide, Euler, Float32BufferAttribute, InstancedMesh, Matrix4, Mesh, Quaternion, Vector3, PlaneGeometry, MeshBasicMaterial, Object3D, Points, PointsMaterial, ShaderMaterial, SphereGeometry, type Scene,
+  AdditiveBlending, BackSide, BufferGeometry, CanvasTexture, ClampToEdgeWrapping, Color, CylinderGeometry, DoubleSide, Euler, Float32BufferAttribute, InstancedMesh, Matrix4, Mesh, Quaternion, Vector3, PlaneGeometry, MeshBasicMaterial, Object3D, Points, PointsMaterial, RepeatWrapping, ShaderMaterial, SphereGeometry, type Scene, type Texture,
 } from 'three';
 import type { PathModel } from '../world/path';
 import { segmentLayout } from '../world/segments';
@@ -188,15 +188,19 @@ export class SkyDome {
   private mat: ShaderMaterial;
   readonly mesh: Mesh;
 
-  constructor(scene: Scene, horizon: number, zenith: number, clouds: boolean) {
+  constructor(scene: Scene, horizon: number, zenith: number, clouds: boolean, night: Texture | null = null, dayTex: Texture | null = null) {
+    for (const t of [night, dayTex]) if (t) { t.wrapS = RepeatWrapping; t.wrapT = ClampToEdgeWrapping; t.needsUpdate = true; }
+    if (night && !dayTex) dayTex = night;
     this.mat = new ShaderMaterial({
       side: BackSide,
       depthWrite: false,
       fog: false,
-      uniforms: { uHorizon: { value: new Color(horizon) }, uZenith: { value: new Color(zenith) }, uTime: { value: 0 }, uClouds: { value: clouds ? 1 : 0 } },
+      uniforms: { uHorizon: { value: new Color(horizon) }, uZenith: { value: new Color(zenith) }, uTime: { value: 0 }, uClouds: { value: clouds ? 1 : 0 },
+        uNight: { value: night }, uDayTex: { value: dayTex }, uPhoto: { value: night ? 1 : 0 }, uDay: { value: 0 }, uYaw: { value: 0 } },
       vertexShader: 'varying vec3 vDir; void main() { vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
       fragmentShader: `
         varying vec3 vDir; uniform vec3 uHorizon; uniform vec3 uZenith; uniform float uTime; uniform float uClouds;
+        uniform sampler2D uNight; uniform sampler2D uDayTex; uniform float uPhoto; uniform float uDay; uniform float uYaw;
         float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
         float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
         void main() {
@@ -207,6 +211,16 @@ export class SkyDome {
             float c = smoothstep(0.52, 0.85, n(uv) * 0.6 + n(uv * 2.3) * 0.4);
             col = mix(col, uHorizon * 1.5 + 0.02, c * 0.5 * (1.0 - t * 0.5));
           }
+          if (uPhoto > 0.5) {
+            // photographed sky (Poly Haven, CC0), equirectangular; the night photo is dimmed to moonlight,
+            // and the haze toward the horizon is the fog colour, so the land fades into it
+            vec2 uv = vec2(atan(vDir.z, vDir.x) / 6.2831853 + 0.5 + uYaw, asin(clamp(vDir.y, -1.0, 1.0)) / 3.1415927 + 0.5);
+            vec3 night = texture2D(uNight, uv).rgb * 0.55;
+            vec3 day = texture2D(uDayTex, uv).rgb;
+            vec3 photo = mix(night, day, uDay);
+            float haze = 1.0 - smoothstep(-0.02, 0.22, vDir.y);
+            col = mix(photo, uHorizon, haze * 0.85);
+          }
           gl_FragColor = vec4(col, 1.0);
         }`,
     });
@@ -216,8 +230,9 @@ export class SkyDome {
     scene.add(this.mesh);
   }
 
-  update(camX: number, camY: number, camZ: number, t: number, horizon: Color, zenith: Color): void {
+  update(camX: number, camY: number, camZ: number, t: number, horizon: Color, zenith: Color, day = 0): void {
     this.mesh.position.set(camX, camY, camZ);
+    this.mat.uniforms.uDay!.value = day;
     this.mat.uniforms.uTime!.value = t;
     (this.mat.uniforms.uHorizon!.value as Color).copy(horizon);
     (this.mat.uniforms.uZenith!.value as Color).copy(zenith);
