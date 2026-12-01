@@ -1,3 +1,4 @@
+import { assets } from '../assets/loader';
 import { AdditiveBlending, BufferGeometry, Color, Float32BufferAttribute, Points, PointsMaterial, type Scene } from 'three';
 
 const N = 160;
@@ -5,7 +6,7 @@ const N = 160;
 /** Dust (murram, gravel) and mud/water splashes thrown up behind the bike. Render-only randomness. */
 export class Spray {
   private geo = new BufferGeometry();
-  private mat = new PointsMaterial({ size: 0.5, vertexColors: true, transparent: true, opacity: 0.75, depthWrite: false, blending: AdditiveBlending });
+  private mat = new PointsMaterial({ size: 0.9, map: assets.texture('fx-dust'), vertexColors: true, transparent: true, opacity: 0.75, depthWrite: false, blending: AdditiveBlending });
   private pos = new Float32Array(N * 3);
   private col = new Float32Array(N * 3);
   private vel = new Float32Array(N * 3);
