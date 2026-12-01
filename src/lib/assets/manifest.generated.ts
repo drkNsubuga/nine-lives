@@ -10,7 +10,7 @@ export const GENERATED: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/sound-effects",
-    "note": "generated 2026-11-29; plan: free (attribution to elevenlabs.io required); 0.5s; prompt: Very short soft glass tick, quiet, like a tiny lantern bell touched once, dry"
+    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); 0.5s; prompt: Very short soft glass tick, quiet, like a tiny lantern bell touched once, dry"
   },
   {
     "id": "ui-select",
@@ -20,7 +20,7 @@ export const GENERATED: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/sound-effects",
-    "note": "generated 2026-11-29; plan: free (attribution to elevenlabs.io required); 0.8s; prompt: Short warm wooden pluck with a soft bell overtone, calm confirm sound, quick decay"
+    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); 0.8s; prompt: Short warm wooden pluck with a soft bell overtone, calm confirm sound, quick decay"
   },
   {
     "id": "ui-back",
@@ -30,7 +30,7 @@ export const GENERATED: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/sound-effects",
-    "note": "generated 2026-11-29; plan: free (attribution to elevenlabs.io required); 0.8s; prompt: Short soft descending two-note wooden tap, gentle cancel sound, quiet"
+    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); 0.8s; prompt: Short soft descending two-note wooden tap, gentle cancel sound, quiet"
   },
   {
     "id": "ui-tab",
@@ -40,7 +40,7 @@ export const GENERATED: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/sound-effects",
-    "note": "generated 2026-11-29; plan: free (attribution to elevenlabs.io required); 0.5s; prompt: Tiny dry wooden click, like a bead on a string, very short"
+    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); 0.5s; prompt: Tiny dry wooden click, like a bead on a string, very short"
   },
   {
     "id": "ui-buy",
@@ -50,7 +50,7 @@ export const GENERATED: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/sound-effects",
-    "note": "generated 2026-11-29; plan: free (attribution to elevenlabs.io required); 1.2s; prompt: Three soft rising metallic chimes like small brass coins, warm, short tail"
+    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); 1.2s; prompt: Three soft rising metallic chimes like small brass coins, warm, short tail"
   },
   {
     "id": "ui-equip",
@@ -60,7 +60,7 @@ export const GENERATED: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/sound-effects",
-    "note": "generated 2026-11-29; plan: free (attribution to elevenlabs.io required); 0.6s; prompt: Soft leather strap and buckle click with a muted thump, short"
+    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); 0.6s; prompt: Soft leather strap and buckle click with a muted thump, short"
   },
   {
     "id": "ui-open",
@@ -70,7 +70,7 @@ export const GENERATED: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/sound-effects",
-    "note": "generated 2026-11-29; plan: free (attribution to elevenlabs.io required); 1s; prompt: Airy soft whoosh of a lantern door opening with a faint low hum, short"
+    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); 1s; prompt: Airy soft whoosh of a lantern door opening with a faint low hum, short"
   },
   {
     "id": "ui-close",
@@ -80,7 +80,7 @@ export const GENERATED: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/sound-effects",
-    "note": "generated 2026-11-29; plan: free (attribution to elevenlabs.io required); 0.8s; prompt: Airy soft reverse whoosh of a lantern door closing, short, low"
+    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); 0.8s; prompt: Airy soft reverse whoosh of a lantern door closing, short, low"
   },
   {
     "id": "ui-start",
@@ -90,7 +90,7 @@ export const GENERATED: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/sound-effects",
-    "note": "generated 2026-11-29; plan: free (attribution to elevenlabs.io required); 2.5s; prompt: A small 125cc motorcycle kick-starting, coughing twice then catching and idling, close microphone, outdoors at night"
+    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); 2.5s; prompt: A small 125cc motorcycle kick-starting, coughing twice then catching and idling, close microphone, outdoors at night"
   },
   {
     "id": "ui-error",
@@ -100,7 +100,7 @@ export const GENERATED: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/sound-effects",
-    "note": "generated 2026-11-29; plan: free (attribution to elevenlabs.io required); 0.6s; prompt: Short muted soft double buzz, gentle error tone, not harsh"
+    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); 0.6s; prompt: Short muted soft double buzz, gentle error tone, not harsh"
   },
   {
     "id": "actor-matatu",
@@ -110,7 +110,7 @@ export const GENERATED: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/sound-effects",
-    "note": "generated 2026-11-29; plan: free (attribution to elevenlabs.io required); 5s; prompt: A white Toyota minibus matatu engine at moderate speed on a road at night, diesel-petrol rumble, steady, seamless loop"
+    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); 5s; prompt: A white Toyota minibus matatu engine at moderate speed on a road at night, diesel-petrol rumble, steady, seamless loop"
   },
   {
     "id": "actor-taxi",
@@ -120,7 +120,7 @@ export const GENERATED: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/sound-effects",
-    "note": "generated 2026-11-29; plan: free (attribution to elevenlabs.io required); 5s; prompt: A small saloon taxi car engine cruising at moderate speed on a road at night, steady hum, seamless loop"
+    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); 5s; prompt: A small saloon taxi car engine cruising at moderate speed on a road at night, steady hum, seamless loop"
   },
   {
     "id": "actor-bus",
@@ -130,7 +130,7 @@ export const GENERATED: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/sound-effects",
-    "note": "generated 2026-11-29; plan: free (attribution to elevenlabs.io required); 5s; prompt: A big diesel passenger bus engine rumbling at moderate speed on a road at night, deep and heavy, seamless loop"
+    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); 5s; prompt: A big diesel passenger bus engine rumbling at moderate speed on a road at night, deep and heavy, seamless loop"
   },
   {
     "id": "actor-truck",
@@ -140,7 +140,7 @@ export const GENERATED: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/sound-effects",
-    "note": "generated 2026-11-29; plan: free (attribution to elevenlabs.io required); 5s; prompt: A heavy diesel lorry engine labouring at moderate speed on a road at night, very deep rumble with turbo whistle, seamless loop"
+    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); 5s; prompt: A heavy diesel lorry engine labouring at moderate speed on a road at night, very deep rumble with turbo whistle, seamless loop"
   },
   {
     "id": "actor-tractor",
@@ -150,7 +150,7 @@ export const GENERATED: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/sound-effects",
-    "note": "generated 2026-11-29; plan: free (attribution to elevenlabs.io required); 5s; prompt: An old farm tractor diesel engine chugging slowly, low irregular thump, seamless loop"
+    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); 5s; prompt: An old farm tractor diesel engine chugging slowly, low irregular thump, seamless loop"
   },
   {
     "id": "actor-overloaded",
@@ -160,7 +160,7 @@ export const GENERATED: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/sound-effects",
-    "note": "generated 2026-11-29; plan: free (attribution to elevenlabs.io required); 5s; prompt: A small 125cc motorcycle taxi engine straining under heavy load, high buzzy two-stroke-like drone, steady, seamless loop"
+    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); 5s; prompt: A small 125cc motorcycle taxi engine straining under heavy load, high buzzy two-stroke-like drone, steady, seamless loop"
   },
   {
     "id": "actor-wrongway",
@@ -170,7 +170,7 @@ export const GENERATED: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/sound-effects",
-    "note": "generated 2026-11-29; plan: free (attribution to elevenlabs.io required); 5s; prompt: A motorcycle approaching fast head-on, engine screaming at high revs, steady, seamless loop"
+    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); 5s; prompt: A motorcycle approaching fast head-on, engine screaming at high revs, steady, seamless loop"
   },
   {
     "id": "actor-snatcher",
@@ -180,7 +180,7 @@ export const GENERATED: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/sound-effects",
-    "note": "generated 2026-11-29; plan: free (attribution to elevenlabs.io required); 5s; prompt: A rattling motorcycle engine with a loose exhaust, aggressive buzz, and slow heavy breathing underneath, steady, seamless loop"
+    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); 5s; prompt: A rattling motorcycle engine with a loose exhaust, aggressive buzz, and slow heavy breathing underneath, steady, seamless loop"
   },
   {
     "id": "actor-police",
@@ -190,7 +190,7 @@ export const GENERATED: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/sound-effects",
-    "note": "generated 2026-11-29; plan: free (attribution to elevenlabs.io required); 5s; prompt: A police patrol pickup engine idling and cruising, low steady rumble with a very faint distant radio hiss, seamless loop"
+    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); 5s; prompt: A police patrol pickup engine idling and cruising, low steady rumble with a very faint distant radio hiss, seamless loop"
   },
   {
     "id": "actor-ghost",
@@ -200,7 +200,7 @@ export const GENERATED: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/sound-effects",
-    "note": "generated 2026-11-29; plan: free (attribution to elevenlabs.io required); 6s; prompt: A soft eerie whispering chorus and a low hollow hum, calm and sad rather than scary, no screams, seamless loop"
+    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); 6s; prompt: A soft eerie whispering chorus and a low hollow hum, calm and sad rather than scary, no screams, seamless loop"
   },
   {
     "id": "sfx-dog",
@@ -210,7 +210,7 @@ export const GENERATED: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/sound-effects",
-    "note": "generated 2026-11-29; plan: free (attribution to elevenlabs.io required); 1.5s; prompt: A medium dog barking twice, outdoors at night, close, natural"
+    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); 1.5s; prompt: A medium dog barking twice, outdoors at night, close, natural"
   },
   {
     "id": "sfx-goat",
@@ -220,7 +220,7 @@ export const GENERATED: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/sound-effects",
-    "note": "generated 2026-11-29; plan: free (attribution to elevenlabs.io required); 1.5s; prompt: A goat bleating once, outdoors, close, natural"
+    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); 1.5s; prompt: A goat bleating once, outdoors, close, natural"
   },
   {
     "id": "sfx-cow",
@@ -230,6 +230,6 @@ export const GENERATED: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/sound-effects",
-    "note": "generated 2026-11-29; plan: free (attribution to elevenlabs.io required); 2.5s; prompt: A cow mooing once, long and low, outdoors, natural"
+    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); 2.5s; prompt: A cow mooing once, long and low, outdoors, natural"
   }
 ];
