@@ -86,4 +86,5 @@
 {:else}
   <Menu />
 {/if}
+{#key route.name}<div class="fogpass" aria-hidden="true"></div>{/key}
 <SettingsDialog />
