@@ -13,14 +13,14 @@ export interface Item {
 }
 
 export const ITEMS: readonly Item[] = [
-  { id: 'helmet', name: 'Good helmet', price: 150, durable: false, blurb: 'Absorbs one hit. A helmet, correctly fastened, is your best protection.' },
-  { id: 'reserve', name: 'Spare can or battery pack', price: 120, durable: false, blurb: 'A quarter tank the first time you run dry.' },
-  { id: 'powerbank', name: 'Phone power bank', price: 100, durable: false, blurb: 'Two more SOS calls.' },
-  { id: 'vest', name: 'Reflective vest', price: 250, durable: true, blurb: 'Criminals take longer to strike at night.' },
-  { id: 'tyres', name: 'Good tyres', price: 400, durable: true, blurb: 'More grip on wet, muddy and loose roads.' },
-  { id: 'headlight', name: 'Bright headlight', price: 300, durable: true, blurb: 'Your flash reaches further and recharges faster.' },
   { id: 'permit', name: 'Driving permit', price: 350, durable: true, blurb: 'The law requires a valid licence. Police check it at checkpoints. Keep it safe: snatchers take it.' },
   { id: 'insurance', name: 'Motor insurance (one ride)', price: 120, durable: false, blurb: 'Required by law. Shown at checkpoints, and halves what a crash costs you.' },
+  { id: 'helmet', name: 'Good helmet', price: 150, durable: false, blurb: 'Absorbs one hit. A helmet, correctly fastened, is your best protection.' },
+  { id: 'reserve', name: 'Spare can or battery pack', price: 120, durable: false, blurb: 'A quarter tank the first time you run dry.' },
+  { id: 'tyres', name: 'Good tyres', price: 400, durable: true, blurb: 'More grip on wet, muddy and loose roads.' },
+  { id: 'headlight', name: 'Bright headlight', price: 300, durable: true, blurb: 'Your flash reaches further and recharges faster.' },
+  { id: 'vest', name: 'Reflective vest', price: 250, durable: true, blurb: 'Criminals take longer to strike at night.' },
+  { id: 'powerbank', name: 'Phone power bank', price: 100, durable: false, blurb: 'Two more SOS calls.' },
 ];
 
 export const ITEM_IDS: readonly ItemId[] = ITEMS.map((i) => i.id);

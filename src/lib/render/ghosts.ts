@@ -144,6 +144,7 @@ export class Sky {
     this.group.rotation.y = yaw;
     this.starMat.opacity = alpha * 0.6; // the photographed sky has its own stars; these add a little twinkle
     this.haloMat.opacity = 0.55 * alpha;
+    this.moon.visible = alpha > 0.12; // no moon in daylight
     this.moon.lookAt(camPos.x, 8, camPos.z);
   }
 

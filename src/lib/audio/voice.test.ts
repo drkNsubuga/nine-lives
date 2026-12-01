@@ -13,3 +13,26 @@ describe('pickVoice', () => {
     expect(pickVoice([], null)).toBeNull();
   });
 });
+
+describe('Voice: the voice chosen in Settings is the one heard', () => {
+  it('plays the recording when no voice is chosen, and the chosen browser voice when one is', async () => {
+    const played: string[] = [];
+    const spoken: string[] = [];
+    const g = globalThis as Record<string, unknown>;
+    g.Audio = class { src: string; preload = ''; volume = 1; currentTime = 0; onended: (() => void) | null = null; onerror: (() => void) | null = null; constructor(s: string) { this.src = s; } play() { played.push(this.src); return Promise.resolve(); } pause() {} };
+    g.SpeechSynthesisUtterance = class { voice: unknown = null; lang = ''; volume = 1; rate = 1; pitch = 1; onstart: (() => void) | null = null; onend: (() => void) | null = null; onerror: (() => void) | null = null; constructor(public text: string) {} };
+    const voices = [{ name: 'Libby', lang: 'en-GB', voiceURI: 'libby' }];
+    g.speechSynthesis = { getVoices: () => voices, speak: (u: { text: string; voice: { voiceURI: string } }) => spoken.push(`${u.voice?.voiceURI}:${u.text}`), cancel() {}, addEventListener() {}, removeEventListener() {} };
+    const { Voice } = await import('./voice');
+    const { VOICE } = await import('../content/voicelines');
+    const a = new Voice();
+    a.say(VOICE.helmet);
+    expect(played.length).toBe(1);
+    expect(spoken).toEqual([]);
+    const b = new Voice();
+    b.uri = 'libby';
+    b.say(VOICE.helmet);
+    expect(spoken).toEqual([`libby:${VOICE.helmet.text}`]);
+    expect(played.length).toBe(1);
+  });
+});

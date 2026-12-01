@@ -6,8 +6,8 @@
    */
   import type { DreadCause } from '../core/dread';
   import GhostFigure from './GhostFigure.svelte';
-  interface Props { level: number; cause: DreadCause; blackSpot: number; respected: boolean; reduced: boolean; scare?: number; nod?: number }
-  let { level, cause, blackSpot, respected, reduced, scare = 0, nod = 0 }: Props = $props();
+  interface Props { level: number; cause: DreadCause; blackSpot: number; respected: boolean; reduced: boolean; scare?: number; nod?: number; day?: boolean }
+  let { level, cause, blackSpot, respected, reduced, scare = 0, nod = 0, day = false }: Props = $props();
   const WHY: Record<DreadCause, [string, string]> = {
     none: ['', ''],
     collision: ['Something in your path', 'Brake, or change lane'],
@@ -25,7 +25,7 @@
   const show = $derived(level > 0.28 && cause !== 'none');
 </script>
 
-<div class="veil" aria-hidden="true" style="--d:{level}; --s:{blackSpot}; --p:{period}s">
+<div class="veil" class:day aria-hidden="true" style="--d:{level}; --s:{blackSpot}; --p:{period}s">
   <div class="fog"></div>
   {#if !reduced && level > 0.22}<div class="beat"></div>{/if}
   {#if level > 0.5}
@@ -55,6 +55,8 @@
   .fog { position: absolute; inset: 0; opacity: calc(var(--d) * 0.95 + var(--s) * 0.25);
     background: radial-gradient(ellipse 70% 62% at 50% 52%, transparent calc(70% - var(--d) * 32%), #0a1716cc calc(92% - var(--d) * 20%), #020606f2 100%); transition: opacity .4s; }
   /* the heartbeat: a dark crimson edge that throbs, never a red wash over the road */
+  .day .fog { opacity: calc(var(--d) * 0.55 + var(--s) * 0.15); background: radial-gradient(ellipse 70% 62% at 50% 52%, transparent calc(70% - var(--d) * 32%), #dfe8ebb0 calc(92% - var(--d) * 20%), #eef3f4e0 100%); }
+  .day .drain { opacity: calc(var(--s) * .2); }
   .beat { position: absolute; inset: 0; box-shadow: inset 0 0 calc(40px + var(--d) * 70px) calc(var(--d) * 8px) #4a0606; opacity: 0; animation: beat var(--p) infinite; }
   @keyframes beat { 0% { opacity: calc(var(--d) * .75); } 16% { opacity: calc(var(--d) * .15); } 28% { opacity: calc(var(--d) * .55); } 55%, 100% { opacity: 0; } }
   .hand-wrap { position: absolute; left: 0; width: clamp(90px, 16vw, 200px); height: auto; aspect-ratio: 2; transform: translateY(-50%); filter: blur(.6px); }
@@ -67,6 +69,7 @@
   .why { position: absolute; left: 50%; top: 20%; transform: translateX(-50%); margin: 0; display: grid; gap: 2px; text-align: center; pointer-events: none;
     font-family: var(--font-display); color: #e6f6f2; text-shadow: 0 0 12px #7fe0d0, 0 2px 4px #000; opacity: calc(0.4 + var(--d) * 0.6); letter-spacing: .04em; }
   .why span { font-size: clamp(.9rem, 2.4vmin, 1.1rem); font-style: italic; opacity: .85; }
+  @media (max-aspect-ratio: 3/4) { .why { top: 52%; } }
   .why b { font: 600 clamp(1.15rem, 4vmin, 1.7rem) var(--font-title); letter-spacing: .12em; text-transform: uppercase; color: #fff; }
   .scare { position: absolute; inset: 0; pointer-events: none; display: grid; place-items: end center; background: radial-gradient(ellipse at 50% 60%, #cfe9e355, #02060600 60%); animation: scare 1.1s ease-out forwards; }
   .scare .fig { height: 96%; aspect-ratio: 1 / 2; opacity: .9; }

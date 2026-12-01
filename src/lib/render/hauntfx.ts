@@ -22,11 +22,11 @@ export class HauntFx {
   private wisps: Layer | null;
   private flies: Layer | null;
 
-  constructor(scene: Scene, private level: Level, private path: PathModel, tier: 'low' | 'medium' | 'high') {
+  constructor(scene: Scene, private level: Level, private path: PathModel, tier: 'low' | 'medium' | 'high', rain = false) {
     const k = tier === 'low' ? 0.4 : tier === 'medium' ? 0.75 : 1;
     this.mist = this.layer(assets.texture('fx-mist'), Math.round(40 * k), 7, 0x7f9c98, 0.16);
-    this.wisps = this.layer(assets.texture('fx-wisp'), Math.round(36 * k), 1.6, 0x8ff5e4, 0.9);
-    this.flies = this.layer(assets.texture('fx-spark'), Math.round(60 * k), 0.5, 0xd8ff7a, 0.9);
+    this.wisps = this.layer(assets.texture('fx-mist'), Math.round(36 * k), 1.1, 0x8ff5e4, 0.9);
+    this.flies = rain ? null : this.layer(assets.texture('fx-spark'), Math.round(60 * k), 0.5, 0xd8ff7a, 0.9);
     scene.add(this.group);
   }
 
