@@ -1,7 +1,15 @@
 # Changelog
 Conventional Commits style. Newest first. The `Keep submission docs current` hook appends entries after each spec task.
 
-## Unreleased (v3.5): the haunting teaches
+## Unreleased (v3.6): real skies, real sounds
+- feat(audio): ElevenLabs recordings play first for every sound; CC0 recordings next; the synthesiser only as the last fallback. 22 new sound prompts (engine, rain, night, thunder, heartbeat, whispers, ghost wail and shriek, crash, horn, pass-by, barrier and more) in `npm run gen:sfx`.
+- feat(render): photographed skies from Poly Haven (CC0): a starry bushveld night with the Milky Way and a partly cloudy day; a real moon (Solar System Scope, CC-BY 4.0) with a halo.
+- feat(render): rolling ground mist, will-o'-the-wisps at black spots and fireflies at the verges, plus soft dust, spray and rain splashes, all from the CC0 Kenney Particle Pack drawn with three.js points (three extra draw calls, about 10 KB of sprites, no particle library).
+- feat(settings): Time of day: Night (haunted, default) or Day, with a sun.
+- feat(haunt): ghosts are human figures (translucent, faceless); on capable devices the 3D ghosts are the scanned Renderpeople people.
+- fix(voice): the black-spot lines no longer blame the dead ("going that fast"); they point at the rider's speed.
+- fix(ui): the no-sound notice is a small "Tap for sound" chip, only when the browser blocked audio.
+- chore(repo): drafts, prompts and submission notes are kept locally and ignored.
 - feat(haunt): dread, one 0..1 number for how close the ride is to death right now (core/dread.ts, pure and tested): time to contact with whatever is in the rider's path, speed over a zone limit or the safe speed of the bend ahead, a red light or a hump ahead, the wrong side of the road, a black spot, few lanterns left. Every scare comes from it, so every scare is a real danger the rider can end by riding safely.
 - feat(haunt): what dread does: fog creeps in from the edges and turns ghost-teal, colour drains from the night, a heartbeat quickens (about 60 to 140 a minute) with a dark crimson edge pulsing in time, pale faceless hands reach in from both sides, and close to death the whispers start. A carved line names the danger and the fix ("Too fast for the bend / Brake before it, not in it"; "Wrong side of the road / Keep left"). Calm riding clears it.
 - feat(haunt): the black-spot moment: at each haunted junction a ghost walks into the headlight. Ride in under the limit and it bows and steps aside ("They let you pass"); ride in fast and it rushes you with a scream ("They died here").
