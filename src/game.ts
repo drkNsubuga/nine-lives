@@ -265,6 +265,7 @@ export async function startGame(o: GameOptions): Promise<GameHandle> {
       if (!(prevZ < at && s.z >= at)) continue;
       if (s.speed > zn.limit + 0.5) {
         scareId++;
+        audio.extra('scream', 0.9);
         audio.howl(1, 0);
         audio.cue('zoneSpeeding');
         view.hitShake();
@@ -420,7 +421,7 @@ export async function startGame(o: GameOptions): Promise<GameHandle> {
       case 'horn': if (!honked.has(e.id)) { honked.add(e.id); audio.cue('horn'); say(VOICE.taxiBehind); } break;
       case 'jam_ahead': say(VOICE.jam); break;
       case 'checkpoint_stop': say(VOICE.checkpointStop); break;
-      case 'gate_open': say(VOICE.gateOpen); break;
+      case 'gate_open': audio.extra('gate'); say(VOICE.gateOpen); break;
       case 'hump': view.hitShake(); audio.cue('pothole'); if (e.hard) { pendingEvidence = 'hump'; say(VOICE.humpHard); } break;
       case 'papers': pendingEvidence = e.missing.includes('permit') ? 'no_permit' : 'no_insurance'; say(e.missing.includes('permit') ? VOICE.noPermit : VOICE.noInsurance); break;
       case 'swap_start': say(VOICE.swapStart); break;

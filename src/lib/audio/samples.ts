@@ -8,7 +8,7 @@ export async function loadSamples(ctx: AudioContext): Promise<Samples> {
   const out: Samples = {};
   const base = import.meta.env.BASE_URL ?? './';
   await Promise.all(
-    MANIFEST.filter((e) => e.kind === 'audio' && !/^(ui|actor)-/.test(e.id)).map(async (e) => {
+    MANIFEST.filter((e) => e.kind === 'audio' && !/^(ui|actor|el)-/.test(e.id)).map(async (e) => {
       try {
         const res = await fetch(`${base}${e.file}`);
         if (!res.ok) return;

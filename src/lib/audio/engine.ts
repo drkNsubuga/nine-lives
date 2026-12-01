@@ -21,6 +21,7 @@ export interface Volumes {
 }
 
 /** Thin façade: the game never touches Web Audio directly. Works with zero samples; CC0 samples layer on top. */
+const ElevenRecorded = (name: string): string => ({ zoneSpeeding: 'heartbeat', lifeLost: 'bell', pothole: 'bump', flashclick: 'flash', sosdial: 'sos', zoneWarning: 'drone' } as Record<string, string>)[name] ?? name;
 export class AudioEngine {
   private mixer: Mixer | null = null;
   private hum: EngineHum | null = null;
@@ -87,9 +88,17 @@ export class AudioEngine {
       if (!this.mixer || this.mixer.ctx !== ctx) return;
       this.samples = s;
       const m = this.mixer;
-      if (s.engine) this.engineLoop = new LoopVoice(m, s.engine, m.sfx, 0);
-      if (s.ambience) this.bedLoop = new LoopVoice(m, s.ambience, m.ambience, 0.25);
-      if (s.rain && this.rainy) this.rainLoop = new LoopVoice(m, s.rain, m.ambience, 0.5);
+      if (s.engine && !this.el.engine) this.engineLoop = new LoopVoice(m, s.engine, m.sfx, 0);
+      if (s.ambience && !this.el.night) this.bedLoop = new LoopVoice(m, s.ambience, m.ambience, 0.25);
+      if (s.rain && this.rainy && !this.el.rain) this.rainLoop = new LoopVoice(m, s.rain, m.ambience, 0.5);
+    });
+    void loadNamed(ctx, 'el-').then((el) => {
+      if (!this.mixer || this.mixer.ctx !== ctx) return;
+      this.el = el;
+      const m = this.mixer;
+      if (el.engine) { this.engineLoop?.set(0, 1, 0.05); this.engineLoop = new LoopVoice(m, el.engine, m.sfx, 0); }
+      if (el.night) this.bedLoop = new LoopVoice(m, el.night, m.ambience, 0.25);
+      if (el.rain && this.rainy) this.rainLoop = new LoopVoice(m, el.rain, m.ambience, 0.5);
     });
     void loadNamed(ctx, 'actor-').then((s) => { if (this.actorVoices) this.actorVoices.samples = s as Partial<Record<ActorKind, AudioBuffer>>; });
     if (this.rainy) this.scheduleThunder();
@@ -189,6 +198,19 @@ export class AudioEngine {
     if (!this.muted && !this.paused) void this.mixer.ctx.resume();
   }
 
+  /** ElevenLabs recordings by sound name (public/audio/el-*.mp3, generated with npm run gen:sfx). */
+  private el: Record<string, AudioBuffer> = {};
+  /** Plays the ElevenLabs recording for a sound if there is one. */
+  private recorded(name: string, gain = 0.8, pan = 0): boolean {
+    const buf = this.el[ElevenRecorded(name)];
+    if (!buf) return false;
+    this.oneShot(buf, gain, 1, pan);
+    return true;
+  }
+
+  /** A recording with no synthesised stand-in (ghost shriek, barrier). Silent until gen:sfx has made it. */
+  extra(name: 'scream' | 'gate', gain = 0.8): void { this.recorded(name, gain); }
+
   private oneShot(buf: AudioBuffer | undefined, gain: number, rate = 1, pan = 0): void {
     const m = this.mixer;
     if (!m || !buf || this.muted) return;
@@ -206,6 +228,7 @@ export class AudioEngine {
   cue(name: SfxName): void {
     this.onCue(name);
     if (!this.mixer || this.muted) return;
+    if (this.recorded(name)) return;
     playSfx(this.mixer, name);
     if (name === 'hit') this.oneShot(this.samples.hit, 0.7, 0.85);
     if (name === 'pothole') this.oneShot(this.samples.hit, 0.45, 0.6);
@@ -222,6 +245,7 @@ ear 0..1 makes it louder as the rider closes in.
     const m = this.mixer;
     if (!m || this.muted) return;
     this.onCue('howl');
+    if (this.recorded('howl', 0.35 + 0.55 * Math.max(0, Math.min(1, near)), pan)) return;
     const t = m.ctx.currentTime + 0.02, dur = 2.8, g0 = 0.06 + 0.16 * Math.max(0, Math.min(1, near));
     const p = m.ctx.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan));
     const lp = m.ctx.createBiquadFilter(); lp.type = 'bandpass'; lp.frequency.value = 900; lp.Q.value = 1.4;
@@ -240,6 +264,12 @@ ear 0..1 makes it louder as the rider closes in.
     this.onCue('crash');
     const m = this.mixer;
     if (!m || this.muted) return;
+    if (this.recorded('crash', 1)) {
+      window.setTimeout(() => { if (this.mixer === m && !this.muted) this.recorded('heartbeat', 0.8); }, 900);
+      ramp(m.duck.gain, 0.15, m.ctx, 0.05);
+      window.setTimeout(() => { if (this.mixer === m) ramp(m.duck.gain, 1, m.ctx, 0.6); }, 1600);
+      return;
+    }
     this.oneShot(this.samples.hit, 1, 0.7);
     this.oneShot(this.samples.crunch, 0.9, 0.8);
     playSfx(m, 'hit');
@@ -255,6 +285,7 @@ ear 0..1 makes it louder as the rider closes in.
     if (!m || this.muted) return;
     const v = Math.min(1, closingSpeed / 40);
     this.onCue('passby');
+    if (this.recorded('passby', 0.25 + 0.5 * v, pan)) return;
     if (this.samples.highway) {
       const src = m.ctx.createBufferSource();
       src.buffer = this.samples.highway;
@@ -313,9 +344,9 @@ ear 0..1 makes it louder as the rider closes in.
     if (level < 0.22) { this.beatT = 0; return; }
     this.beatT += dt;
     const period = 1.0 - 0.58 * level;
-    if (this.beatT >= period) { this.beatT = 0; playSfx(m, 'zoneSpeeding'); this.onCue('zoneSpeeding'); }
+    if (this.beatT >= period) { this.beatT = 0; if (!this.recorded('heartbeat', 0.35 + 0.5 * level)) playSfx(m, 'zoneSpeeding'); this.onCue('zoneSpeeding'); }
     this.breathT += dt;
-    if (level > 0.75 && this.breathT > 5) { this.breathT = 0; playSfx(m, 'whisper'); }
+    if (level > 0.75 && this.breathT > 5) { this.breathT = 0; if (!this.recorded('whisper', 0.6, Math.sin(this.breathT) )) playSfx(m, 'whisper'); }
   }
 
   update(s: State, level: Level): void {
