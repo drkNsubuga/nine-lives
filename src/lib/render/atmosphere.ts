@@ -219,7 +219,14 @@ export class SkyDome {
             vec3 day = texture2D(uDayTex, uv).rgb;
             vec3 photo = mix(night, day, uDay);
             float haze = 1.0 - smoothstep(-0.02, 0.22, vDir.y);
-            col = mix(photo, uHorizon, haze * 0.85);
+            col = mix(photo, uHorizon, haze * mix(0.85, 0.55, uDay));
+          }
+          if (uDay > 0.01) {
+            // the sun: a bright disc, a tight glare and a wide warm glow, high ahead and to the left (matches the sun light)
+            float d = dot(normalize(vDir), normalize(vec3(-0.36, 0.26, -0.9)));
+            vec3 sun = smoothstep(0.9993, 0.9997, d) * vec3(4.0, 3.7, 3.1) + pow(max(d, 0.0), 220.0) * vec3(1.6, 1.4, 1.0) + pow(max(d, 0.0), 8.0) * vec3(0.35, 0.28, 0.16);
+            col = mix(col, mix(vec3(0.62, 0.78, 0.95), vec3(0.24, 0.47, 0.82), pow(t, 0.6)), uDay * (1.0 - uPhoto) * 0.9);
+            col += sun * uDay;
           }
           gl_FragColor = vec4(col, 1.0);
         }`,
@@ -247,7 +254,11 @@ export class SkyDome {
 
 /** Optional AI-made silhouettes (hills, town glow, treeline) on open cylinders that follow the camera, so they cost 3 draw calls. Missing images are skipped. */
 export class Backdrops {
-  private items: { mesh: Mesh; geo: CylinderGeometry; mat: MeshBasicMaterial }[] = [];
+  private items: { mesh: Mesh; geo: CylinderGeometry; mat: MeshBasicMaterial | ShaderMaterial }[] = [];
+  /** Haze colour (the fog) and daylight 0..1 for the textured hills. */
+  look(haze: Color, day: number): void {
+    for (const i of this.items) if (i.mat instanceof ShaderMaterial) { (i.mat.uniforms.uHaze!.value as Color).copy(haze); i.mat.uniforms.uDay!.value = day; }
+  }
 
   constructor(scene: Scene, tint: Color, tier: 'low' | 'medium' | 'high') {
     // [id, radius, height, base y, arc fraction, brightness]
@@ -262,7 +273,33 @@ export class Backdrops {
       if (!tex) continue;
       tex.wrapS = tex.wrapT = ClampToEdgeWrapping;
       const geo = new CylinderGeometry(r, r, h, 32, 1, true, 0, Math.PI * 2 * arc);
-      const mat = new MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, side: DoubleSide, fog: false, color: new Color(b, b, b).lerp(tint, 0.25) });
+      const land = id !== 'bg-town';
+      const mat: MeshBasicMaterial | ShaderMaterial = land && assets.texture('grass') && assets.texture('rock')
+        ? new ShaderMaterial({
+          transparent: true, depthWrite: false, side: DoubleSide, fog: false,
+          uniforms: { uMap: { value: tex }, uGrass: { value: assets.texture('grass') }, uRock: { value: assets.texture('rock') }, uHaze: { value: new Color().copy(tint) }, uDay: { value: 0 }, uB: { value: b }, uNear: { value: id === 'bg-trees' ? 1 : 0 } },
+          vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+          fragmentShader: `
+            varying vec2 vUv; uniform sampler2D uMap; uniform sampler2D uGrass; uniform sampler2D uRock; uniform vec3 uHaze; uniform float uDay; uniform float uB; uniform float uNear;
+            void main() {
+              vec4 s = texture2D(uMap, vUv);
+              if (s.a < 0.03) discard;
+              float above = texture2D(uMap, vUv + vec2(0.0, 0.02)).a;
+              float rim = clamp(s.a - above, 0.0, 1.0);
+              float g = texture2D(uGrass, vUv * vec2(90.0, 9.0)).r;
+              float r = texture2D(uRock, vUv * vec2(60.0, 6.0)).r;
+              float rocky = smoothstep(0.5, 0.75, texture2D(uRock, vUv * vec2(9.0, 1.4)).r) * (1.0 - uNear);
+              vec3 grass = mix(vec3(0.05, 0.08, 0.05), vec3(0.32, 0.42, 0.22), uDay) * (0.55 + 0.9 * g);
+              vec3 rock = mix(vec3(0.07, 0.07, 0.08), vec3(0.46, 0.43, 0.38), uDay) * (0.55 + 0.9 * r);
+              vec3 trees = mix(vec3(0.03, 0.05, 0.03), vec3(0.16, 0.24, 0.12), uDay) * (0.6 + 0.8 * g);
+              vec3 col = mix(mix(grass, rock, rocky), trees, uNear) * (0.6 + uB);
+              col += rim * mix(vec3(0.25, 0.32, 0.42), vec3(0.55, 0.5, 0.36), uDay); // moon or sun catching the ridge
+              float haze = (1.0 - vUv.y) * mix(0.7, 0.45, uNear) + mix(0.25, 0.35, uDay) * (1.0 - uNear);
+              col = mix(col, uHaze, clamp(haze, 0.0, 0.92));
+              gl_FragColor = vec4(col, s.a);
+            }`,
+        })
+        : new MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, side: DoubleSide, fog: false, color: new Color(b, b, b).lerp(tint, 0.25) });
       const mesh = new Mesh(geo, mat);
       mesh.position.y = y + h / 2;
       mesh.frustumCulled = false;
