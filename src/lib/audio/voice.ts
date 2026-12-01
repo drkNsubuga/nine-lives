@@ -32,8 +32,9 @@ export interface VoiceOptions {
 }
 
 /**
- * The narrator. Plays pre-recorded ElevenLabs lines when they exist (exact timing, real voice), otherwise the browser's
- * speech synthesis. One line at a time, through a priority queue that drops lines that would come too late.
+ * The narrator. With no voice chosen (uri null) it plays the pre-recorded ElevenLabs lines (exact timing, real voice) and
+ * falls back to the browser's speech for any line not recorded. When the rider picks a browser voice in Settings, every
+ * line uses that voice (before, the recordings always won, so the choice did nothing). One line at a time, through a priority queue that drops lines that would come too late.
  */
 export class Voice {
   private queue = new VoiceQueue();
@@ -101,7 +102,7 @@ export class Voice {
 
   private speak(line: Line): void {
     this.opts.onLine?.(line);
-    const rec = this.recorded.get(voiceId(line));
+    const rec = this.uri ? undefined : this.recorded.get(voiceId(line));
     if (rec) {
       this.playing = rec;
       rec.volume = Math.max(0, Math.min(1, this.volume));
@@ -125,7 +126,7 @@ export class Voice {
 
   /** Speak a sample (settings screen). */
   preview(text = 'Slow down. Nine lanterns, one passenger.'): void {
-    const rec = [...this.recorded.values()][0];
+    const rec = this.uri ? undefined : [...this.recorded.values()][0];
     if (rec) { this.halt(); this.queue.clear(); rec.volume = this.volume; rec.currentTime = 0; void rec.play().catch(() => {}); return; }
     if (!this.synth) return;
     this.synth.cancel();

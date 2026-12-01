@@ -34,7 +34,8 @@
     voiceList = [...all.filter((v) => v.lang.toLowerCase().startsWith('en')), ...all.filter((v) => !v.lang.toLowerCase().startsWith('en'))];
   }
   async function preview() {
-    if (hooks.preview) { hooks.preview(); return; }
+    // after the new choice reaches the running game (settings apply in an effect)
+    if (hooks.preview) { const p = hooks.preview; setTimeout(() => p(), 30); return; }
     previewer ??= new (await import('../audio/voice')).Voice();
     previewer.uri = settings.voiceUri;
     previewer.volume = settings.voice * settings.master;
@@ -104,12 +105,12 @@
       <label class="row"><span>Spoken warnings</span><input type="checkbox" bind:checked={settings.voiceOn} /></label>
       <label class="row"><span>Voice volume</span><input type="range" min="0" max="1" step="0.05" bind:value={settings.voice} oninput={beep} onchange={preview} /></label>
       <label class="row"><span>Voice</span>
-        <select bind:value={settings.voiceUri} onfocus={refreshVoices}>
-          <option value={null}>Best available</option>
+        <select bind:value={settings.voiceUri} onfocus={refreshVoices} onchange={preview}>
+          <option value={null}>Recorded narrator (ElevenLabs)</option>
           {#each voiceList as v}<option value={v.voiceURI}>{v.name} ({v.lang})</option>{/each}
         </select>
       </label>
-      <p class="hint">Voices come from your browser. "Natural" or "Neural" voices (Edge, Chrome) sound best.</p>
+      <p class="hint">The recorded narrator is the default. Any other voice comes from your browser and reads every line; "Natural" or "Neural" voices (Edge, Chrome) sound best.</p>
       <button type="button" class="btn ghost" onclick={preview}>Test voice</button>
       <label class="row"><span>On-screen captions</span>
         <select bind:value={settings.captions}><option value="auto">Auto (when sound is off)</option><option value="on">Always</option><option value="off">Never</option></select>
