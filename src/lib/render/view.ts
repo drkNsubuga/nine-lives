@@ -79,6 +79,8 @@ export class GameView {
   private daySky = 0;
   /** Daylight: a warm sun from high on the left, off at night (no cost then: intensity 0). */
   private sun!: DirectionalLight;
+  private sunX = 0;
+  private sunZ = -1;
   private fogMul = 1;
   private dreadK = 0;
   private spotK = 0;
@@ -286,7 +288,16 @@ export class GameView {
     const cp = toThree(this.path, s.z - 7.2, this.camX);
     const lp = toThree(this.path, s.z + 14, s.x * 0.5 + s.vx * 0.5);
     this.camera.position.set(cp.x + sh, cp.y + 3.5 + Math.abs(sh) * 0.4, cp.z);
-    if (this.sun.visible) { this.sun.position.set(cp.x - 36, cp.y + 26, cp.z - 90); this.sun.target.position.set(cp.x, cp.y, cp.z); }
+    if (this.sun.visible) {
+      // ahead along the road and to the right, about 20 degrees up (clear of the far ridge, inside the view); eased through bends
+      const fx = lp.x - cp.x, fz = lp.z - cp.z, fl = Math.hypot(fx, fz) || 1;
+      const ax = fx / fl, az = fz / fl;
+      this.sunX = lerp(this.sunX, ax * 0.9 - az * 0.4, Math.min(1, dt * 0.5));
+      this.sunZ = lerp(this.sunZ, az * 0.9 + ax * 0.4, Math.min(1, dt * 0.5));
+      this.dome.setSun(this.sunX, 0.36, this.sunZ);
+      this.sun.position.set(cp.x + this.sunX * 100, cp.y + 40, cp.z + this.sunZ * 100);
+      this.sun.target.position.set(cp.x, cp.y, cp.z);
+    }
     this.camera.lookAt(lp.x, lp.y + 1.3, lp.z);
     this.roll = lerp(this.roll, s.sliding && !this.opts.reducedMotion ? Math.max(-0.08, Math.min(0.08, -s.vx * 0.02)) : 0, Math.min(1, dt * 6));
     this.camera.rotateZ(this.roll);

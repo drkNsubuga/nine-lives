@@ -196,11 +196,11 @@ export class SkyDome {
       depthWrite: false,
       fog: false,
       uniforms: { uHorizon: { value: new Color(horizon) }, uZenith: { value: new Color(zenith) }, uTime: { value: 0 }, uClouds: { value: clouds ? 1 : 0 },
-        uNight: { value: night }, uDayTex: { value: dayTex }, uPhoto: { value: night ? 1 : 0 }, uDay: { value: 0 }, uYaw: { value: 0 } },
+        uNight: { value: night }, uDayTex: { value: dayTex }, uPhoto: { value: night ? 1 : 0 }, uDay: { value: 0 }, uYaw: { value: 0 }, uSun: { value: new Vector3(-0.36, 0.26, -0.9).normalize() } },
       vertexShader: 'varying vec3 vDir; void main() { vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
       fragmentShader: `
         varying vec3 vDir; uniform vec3 uHorizon; uniform vec3 uZenith; uniform float uTime; uniform float uClouds;
-        uniform sampler2D uNight; uniform sampler2D uDayTex; uniform float uPhoto; uniform float uDay; uniform float uYaw;
+        uniform sampler2D uNight; uniform sampler2D uDayTex; uniform float uPhoto; uniform float uDay; uniform float uYaw; uniform vec3 uSun;
         float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
         float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
         void main() {
@@ -223,7 +223,7 @@ export class SkyDome {
           }
           if (uDay > 0.01) {
             // the sun: a bright disc, a tight glare and a wide warm glow, high ahead and to the left (matches the sun light)
-            float d = dot(normalize(vDir), normalize(vec3(-0.36, 0.26, -0.9)));
+            float d = dot(normalize(vDir), uSun);
             vec3 sun = smoothstep(0.9993, 0.9997, d) * vec3(4.0, 3.7, 3.1) + pow(max(d, 0.0), 220.0) * vec3(1.6, 1.4, 1.0) + pow(max(d, 0.0), 8.0) * vec3(0.35, 0.28, 0.16);
             col = mix(col, mix(vec3(0.62, 0.78, 0.95), vec3(0.24, 0.47, 0.82), pow(t, 0.6)), uDay * (1.0 - uPhoto) * 0.9);
             col += sun * uDay;
@@ -237,6 +237,8 @@ export class SkyDome {
     scene.add(this.mesh);
   }
 
+  /** Direction to the sun (world space, unit). */
+  setSun(x: number, y: number, z: number): void { (this.mat.uniforms.uSun!.value as Vector3).set(x, y, z).normalize(); }
   update(camX: number, camY: number, camZ: number, t: number, horizon: Color, zenith: Color, day = 0): void {
     this.mesh.position.set(camX, camY, camZ);
     this.mat.uniforms.uDay!.value = day;
