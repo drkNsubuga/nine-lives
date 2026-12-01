@@ -108,6 +108,7 @@
       hooks.preview = () => game?.previewVoice();
       loading = 1;
       setTimeout(() => (hint = !!game && game.audioBlocked() && settings.sound === 'sound'), 1200);
+      setTimeout(() => (hint = false), 9000);
     })().catch(() => (failed = true));
     return () => {
       alive = false;
@@ -177,7 +178,7 @@
       {/if}
       <Whisper text={whisper.text} id={whisper.id} {cue} />
       <button class="skip" onclick={() => game?.skipTutorial()}>Skip tips</button>
-      {#if hint}<p class="hint" role="status">No sound? Check your phone's silent switch, then tap the screen.</p>{/if}
+      {#if hint}<button class="hint" onclick={() => { game?.resumeAudio(); hint = false; }} aria-label="Turn sound on">🔈 Tap for sound</button>{/if}
       <TouchPad controls={game.controls} ready={snap.flashReady} sosLeft={snap.sos} />
       {#if snap.paused && !result}<PauseOverlay onresume={() => game?.resume()} onrestart={again} onsettings={openSettings} />{/if}
     {/if}
@@ -198,7 +199,8 @@
   .meter i { display: block; height: 100%; background: var(--ember); }
   .skip { position: absolute; left: 12px; bottom: calc(116px + env(safe-area-inset-bottom)); background: none; border: none; color: color-mix(in srgb, var(--bone) 70%, transparent); text-decoration: underline; min-height: 44px; display: none; }
   @media (min-width: 700px) { .skip { display: block; bottom: 14px; } }
-  .hint { position: absolute; top: 90px; left: 0; right: 0; text-align: center; color: var(--lantern); margin: 0; font-size: .9rem; }
+  /* only when the browser blocked audio: a small chip under the mute button, gone after one tap */
+  .hint { position: absolute; top: calc(66px + env(safe-area-inset-top)); right: calc(12px + env(safe-area-inset-right)); min-height: 36px; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--lantern); background: #0b0d14cc; color: var(--lantern); font-size: .85rem; animation: fadein .4s ease both; }
   .fail { position: absolute; inset: 0; display: grid; place-content: center; gap: 12px; text-align: center; padding: 20px; }
   .fail a { text-decoration: none; display: inline-grid; place-items: center; }
 </style>
