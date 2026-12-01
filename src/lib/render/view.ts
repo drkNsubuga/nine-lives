@@ -2,7 +2,7 @@ import { ACESFilmicToneMapping, Color, type CubeTexture, FogExp2, HemisphereLigh
 import type { Level } from '../core/levels';
 import type { State } from '../core/sim';
 import { sectionAt, surfaceAt } from '../core/surface';
-import { zoneIndexAt } from '../core/zones';
+import { zoneAt, zoneIndexAt } from '../core/zones';
 import { buildPath, type PathModel } from '../world/path';
 import { DAWN, themeFor, type Theme } from '../world/themes';
 import { assets } from '../assets/loader';
@@ -237,7 +237,8 @@ export class GameView {
     this.halos.update(s.z);
     this.pools.update(s.z);
     this.hazards.update(s.hazards, this.t, running ? dt : 0);
-    this.ghosts.update(s.z, this.t, inZone, running ? dt : 0);
+    const zn = zoneAt(s.z + 25, this.level) ?? zoneAt(s.z, this.level);
+    this.ghosts.update(s.z, this.t, inZone, running ? dt : 0, s.x, !zn || s.speed <= zn.limit + 0.5);
     this.furniture.update(s.t);
     this.furniture.gates(s.gateT, dt);
     // lightning: two quick white flicks, then a fading glow over the hills

@@ -89,6 +89,9 @@ export interface Snapshot {
   /** 0..1 nearness of a black spot, and whether the rider is under its limit inside it. */
   blackSpot: number;
   respected: boolean;
+  /** Counters: the ghost at a black spot rushed the rider (too fast) or let the rider pass (under the limit). */
+  scare: number;
+  nod: number;
 }
 export interface RideResult {
   won: boolean;
@@ -251,6 +254,27 @@ export async function startGame(o: GameOptions): Promise<GameHandle> {
     [22, VOICE.tipMirror],
   ];
 
+  // the black-spot moment: a ghost stands in the headlight at each haunted junction (render/ghosts.ts).
+  // Pass it under the limit and it bows and lets you by; pass it fast and it rushes you, with a scream.
+  let scareId = 0, nodId = 0;
+  function blackSpotMoment(prevZ: number, s: State): void {
+    if (s.phase !== 'playing') return;
+    for (const zn of level.zones) {
+      if (zn.kind !== 'junction') continue;
+      const at = zn.at + 6;
+      if (!(prevZ < at && s.z >= at)) continue;
+      if (s.speed > zn.limit + 0.5) {
+        scareId++;
+        audio.howl(1, 0);
+        audio.cue('zoneSpeeding');
+        view.hitShake();
+        say(VOICE.ghostScare);
+      } else {
+        nodId++;
+        say(VOICE.ghostNod);
+      }
+    }
+  }
   let dreadNow = 0;
   let dreadInfo = dread(state, level);
   function snapshot(): Snapshot {
@@ -292,6 +316,8 @@ export async function startGame(o: GameOptions): Promise<GameHandle> {
       dreadCause: dreadInfo.cause,
       blackSpot: dreadInfo.blackSpot,
       respected: dreadInfo.respected,
+      scare: scareId,
+      nod: nodId,
     };
   }
 
@@ -435,7 +461,9 @@ export async function startGame(o: GameOptions): Promise<GameHandle> {
     while (acc >= FIXED_DT && guard++ < 6) {
       const r = step(state, controls.sample(), FIXED_DT, level);
       const wasInZone = zoneIndexAt(state.z, level) >= 0;
+      const pz = state.z;
       state = r.state;
+      blackSpotMoment(pz, state);
       if (wasInZone && zoneIndexAt(state.z, level) < 0) zonesPassed++;
       if (r.events.length) onEvents(r.events);
       trafficAudio(state);
