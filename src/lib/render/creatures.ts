@@ -19,7 +19,7 @@ const SPEC: Record<CreatureKind, { model: string; alt?: string[]; hq?: string[];
   goat: { model: 'goat', height: 0.85, clip: /^walk$/i, count: 3 },
   cow: { model: 'cow', height: 1.45, clip: /^walk$/i, count: 3 },
   // ghosts: three different people (falls back to the walker model), slightly taller than life
-  ghost: { model: 'person', alt: ['ghostA', 'ghostB', 'ghostC'], height: 1.95, clip: /^(idle|walk)$/i, count: 16 },
+  ghost: { model: 'person', alt: ['ghostA', 'ghostB', 'ghostC'], hq: ['hq-walker-m', 'hq-walker-f'], height: 1.85, clip: /^(idle|walk)$/i, count: 16 },
 };
 
 /** Rigged CC0 people and animals. Pedestrians keep their own textured look; ghosts get the translucent ghost skin. */

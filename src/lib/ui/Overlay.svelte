@@ -6,6 +6,7 @@
   import RuleIcon from './RuleIcon.svelte';
   import Paged from './Paged.svelte';
   import Lanterns from './Lanterns.svelte';
+  import GhostFigure from './GhostFigure.svelte';
   import { LESSONS, lessonForHit, lessonForRide } from '../content/lessons';
   import { penaltySummary, type PenaltyKind } from '../core/penalty';
 
@@ -47,7 +48,7 @@
 {/if}
 <section class="end fadein" class:win={result.won} aria-labelledby="t">
   {#if !result.won}
-    <svg class="risen" viewBox="0 0 100 120" aria-hidden="true"><path d="M50 8 c14 0 22 11 22 25 c0 9 -4 15 -7 19 l12 26 c4 9 2 20 -2 30 l-6 -8 l-5 10 l-6 -9 l-4 10 l-4 -10 l-6 9 l-5 -10 l-6 8 c-4 -10 -6 -21 -2 -30 l12 -26 c-3 -4 -7 -10 -7 -19 c0 -14 8 -25 22 -25 z" /></svg>
+    <div class="risen"><GhostFigure /></div>
   {/if}
   <div class="card">
     <header class="head">
@@ -126,9 +127,9 @@
   .candle { position: absolute; bottom: -2px; width: 10px; height: 26px; border-radius: 2px; background: linear-gradient(#efe6cf, #b9ad90); box-shadow: 0 0 14px #ffb54766; }
   .candle::after { content: ''; position: absolute; left: 1px; top: -13px; width: 8px; height: 13px; border-radius: 50% 50% 40% 40%; background: radial-gradient(#fff6c8, #ffb547 60%, #ff7a2a00 72%); filter: drop-shadow(0 0 6px #ffb547); animation: flicker 3s infinite; }
   .candle.l { left: 14px; } .candle.r { right: 14px; height: 20px; }
-  .risen { position: absolute; left: 50%; bottom: 12%; width: min(46vw, 40dvh); transform: translateX(-50%); pointer-events: none; animation: rise 5s ease-out forwards; }
+  .risen { position: absolute; left: 50%; bottom: 6%; width: min(34vw, 30dvh); transform: translateX(-50%); pointer-events: none; animation: rise 5s ease-out forwards; }
   @media (min-aspect-ratio: 4/3) { .risen { left: 84%; width: min(22vw, 46dvh); } }
-  .risen path { fill: #dff7f1; opacity: .4; filter: drop-shadow(0 0 22px #7fe0d0); }
+  .risen { aspect-ratio: 1 / 2; opacity: .5; } .risen :global(svg) { width: 100%; height: 100%; }
   @keyframes rise { 0% { opacity: 0; transform: translate(-50%, 30%) scale(.8); } 40% { opacity: 1; } 100% { opacity: .55; transform: translate(-50%, -38%) scale(1.05); } }
   @media (prefers-reduced-motion: reduce) { .risen { animation: none; opacity: .4; transform: translate(-50%, -30%); } .candle::after { animation: none; } }
   .head, .foot { flex: none; }
