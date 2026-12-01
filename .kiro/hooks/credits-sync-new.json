@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Credits sync on new asset",
+      "trigger": "PostFileCreate",
+      "description": "Same as the save hook, for newly created asset files.",
+      "matcher": "(public/(models|audio|fonts)/|src/lib/assets/manifest[^/]*\\.ts$)",
+      "action": {
+        "type": "command",
+        "command": "node -e \"const f=require('fs').existsSync('scripts/hook-run.mjs')?'scripts/hook-run.mjs':'src/scripts/hook-run.mjs';require('child_process').execFileSync('node',[f,'assets'],{stdio:'inherit'})\""
+      }
+    }
+  ]
+}

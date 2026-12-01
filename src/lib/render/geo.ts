@@ -15,7 +15,17 @@ export class Builder {
     const n = g.getAttribute('position').count;
     const c = new Float32Array(n * 3);
     const r = ((color >> 16) & 255) / 255, gg = ((color >> 8) & 255) / 255, b = (color & 255) / 255;
-    for (let i = 0; i < n; i++) { c[i * 3] = r; c[i * 3 + 1] = gg; c[i * 3 + 2] = b; }
+    // baked ambient occlusion: darker toward the bottom of each part and on faces that point down
+    g.computeBoundingBox();
+    const y0 = g.boundingBox!.min.y, hgt = Math.max(1e-4, g.boundingBox!.max.y - y0);
+    const pos = g.getAttribute('position'), nor = g.getAttribute('normal');
+    for (let i = 0; i < n; i++) {
+      const t = (pos.getY(i) - y0) / hgt;
+      const down = nor && nor.getY(i) < -0.5 ? 0.62 : 1;
+      const lum = 0.3 * r + 0.59 * gg + 0.11 * b;
+      const ao = lum > 0.62 ? 1 : (0.72 + 0.28 * t) * down; // bright (glowing) colours stay bright
+      c[i * 3] = r * ao; c[i * 3 + 1] = gg * ao; c[i * 3 + 2] = b * ao;
+    }
     g.setAttribute('color', new Float32BufferAttribute(c, 3));
     this.parts.push(g);
     return this;

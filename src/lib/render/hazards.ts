@@ -1,123 +1,137 @@
-import { Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, type BufferGeometry } from 'three';
+import { Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, type BufferGeometry, type Object3D } from 'three';
 import type { Hazard } from '../core/sim';
 import type { SpawnKind } from '../core/levels';
+import type { PathModel } from '../world/path';
 import { palette as P } from '../world/palette';
 import { Builder } from './geo';
+import { Creatures, type CreatureKind } from './creatures';
+import { toThree } from './road';
+import { brakeMat, createVehicle, tailMat, type Vehicle, type VehicleKind } from './vehicles';
+import { KIND_SPEC, animalOf } from '../core/sim';
 
-interface Parts {
-  lit?: BufferGeometry;
-  glow?: BufferGeometry;
-}
+const VEHICLE_POOL: Record<VehicleKind, number> = { matatu: 6, taxi: 5, police: 2, truck: 6, tractor: 3, bus: 4, overloaded: 4, wrongway: 3, snatcher: 2, roadblock: 4, decoy: 2 };
 
-function bike(b: Builder, g: Builder, riders: number, load: boolean, headlightColor: number, big = false): void {
-  b.box(0.34, 0.5, 1.9, load ? P.paintBlue : 0x6a2a24, 0, 0.35, 0);
-  b.cyl(0.36, 0.36, 0.14, 0x0e0e12, 0, 0, 0.85, 10, 0, 0, Math.PI / 2);
-  b.cyl(0.36, 0.36, 0.14, 0x0e0e12, 0, 0, -0.85, 10, 0, 0, Math.PI / 2);
-  for (let i = 0; i < riders; i++) {
-    const z = 0.4 - i * 0.42;
-    b.box(0.5, 0.62, 0.26, i % 2 ? 0x2a2438 : 0x1a1c2a, 0, 0.9 + (load ? 0.05 * i : 0), z);
-    b.blob(0.17, i === 0 ? P.kerbYellow : 0x3d3a52, 0, 1.68 + (load ? 0.05 * i : 0), z + 0.02);
-  }
-  if (load) b.box(0.9, 0.6, 0.5, P.tarp, 0, 0.5, -0.9); // sack of matooke on the back
-  const s = big ? 0.32 : 0.16;
-  g.box(s, s, 0.06, headlightColor, 0, 0.95, 0.98);
-}
-
-const parts: Record<SpawnKind, () => Parts> = {
-  pothole: () => {
-    const b = new Builder();
-    b.cyl(1.35, 1.35, 0.03, 0x4a4430, 0, 0, 0, 10); // patched rim
-    b.cyl(1.05, 1.05, 0.05, 0x06070a, 0, 0, 0, 10); // dark hole
-    return { lit: b.build() };
-  },
-  overloaded: () => {
-    const b = new Builder(), g = new Builder();
-    bike(b, g, 4, true, P.sodium);
-    return { lit: b.build(), glow: g.build() };
-  },
-  wrongway: () => {
-    const b = new Builder(), g = new Builder();
-    bike(b, g, 1, false, 0xfff4d0, true);
-    g.box(0.5, 0.2, 0.06, 0xfff4d0, 0, 1.2, 1.0); // bright headlight bar
-    return { lit: b.build(), glow: g.build() };
-  },
-  pedestrian: () => {
-    const g = new Builder();
-    // pale silhouette: no face, no detail
-    g.cyl(0.26, 0.34, 1.35, 0xcfeee8, 0, 0, 0, 7);
-    g.blob(0.22, 0xe6f6f2, 0, 1.6, 0);
-    return { glow: g.build() };
-  },
-  helmet: () => {
-    const g = new Builder();
-    g.blob(0.45, P.sodium, 0, 0.9, 0, 1, 0.75, 1.1);
-    g.box(0.7, 0.07, 0.5, 0xffe3a0, 0, 0.72, 0.05);
-    return { glow: g.build() };
-  },
-};
-
-const POOL: Record<SpawnKind, number> = { pothole: 8, overloaded: 5, wrongway: 5, pedestrian: 5, helmet: 5 };
-const HEADING: Record<SpawnKind, number> = { pothole: 0, overloaded: Math.PI, wrongway: 0, pedestrian: 0, helmet: 0 };
+interface VSlot { v: Vehicle; used: boolean; tails: Mesh[] }
 
 export class Hazards {
   readonly group = new Group();
-  private pools = new Map<SpawnKind, Group[]>();
+  private litMat = new MeshLambertMaterial({ vertexColors: true, flatShading: true });
+  private glowMat = new MeshBasicMaterial({ vertexColors: true });
   private geos: BufferGeometry[] = [];
-  private mats: (MeshLambertMaterial | MeshBasicMaterial)[] = [];
+  private vehicles = new Map<VehicleKind, VSlot[]>();
+  private potholes: Group[] = [];
+  private helmets: Group[] = [];
+  readonly creatures = new Creatures();
   private live = 0;
 
-  constructor() {
-    const lit = new MeshLambertMaterial({ vertexColors: true, flatShading: true });
-    const glow = new MeshBasicMaterial({ vertexColors: true });
-    this.mats.push(lit, glow);
-    for (const kind of Object.keys(POOL) as SpawnKind[]) {
-      const p = parts[kind]();
-      if (p.lit) this.geos.push(p.lit);
-      if (p.glow) this.geos.push(p.glow);
-      const pool: Group[] = [];
-      for (let i = 0; i < POOL[kind]; i++) {
-        const g = new Group();
-        const inner = new Group();
-        inner.rotation.y = HEADING[kind];
-        if (p.lit) inner.add(new Mesh(p.lit, lit));
-        if (p.glow) inner.add(new Mesh(p.glow, glow));
-        g.add(inner);
-        g.visible = false;
-        this.group.add(g);
-        pool.push(g);
+  constructor(private path: PathModel) {
+    for (const kind of Object.keys(VEHICLE_POOL) as VehicleKind[]) {
+      const list: VSlot[] = [];
+      for (let i = 0; i < VEHICLE_POOL[kind]; i++) {
+        const v = createVehicle(kind, this.litMat, this.glowMat);
+        v.root.visible = false;
+        this.group.add(v.root);
+        const tails: Mesh[] = [];
+        v.root.traverse((o) => { if ((o as Mesh).isMesh && (o as Mesh).material === tailMat) tails.push(o as Mesh); });
+        list.push({ v, used: false, tails });
       }
-      this.pools.set(kind, pool);
+      this.vehicles.set(kind, list);
+    }
+    const hole = new Builder();
+    hole.cyl(1.35, 1.35, 0.03, 0x4a4430, 0, 0, 0, 10);
+    hole.cyl(1.05, 1.05, 0.05, 0x06070a, 0, 0, 0, 10);
+    const holeGeo = hole.build();
+    const hel = new Builder();
+    hel.blob(0.45, P.sodium, 0, 0.9, 0, 1, 0.75, 1.1);
+    hel.box(0.7, 0.07, 0.5, 0xffe3a0, 0, 0.72, 0.05);
+    const helGeo = hel.build();
+    this.geos.push(holeGeo, helGeo);
+    for (let i = 0; i < 8; i++) { const g = new Group(); g.add(new Mesh(holeGeo, this.litMat)); g.visible = false; this.group.add(g); this.potholes.push(g); }
+    for (let i = 0; i < 5; i++) { const g = new Group(); g.add(new Mesh(helGeo, this.glowMat)); g.visible = false; this.group.add(g); this.helmets.push(g); }
+    this.group.add(this.creatures.group);
+  }
+
+  private static vehicleKind(k: SpawnKind): VehicleKind | null {
+    switch (k) {
+      case 'matatu': case 'taxi': case 'police': case 'truck': case 'tractor': case 'bus': case 'overloaded': case 'wrongway': case 'snatcher': case 'roadblock': case 'decoy': return k;
+      default: return null;
     }
   }
 
-  update(hazards: readonly Hazard[], t: number): void {
-    const used = new Map<SpawnKind, number>();
+  update(hazards: readonly Hazard[], t: number, dt: number): void {
+    const used = new Map<string, number>();
+    const take = (key: string) => { const n = used.get(key) ?? 0; used.set(key, n + 1); return n; };
+    for (const k of this.vehicles.keys()) this.vehicles.get(k)!.forEach((s) => (s.used = false));
+    for (const k of ['person', 'dog', 'goat', 'cow'] as CreatureKind[]) this.creatures.begin(k);
     let live = 0;
+
     for (const h of hazards) {
-      const pool = this.pools.get(h.kind)!;
-      const i = used.get(h.kind) ?? 0;
-      if (i >= pool.length) continue;
-      used.set(h.kind, i + 1);
-      const m = pool[i]!;
-      m.visible = !(h.done && h.kind === 'helmet');
-      m.position.set(h.x, h.kind === 'helmet' ? 0.2 + Math.sin(t * 3 + h.id) * 0.12 : 0, -h.z);
-      m.rotation.y = h.kind === 'helmet' ? t * 1.5 : h.kind === 'pedestrian' ? 0 : 0;
-      if (h.kind === 'pedestrian') m.rotation.z = Math.sin(t * 6 + h.id) * 0.05; // a slight sway
-      if (m.visible) live++;
+      const w = toThree(this.path, h.z, h.x);
+      const vk = Hazards.vehicleKind(h.kind);
+      if (vk) {
+        const list = this.vehicles.get(vk)!;
+        const i = take(vk);
+        if (i >= list.length) continue;
+        const slot = list[i]!;
+        slot.used = true;
+        slot.v.root.visible = true;
+        slot.v.root.position.set(w.x, w.y, w.z);
+        slot.v.root.rotation.y = w.yaw + (vk === 'wrongway' || h.dir === -1 ? 0 : Math.PI); // oncoming traffic faces the rider
+        slot.v.tick?.(t);
+        const spin = h.vz * dt * 2.2;
+        for (const wheel of slot.v.wheels) wheel.rotation.x += spin;
+        // brake lights: stopped or crawling well below its normal speed (queues, stopping matatus)
+        const braking = h.vz >= 0 && h.vz < Math.max(1.2, KIND_SPEC[h.kind].vz * 0.4);
+        for (const m of slot.tails) m.material = braking ? brakeMat : tailMat;
+        live++;
+      } else if (h.kind === 'pothole') {
+        const i = take('pothole');
+        const g = this.potholes[i];
+        if (!g) continue;
+        g.visible = true;
+        g.position.set(w.x, w.y, w.z);
+        g.rotation.y = w.yaw;
+      } else if (h.kind === 'helmet') {
+        const i = take('helmet');
+        const g = this.helmets[i];
+        if (!g) continue;
+        g.visible = !h.done;
+        g.position.set(w.x, w.y + 0.2 + Math.sin(t * 3 + h.id) * 0.12, w.z);
+        g.rotation.y = t * 1.5;
+      } else if (h.kind === 'pedestrian' || h.kind === 'animal') {
+        const ck: CreatureKind = h.kind === 'pedestrian' ? 'person' : animalOf(h.variant); // same list as the animal's call
+        const i = take(ck);
+        if (i >= this.creatures.capacity(ck)) continue;
+        const yaw = w.yaw + (h.dir >= 0 ? Math.PI / 2 : -Math.PI / 2);
+        this.creatures.place(ck, i, w.x, w.y, w.z, yaw, h.walking ? dt : 0);
+        live++;
+      }
     }
-    for (const [kind, pool] of this.pools) {
-      for (let i = used.get(kind) ?? 0; i < pool.length; i++) pool[i]!.visible = false;
-    }
+    for (const [k, list] of this.vehicles) list.forEach((s) => { if (!s.used) s.v.root.visible = false; });
+    for (const kind of ['person', 'dog', 'goat', 'cow'] as CreatureKind[]) this.creatures.finish(kind);
+    for (let i = used.get('pothole') ?? 0; i < this.potholes.length; i++) this.potholes[i]!.visible = false;
+    for (let i = used.get('helmet') ?? 0; i < this.helmets.length; i++) this.helmets[i]!.visible = false;
     this.live = live;
   }
 
   get drawCalls(): number {
-    return this.live * 2;
+    let n = this.creatures.drawCalls;
+    for (const list of this.vehicles.values()) for (const s of list) if (s.v.root.visible) n += meshCount(s.v.root);
+    for (const g of [...this.potholes, ...this.helmets]) if (g.visible) n++;
+    return n + (this.live > 99 ? 1 : 0);
   }
 
   dispose(): void {
     this.geos.forEach((g) => g.dispose());
-    this.mats.forEach((m) => m.dispose());
+    this.litMat.dispose();
+    this.glowMat.dispose();
+    this.creatures.dispose();
     this.group.removeFromParent();
   }
+}
+
+function meshCount(o: Object3D): number {
+  let n = 0;
+  o.traverse((c) => { if ((c as Mesh).isMesh) n++; });
+  return n;
 }

@@ -1,149 +1,121 @@
-import {
-  AdditiveBlending, BufferGeometry, Color, Float32BufferAttribute, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, Object3D, PlaneGeometry, Points, PointsMaterial, Scene, SphereGeometry, type BufferAttribute,
-} from 'three';
+import { Sprite, SpriteMaterial, SphereGeometry, AdditiveBlending, BufferGeometry, CircleGeometry, Euler, Float32BufferAttribute, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, PlaneGeometry, Points, PointsMaterial, Quaternion, Scene, Vector3 } from 'three';
 import type { Level } from '../core/levels';
+import type { PathModel } from '../world/path';
 import { palette as P } from '../world/palette';
-import { Builder } from './geo';
+import type { Creatures } from './creatures';
+import { toThree } from './road';
+import { terrainOffset } from '../world/terrain';
+import { assets } from '../assets/loader';
 
-/** Haunted junction visuals: teal glow strips at both ends and bobbing ghosts at the roadside. */
+/** Haunted junction visuals: teal glow strips at both ends and bobbing ghost figures at the roadside. */
 export class Ghosts {
   readonly group = new Group();
-  private ghosts: InstancedMesh;
   private strips: InstancedMesh;
-  private ghostMat: MeshBasicMaterial;
   private stripMat: MeshBasicMaterial;
-  private tmp = new Object3D();
-  private geos: BufferGeometry[] = [];
+  private stripGeo: BufferGeometry;
   private level: Level;
 
-  constructor(scene: Scene, level: Level) {
+  constructor(scene: Scene, level: Level, private path: PathModel, private creatures: Creatures) {
     this.level = level;
-    const g = new Builder();
-    g.cone(0.55, 1.8, 0xffffff, 0, 0, 0, 7);
-    g.blob(0.3, 0xffffff, 0, 2.0, 0);
-    const ghostGeo = g.build();
-    const stripGeo = new PlaneGeometry(9.6, 0.5);
-    stripGeo.rotateX(-Math.PI / 2);
-    this.geos.push(ghostGeo, stripGeo);
-    this.ghostMat = new MeshBasicMaterial({ vertexColors: true, color: P.ghost, transparent: true, opacity: 0.5, depthWrite: false });
+    this.stripGeo = new PlaneGeometry(9.6, 0.5);
+    this.stripGeo.rotateX(-Math.PI / 2);
     this.stripMat = new MeshBasicMaterial({ color: P.ghost, transparent: true, opacity: 0.6, blending: AdditiveBlending, depthWrite: false });
-    this.ghosts = new InstancedMesh(ghostGeo, this.ghostMat, 16);
-    this.strips = new InstancedMesh(stripGeo, this.stripMat, 8);
-    this.ghosts.frustumCulled = false;
+    this.strips = new InstancedMesh(this.stripGeo, this.stripMat, 16);
     this.strips.frustumCulled = false;
-    this.ghosts.count = 0;
     this.strips.count = 0;
-    this.group.add(this.ghosts, this.strips);
+    this.group.add(this.strips);
     scene.add(this.group);
   }
 
-  setLevel(level: Level): void {
-    this.level = level;
+  /**
+   * The black-spot moment: at every haunted junction one ghost walks into the headlight, into the rider's lane.
+   * Ride in under the limit and it turns to the rider, bows its head and steps back to the verge, fading. Ride in fast
+   * and it does not move aside: it rushes at the rider (the game adds the scare).
+   */
+  private crosser(zone: { at: number }, simZ: number, riderX: number, respected: boolean, t: number): { lat: number; z: number; sink: number; yaw: number } | null {
+    const at = zone.at + 6;
+    const rel = at - simZ;
+    if (rel > 60 || rel < -6) return null;
+    const walkIn = Math.min(1, Math.max(0, (60 - rel) / 30)); // from the left verge into the lane, as the rider comes near
+    let lat = -8 + (riderX + 8) * walkIn;
+    let z = at, sink = 0, yaw = Math.PI / 2; // walking across the road
+    if (rel < 22) {
+      yaw = 0; // turns to face the rider
+      if (respected) {
+        const k = Math.min(1, (22 - rel) / 12);
+        sink = 0.25 * Math.min(1, k * 2); // bows
+        lat = riderX + (-8.5 - riderX) * Math.max(0, k * 1.4 - 0.4); // and steps back to the verge
+      } else {
+        z = simZ + Math.max(1.2, rel * 0.45); // comes at the rider
+      }
+    }
+    lat += Math.sin(t * 2) * 0.05;
+    return { lat, z, sink, yaw };
   }
 
-  /** `inZone` pulses the strips brighter. */
-  update(simZ: number, t: number, inZone: boolean): void {
+  update(simZ: number, t: number, inZone: boolean, dt: number, riderX = 0, respected = true): void {
     const L = this.level;
-    let gi = 0, si = 0;
-    for (const start of L.zones) {
-      const end = start + L.zoneLength;
-      if (end < simZ - 20 || start > simZ + 170) continue;
-      for (const z of [start, end]) {
-        if (si < 8) {
-          this.tmp.position.set(0, 0.04, -z);
-          this.tmp.rotation.set(0, 0, 0);
-          this.tmp.scale.set(1, 1, 1);
-          this.tmp.updateMatrix();
-          this.strips.setMatrixAt(si++, this.tmp.matrix);
-        }
+    let gi = 0, si = 0, nearest = Infinity;
+    const q = new Quaternion(), e = new Euler(), one = new Vector3(1, 1, 1);
+    this.creatures.begin('ghost');
+    for (const zone of L.zones) {
+      const end = zone.at + zone.length;
+      if (end < simZ - 20 || zone.at > simZ + 170) continue;
+      for (const z of [zone.at, end]) {
+        if (si >= 16) break;
+        const p = toThree(this.path, z, 0);
+        q.setFromEuler(e.set(0, p.yaw, 0));
+        this.strips.setMatrixAt(si++, new Matrix4().compose(new Vector3(p.x, p.y + 0.05, p.z), q, one));
       }
-      for (const [k, zz] of [start + 4, start + L.zoneLength * 0.5, end - 4].entries()) {
+      for (const [k, zz] of [zone.at + 4, zone.at + zone.length * 0.5, end - 4].entries()) {
         for (const side of [-1, 1]) {
-          if (gi >= 16) break;
-          const bob = Math.sin(t * 1.3 + k * 2 + side) * 0.35;
-          this.tmp.position.set(side * (6.2 + (k % 2) * 0.8), 0.6 + bob, -zz);
-          this.tmp.rotation.set(0, side > 0 ? -0.6 : 0.6, Math.sin(t + k) * 0.06);
-          this.tmp.scale.setScalar(1);
-          this.tmp.updateMatrix();
-          this.ghosts.setMatrixAt(gi++, this.tmp.matrix);
+          if (gi >= this.creatures.capacity('ghost')) break;
+          const bob = Math.sin(t * 1.3 + k * 2 + side) * 0.3;
+          // they drift toward the road edge and back, as if waiting to cross
+          const lat = side * (7.9 + (k % 2) * 0.9 - 0.8 * (0.5 + 0.5 * Math.sin(t * 0.35 + k * 1.7 + side)));
+          nearest = Math.min(nearest, Math.abs(zz - simZ));
+          const p = toThree(this.path, zz, lat);
+          this.creatures.place('ghost', gi++, p.x, p.y + terrainOffset(L.id, zz, lat) + 0.25 + bob, p.z, p.yaw + (side > 0 ? -Math.PI / 2 : Math.PI / 2) + Math.sin(t + k) * 0.1, dt);
         }
       }
     }
-    this.ghosts.count = gi;
+    for (const zone of L.zones) {
+      if (zone.kind !== 'junction' || gi >= this.creatures.capacity('ghost')) continue;
+      const c = this.crosser(zone, simZ, riderX, respected, t);
+      if (!c) continue;
+      const p = toThree(this.path, c.z, c.lat);
+      this.creatures.place('ghost', gi++, p.x, p.y + 0.15 - c.sink, p.z, p.yaw + Math.PI + c.yaw, dt);
+    }
+    this.creatures.finish('ghost');
+    // seen from afar they are clear; up close they thin out, as if they were never there
+    const fade = nearest < 10 ? 0.25 + 0.75 * (nearest / 10) : 1;
+    this.creatures.ghostTick(t, fade * (inZone ? 1.15 : 1));
     this.strips.count = si;
-    this.ghosts.instanceMatrix.needsUpdate = true;
     this.strips.instanceMatrix.needsUpdate = true;
     this.stripMat.opacity = inZone ? 0.65 + Math.sin(t * 3) * 0.2 : 0.5;
-    this.ghostMat.opacity = inZone ? 0.62 : 0.42;
   }
 
   get drawCalls(): number {
-    return (this.ghosts.count > 0 ? 1 : 0) + (this.strips.count > 0 ? 1 : 0);
+    return this.strips.count > 0 ? 1 : 0;
   }
 
   dispose(): void {
-    this.geos.forEach((g) => g.dispose());
-    this.ghostMat.dispose();
+    this.stripGeo.dispose();
     this.stripMat.dispose();
     this.group.removeFromParent();
   }
 }
 
-/** Rain streak points following the player (Rainy Ridge). */
-export class Rain {
-  readonly points: Points;
-  private pos: BufferAttribute;
-  private geo = new BufferGeometry();
-  private mat = new PointsMaterial({ color: 0x9ac4d0, size: 0.09, transparent: true, opacity: 0.55, depthWrite: false });
-  private n: number;
-
-  constructor(scene: Scene, count: number) {
-    this.n = count;
-    const arr = new Float32Array(count * 3);
-    for (let i = 0; i < count; i++) {
-      arr[i * 3] = (Math.random() - 0.5) * 40;
-      arr[i * 3 + 1] = Math.random() * 14;
-      arr[i * 3 + 2] = -Math.random() * 60;
-    }
-    this.pos = new Float32BufferAttribute(arr, 3);
-    this.geo.setAttribute('position', this.pos);
-    this.points = new Points(this.geo, this.mat);
-    this.points.frustumCulled = false;
-    this.points.visible = count > 0;
-    scene.add(this.points);
-  }
-
-  update(simZ: number, dt: number): void {
-    if (!this.points.visible) return;
-    const a = this.pos.array as Float32Array;
-    for (let i = 0; i < this.n; i++) {
-      let y = a[i * 3 + 1]! - 18 * dt;
-      if (y < 0) y += 14;
-      a[i * 3 + 1] = y;
-    }
-    this.points.position.z = -simZ;
-    this.pos.needsUpdate = true;
-  }
-
-  setVisible(v: boolean): void {
-    this.points.visible = v && this.n > 0;
-  }
-
-  dispose(): void {
-    this.geo.dispose();
-    this.mat.dispose();
-    this.points.removeFromParent();
-  }
-}
-
-/** Stars and moon on a fixed dome that follows the camera (no fog). */
+/** Stars and moon on a dome that follows the camera (no fog). */
 export class Sky {
   readonly group = new Group();
   private starMat = new PointsMaterial({ color: 0xdfe8ff, size: 1.6, sizeAttenuation: false, transparent: true, fog: false, depthWrite: false });
   private geo = new BufferGeometry();
+  // a real moon: the Solar System Scope map (CC-BY) on a sphere, with a soft halo
+  private moonGeo = new SphereGeometry(7, 32, 16);
+  private moonMat = new MeshBasicMaterial({ color: 0xfff6e0, fog: false, map: assets.texture('sky-moon') });
+  private haloMat = new SpriteMaterial({ map: assets.texture('fx-wisp'), color: 0xdfe8ff, transparent: true, opacity: 0.55, blending: AdditiveBlending, depthWrite: false, fog: false });
   private moon: Mesh;
-  private moonGeo = new SphereGeometry(7, 12, 8);
-  private moonMat = new MeshBasicMaterial({ color: 0xf3ecd2, fog: false });
 
   constructor(scene: Scene, count: number) {
     const arr = new Float32Array(count * 3);
@@ -153,21 +125,26 @@ export class Sky {
       const r = 300;
       arr[i * 3] = Math.cos(th) * Math.sin(ph) * r;
       arr[i * 3 + 1] = Math.cos(ph) * r;
-      arr[i * 3 + 2] = -Math.abs(Math.sin(th) * Math.sin(ph) * r);
+      arr[i * 3 + 2] = Math.sin(th) * Math.sin(ph) * r;
     }
     this.geo.setAttribute('position', new Float32BufferAttribute(arr, 3));
     const pts = new Points(this.geo, this.starMat);
     pts.frustumCulled = false;
     this.moon = new Mesh(this.moonGeo, this.moonMat);
     this.moon.position.set(-90, 110, -260);
-    this.group.add(pts, this.moon);
+    const halo = new Sprite(this.haloMat);
+    halo.scale.set(60, 60, 1);
+    halo.position.copy(this.moon.position);
+    this.group.add(pts, halo, this.moon);
     scene.add(this.group);
   }
 
-  update(camPos: { x: number; z: number }, alpha: number): void {
+  update(camPos: { x: number; z: number }, alpha: number, yaw: number): void {
     this.group.position.set(camPos.x, 0, camPos.z);
-    this.starMat.opacity = alpha;
-    this.moonMat.color.set(new Color(0xf3ecd2).lerp(new Color(0xffe2b0), 1 - alpha));
+    this.group.rotation.y = yaw;
+    this.starMat.opacity = alpha * 0.6; // the photographed sky has its own stars; these add a little twinkle
+    this.haloMat.opacity = 0.55 * alpha;
+    this.moon.lookAt(camPos.x, 8, camPos.z);
   }
 
   dispose(): void {
@@ -179,4 +156,3 @@ export class Sky {
   }
 }
 
-export { Matrix4 };

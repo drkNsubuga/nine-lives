@@ -1,0 +1,14 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Keep submission docs current",
+      "trigger": "PostTaskExec",
+      "description": "After each spec task, an agent updates the changelog, usage log, architecture, Devpost text, demo script and specs.",
+      "action": {
+        "type": "agent",
+        "prompt": "A spec task finished. Update the submission docs so they match reality, changing only what is stale: (1) docs/CHANGELOG.md: add a dated entry with a Conventional Commits style summary; (2) docs/KIRO_USAGE_LOG.md: one honest entry (what Kiro generated, what had to be corrected, which hook, spec, steering file, MCP server or property test helped); (3) docs/ARCHITECTURE.md if a module under src/lib was added, moved or removed; (4) docs/DEVPOST.md feature list and docs/DEMO_SCRIPT.md shot list if a player-visible feature changed; (5) the matching .kiro/specs/*/requirements.md if behaviour changed. Run `npm run docs` and `npm run assets`. Never invent statistics or sources; cite or cut."
+      }
+    }
+  ]
+}
