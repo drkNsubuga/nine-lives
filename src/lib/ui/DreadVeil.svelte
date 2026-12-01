@@ -42,7 +42,7 @@
   <div class="scare" class:still={reduced} aria-hidden="true">
     <svg viewBox="0 0 100 120" preserveAspectRatio="xMidYMax meet"><path d="M50 8 c14 0 22 11 22 25 c0 9 -4 15 -7 19 l12 26 c4 9 2 20 -2 30 l-6 -8 l-5 10 l-6 -9 l-4 10 l-4 -10 l-6 9 l-5 -10 l-6 8 c-4 -10 -6 -21 -2 -30 l12 -26 c-3 -4 -7 -10 -7 -19 c0 -14 8 -25 22 -25 z" /></svg>
   </div>
-  <p class="verdict bad" role="alert"><b>They died here</b><span>going that fast</span></p>
+  <p class="verdict bad" role="alert"><b>Too fast</b><span>lives were lost here</span></p>
 {/if}{/key}
 {#key nod}{#if nod > 0}<p class="verdict good" role="status"><b>They let you pass</b><span>you slowed for them</span></p>{/if}{/key}
 {#if show}
