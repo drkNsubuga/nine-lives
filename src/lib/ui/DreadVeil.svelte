@@ -5,6 +5,7 @@
    * so the fear always points at the fix. Calm riding clears the screen.
    */
   import type { DreadCause } from '../core/dread';
+  import GhostFigure from './GhostFigure.svelte';
   interface Props { level: number; cause: DreadCause; blackSpot: number; respected: boolean; reduced: boolean; scare?: number; nod?: number }
   let { level, cause, blackSpot, respected, reduced, scare = 0, nod = 0 }: Props = $props();
   const WHY: Record<DreadCause, [string, string]> = {
@@ -40,7 +41,7 @@
 {#key scare}{#if scare > 0}
   <!-- rode through a black spot too fast: the ghost fills the screen for a moment -->
   <div class="scare" class:still={reduced} aria-hidden="true">
-    <svg viewBox="0 0 100 120" preserveAspectRatio="xMidYMax meet"><path d="M50 8 c14 0 22 11 22 25 c0 9 -4 15 -7 19 l12 26 c4 9 2 20 -2 30 l-6 -8 l-5 10 l-6 -9 l-4 10 l-4 -10 l-6 9 l-5 -10 l-6 8 c-4 -10 -6 -21 -2 -30 l12 -26 c-3 -4 -7 -10 -7 -19 c0 -14 8 -25 22 -25 z" /></svg>
+    <div class="fig"><GhostFigure /></div>
   </div>
   <p class="verdict bad" role="alert"><b>Too fast</b><span>lives were lost here</span></p>
 {/if}{/key}
@@ -68,8 +69,8 @@
   .why span { font-size: clamp(.9rem, 2.4vmin, 1.1rem); font-style: italic; opacity: .85; }
   .why b { font: 600 clamp(1.15rem, 4vmin, 1.7rem) var(--font-title); letter-spacing: .12em; text-transform: uppercase; color: #fff; }
   .scare { position: absolute; inset: 0; pointer-events: none; display: grid; place-items: end center; background: radial-gradient(ellipse at 50% 60%, #cfe9e355, #02060600 60%); animation: scare 1.1s ease-out forwards; }
-  .scare svg { width: min(80vw, 70vh); height: 92%; }
-  .scare path { fill: #e8fbf6; opacity: .82; filter: drop-shadow(0 0 18px #7fe0d0); }
+  .scare .fig { height: 96%; aspect-ratio: 1 / 2; opacity: .9; }
+  .scare .fig :global(svg) { width: 100%; height: 100%; }
   @keyframes scare { 0% { opacity: 0; transform: scale(.6) translateY(20%); } 12% { opacity: 1; transform: scale(1.15); } 70% { opacity: .7; } 100% { opacity: 0; transform: scale(1.4); } }
   .scare.still { animation: scareStill 1.1s ease-out forwards; } @keyframes scareStill { 0%, 60% { opacity: .5; } 100% { opacity: 0; } }
   .verdict { position: absolute; left: 50%; top: 44%; transform: translateX(-50%); margin: 0; display: grid; gap: 2px; text-align: center; pointer-events: none; animation: verdict 3.4s ease-out forwards; }
