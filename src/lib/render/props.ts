@@ -1,4 +1,4 @@
-import { BufferGeometry, DynamicDrawUsage, InstancedMesh, MeshBasicMaterial, MeshLambertMaterial, MeshStandardMaterial, Object3D, type Texture } from 'three';
+import { Float32BufferAttribute, IcosahedronGeometry, BufferGeometry, DynamicDrawUsage, InstancedMesh, MeshBasicMaterial, MeshLambertMaterial, MeshStandardMaterial, Object3D, type Texture } from 'three';
 import { bakeAtlasToVertexColors, boxProjectUV, hqMaterial, TILE, type SurfaceSet } from './hqsurface';
 import { assets } from '../assets/loader';
 import type { PathModel } from '../world/path';
@@ -15,6 +15,41 @@ import { Builder } from './geo';
 interface PropGeo {
   lit: BufferGeometry;
   glow?: BufferGeometry;
+}
+
+/** Smooth value noise in 3D (deterministic, for the hill shapes). */
+function vnoise(x: number, y: number, z: number): number {
+  const h = (i: number, j: number, k: number) => { const s = Math.sin(i * 127.1 + j * 311.7 + k * 74.7) * 43758.5453; return s - Math.floor(s); };
+  const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z);
+  const f = (t: number) => t * t * (3 - 2 * t);
+  const u = f(x - xi), v = f(y - yi), w = f(z - zi);
+  const L = (a: number, b: number, t: number) => a + (b - a) * t;
+  return L(L(L(h(xi, yi, zi), h(xi + 1, yi, zi), u), L(h(xi, yi + 1, zi), h(xi + 1, yi + 1, zi), u), v),
+    L(L(h(xi, yi, zi + 1), h(xi + 1, yi, zi + 1), u), L(h(xi, yi + 1, zi + 1), h(xi + 1, yi + 1, zi + 1), u), v), w);
+}
+/** A real-looking hill: an uneven dome (two octaves of noise), grass where it is gentle, bare rock where it is steep. */
+function mound(): BufferGeometry {
+  const g = new IcosahedronGeometry(1, 4);
+  const p = g.getAttribute('position');
+  for (let i = 0; i < p.count; i++) {
+    let x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    const n = 1 + 0.22 * (vnoise(x * 1.8 + 3, y * 1.8, z * 1.8) - 0.5) * 2 + 0.08 * (vnoise(x * 5, y * 5 + 7, z * 5) - 0.5) * 2;
+    x *= n; z *= n; y = Math.max(-0.05, y * n);
+    p.setXYZ(i, x * 26, y * 20, z * 26);
+  }
+  g.computeVertexNormals();
+  const nrm = g.getAttribute('normal');
+  const col = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) {
+    const steep = 1 - Math.min(1, Math.max(0, (nrm.getY(i) - 0.45) / 0.4));
+    const lift = Math.min(1, p.getY(i) / 18);
+    const speck = 0.85 + 0.3 * vnoise(p.getX(i) * 0.4, p.getY(i) * 0.4, p.getZ(i) * 0.4);
+    const grass = [0.16 * speck, 0.24 * speck, 0.1 * speck], rock = [0.3 * speck, 0.29 * speck, 0.27 * speck];
+    for (let k = 0; k < 3; k++) col[i * 3 + k] = (grass[k]! * (1 - steep * 0.8) + rock[k]! * steep * 0.8) * (0.7 + 0.3 * lift);
+  }
+  g.setAttribute('color', new Float32BufferAttribute(col, 3));
+  boxProjectUV(g, 0.09);
+  return g;
 }
 
 function corrugated(b: Builder, w: number, d: number, y: number, x = 0, z = 0): void {
@@ -134,11 +169,7 @@ const builders: Partial<Record<PropId, () => PropGeo>> = {
     g.box(0.14, 0.14, 0.06, P.sodium, 0, 0.9, 0.95);
     return { lit: b.build(), glow: g.build() };
   },
-  hill: () => {
-    const b = new Builder();
-    b.cone(26, 22, 0x0f1a14, 0, -1, 0, 7);
-    return { lit: b.build() };
-  },
+  hill: () => ({ lit: mound() }),
 };
 
 /** HQ tier: which tileable PBR set each roadside thing wears (box-projected, tinted by its own colours). */
@@ -169,7 +200,9 @@ export class PropField {
     this.group = new Object3D();
     const litMat = new MeshLambertMaterial({ vertexColors: true, flatShading: true });
     const glowMat = new MeshBasicMaterial({ vertexColors: true });
-    this.materials.push(litMat, glowMat);
+    // hills: smooth shading and the CC0 grass tile, tinted by their own grass and rock colours
+    const hillMat = new MeshLambertMaterial({ vertexColors: true, map: assets.texture('grass') });
+    this.materials.push(litMat, glowMat, hillMat);
     for (const id of Object.keys(CATALOG) as PropId[]) {
       const def = CATALOG[id];
       let lit: InstancedMesh | undefined;
@@ -189,7 +222,8 @@ export class PropField {
         this.geos.push(geo.lit);
         const hq = set ? upgrade(geo.lit, null, set) : null;
         if (hq) this.materials.push(hq);
-        lit = new InstancedMesh(geo.lit, hq ?? litMat, def.cap);
+        const mat = id === 'hill' ? hillMat : litMat;
+        lit = new InstancedMesh(geo.lit, hq ?? mat, def.cap);
         if (geo.glow) { this.geos.push(geo.glow); glow = new InstancedMesh(geo.glow, glowMat, def.cap); }
       }
       if (!lit) continue;

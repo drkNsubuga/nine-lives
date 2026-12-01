@@ -102,7 +102,7 @@ export const LESSONS: Record<LessonKey, Lesson> = {
 
 export function lessonForHit(kind: string | null | undefined): Lesson {
   if (kind && kind in LESSONS) return LESSONS[kind as LessonKey];
-  return LESSONS.zone;
+  return LESSONS.helmet;
 }
 
 /** The lesson to teach at the end of a ride: the rule broken most often, else the hazard that cost the most lives. */
