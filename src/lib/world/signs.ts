@@ -9,7 +9,7 @@ import { humpsFor } from '../core/humps';
 export type SignKind =
   | 'bendLeft' | 'bendRight' | 'hairpinLeft' | 'hairpinRight' | 'slippery' | 'gravel' | 'uneven' | 'steepDown' | 'steepUp'
   | 'pedestrianCrossing' | 'children' | 'crossroad' | 'signals' | 'police' | 'stop' | 'giveWay' | 'speed30' | 'speed50'
-  | 'filling' | 'animals' | 'roadworks' | 'hump';
+  | 'filling' | 'animals' | 'roadworks' | 'hump' | 'roundabout';
 
 export interface SignInfo {
   /** What the narrator says the first time the rider passes one. */
@@ -39,6 +39,7 @@ export const SIGN_INFO: Record<SignKind, SignInfo> = {
   animals: { name: 'Animals on the road', advice: 'They cross without warning.' },
   roadworks: { name: 'Road works', advice: 'Slow down. Workers and loose ground.' },
   hump: { name: 'Road hump', advice: 'Slow right down before it.' },
+  roundabout: { name: 'Roundabout ahead', advice: 'Slow to thirty. Give way to people and to traffic in the circle.' },
 };
 
 export interface PlacedSign {
@@ -71,9 +72,9 @@ export function signsFor(level: Level): PlacedSign[] {
     if (g >= 7) add('steepUp', sec.from - 10, RIGHT);
   }
   for (const z of level.zones) {
-    add(z.kind === 'school' ? 'children' : z.kind === 'zebra' ? 'pedestrianCrossing' : 'crossroad', z.at - 50);
+    add(z.kind === 'school' ? 'children' : z.kind === 'zebra' ? 'pedestrianCrossing' : z.kind === 'roundabout' ? 'roundabout' : 'crossroad', z.at - 50);
     add(z.limit * 2 <= 30 ? 'speed30' : 'speed50', z.at - 8);
-    if (z.kind === 'junction') add('giveWay', z.at + 2, RIGHT);
+    if (z.kind === 'junction' || z.kind === 'roundabout') add('giveWay', z.at + 2, RIGHT);
   }
   for (const s of level.signals) add('signals', s.at - 60);
   for (const h of humpsFor(level)) add('hump', h - 35, RIGHT);

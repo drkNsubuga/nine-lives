@@ -4,7 +4,7 @@ import type { PathModel } from '../world/path';
 import { signsFor, type PlacedSign, type SignKind } from '../world/signs';
 import { toThree } from './road';
 
-const KINDS: SignKind[] = ['bendLeft', 'bendRight', 'hairpinLeft', 'hairpinRight', 'slippery', 'gravel', 'uneven', 'steepDown', 'steepUp', 'pedestrianCrossing', 'children', 'crossroad', 'signals', 'police', 'stop', 'giveWay', 'speed30', 'speed50', 'filling', 'animals', 'roadworks', 'hump'];
+const KINDS: SignKind[] = ['bendLeft', 'bendRight', 'hairpinLeft', 'hairpinRight', 'slippery', 'gravel', 'uneven', 'steepDown', 'steepUp', 'pedestrianCrossing', 'children', 'crossroad', 'signals', 'police', 'stop', 'giveWay', 'speed30', 'speed50', 'filling', 'animals', 'roadworks', 'hump', 'roundabout'];
 const COLS = 8;
 const CELL = 128;
 const ROWS = Math.ceil(KINDS.length / COLS);
@@ -98,6 +98,12 @@ function draw(g: G, k: SignKind): void {
     }
     case 'children': {
       triangle(g); person(g, 54, 82, 1.1); person(g, 76, 86, 0.85);
+      break;
+    }
+    case 'roundabout': {
+      triangle(g);
+      stroke(g, 5, () => { g.arc(64, 72, 17, 0.5, Math.PI * 1.9); });
+      g.fillStyle = BLACK; for (const [x, y, a] of [[64, 54, 0], [47, 80, 2.1], [81, 80, 4.2]] as const) { g.save(); g.translate(x, y); g.rotate(a); g.beginPath(); g.moveTo(8, 0); g.lineTo(-4, -7); g.lineTo(-4, 7); g.closePath(); g.fill(); g.restore(); }
       break;
     }
     case 'crossroad': {

@@ -66,6 +66,7 @@ export class Furniture {
     // warning signs at the start of school and zebra zones, and stop lines
     const signs: Matrix4[] = [];
     const zebraStripes: Matrix4[] = [];
+    const islands: Matrix4[] = [];
     for (const z of level.zones) {
       if (z.kind === 'school' || z.kind === 'zebra') {
         for (const side of [-1, 1]) signs.push(mat(path, z.at - 2, side * 7.4, side > 0 ? 0 : 0));
@@ -75,6 +76,26 @@ export class Furniture {
         for (let i = -7; i <= 7; i++) zebraStripes.push(mat(path, mid, i * 0.85));
       }
       if (z.kind === 'school') lines.push(mat(path, z.at, -3));
+      if (z.kind === 'roundabout') {
+        // zebra stripes on the entry and exit, a stop line, and a painted central island (centre line) with kerb bands
+        for (const dz of [6, z.length - 6]) for (let i = -7; i <= 7; i++) zebraStripes.push(mat(path, z.at + dz, i * 0.85));
+        lines.push(mat(path, z.at + 2, -3));
+        islands.push(mat(path, z.at + z.length * 0.5, 0));
+      }
+    }
+    if (islands.length) {
+      const ib = new Builder();
+      ib.box(1.2, 0.3, 30, 0x4a4d52, 0, 0, 0); // the island: a low kerb across the middle of the circle
+      for (let i = 0; i < 10; i++) ib.box(1.3, 0.06, 1.5, i % 2 ? 0xf2efe6 : 0xd8261c, 0, 0.3, -13.5 + i * 3); // red and white kerb paint
+      const islandGeo = ib.build();
+      const islandMat = new MeshBasicMaterial({ vertexColors: true });
+      this.geos.push(islandGeo);
+      this.mats.push(islandMat);
+      const im = new InstancedMesh(islandGeo, islandMat, islands.length);
+      islands.forEach((m, i) => im.setMatrixAt(i, m));
+      im.frustumCulled = false;
+      this.group.add(im);
+      this.calls++;
     }
     void signs; // drawn warning signs now come from render/signs.ts (real symbols)
 

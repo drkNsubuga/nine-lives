@@ -66,7 +66,7 @@
   {:else if kind === 'wrongway'}
     <g transform="translate(150 106) scale(-1 1)">{@render boda(0, 0, 1)}</g><path d="M60 104 L40 104 M46 98 L40 104 L46 110" stroke="#ff5a3c" stroke-width="3" fill="none" />
     {@render boda(100, 136, 0.9)}
-  {:else if kind === 'pedestrian' || kind === 'zebra_speeding'}
+  {:else if kind === 'pedestrian' || kind === 'zebra_speeding' || kind === 'roundabout_speeding'}
     {#each [0, 1, 2, 3, 4, 5] as i}<rect x={84 + i * 12} y="100" width="8" height="12" fill="#e8e1d0" opacity=".85" />{/each}
     {@render person(128, 104, 1.1)}{@render person(110, 102, 0.9, '#9fb4c0')}
     {@render boda(120, 138, 0.8)}

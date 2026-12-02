@@ -31,7 +31,7 @@
     {#if snap.sliding}<span class="badge warn">sliding</span>{/if}
   </div>
   {#if snap.inZone}
-    <div class="zone fadein flicker" role="status">{snap.zoneKind === 'school' ? 'School zone' : snap.zoneKind === 'zebra' ? 'Zebra crossing' : 'Haunted junction'}: limit {snap.zoneLimitKmh} km/h</div>
+    <div class="zone fadein flicker" role="status">{snap.zoneKind === 'school' ? 'School zone' : snap.zoneKind === 'zebra' ? 'Zebra crossing' : snap.zoneKind === 'roundabout' ? 'Roundabout' : 'Haunted junction'}: limit {snap.zoneLimitKmh} km/h</div>
   {/if}
 </header>{/key}
 
