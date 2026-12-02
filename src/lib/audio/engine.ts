@@ -323,6 +323,7 @@ ear 0..1 makes it louder as the rider closes in.
       case 'sos': this.cue('sosdial'); break;
       case 'snatcher_near': this.cue('alert'); break;
       case 'ambush_warning': this.cue('alert'); break;
+      case 'roadblock_ahead': break; // game.ts plays the alert with the voice line
       case 'robbed': this.cue('robbed'); break;
       case 'win': this.cue('win'); break;
       case 'over': this.cue('gameOver'); break;

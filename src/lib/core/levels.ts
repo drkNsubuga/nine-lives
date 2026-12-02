@@ -131,8 +131,8 @@ export const LEVELS: readonly Level[] = [
     checkpoints: [480, 1150],
     stations: [{ at: 560, length: 30, kind: 'both' }, { at: 1000, length: 30, kind: 'police' }, { at: 1260, length: 30, kind: 'both' }],
     ambushes: [{ at: 300, kind: 'snatcher' }, { at: 820, kind: 'roadblock' }, { at: 1450, kind: 'snatcher' }, { at: 1650, kind: 'decoy' }],
-    spawnWeights: w({ pothole: 3, overloaded: 2, wrongway: 2, pedestrian: 3, helmet: 3, matatu: 2, bus: 2, truck: 2, tractor: 1, taxi: 1, animal: 3 }),
-    groupChance: 0.3, handling: 1, cruise: 20,
+    spawnWeights: w({ pothole: 3, overloaded: 2, wrongway: 2, pedestrian: 3, helmet: 3, matatu: 3, bus: 3, truck: 3, tractor: 1, taxi: 2, animal: 3 }),
+    groupChance: 0.4, handling: 1, cruise: 20,
   },
 ];
 
@@ -159,3 +159,4 @@ export function dailySeed(date: Date | string): number {
   }
   return h >>> 0;
 }
+

@@ -42,6 +42,7 @@ export const VOICE = {
   noPermit: L('no_permit', 'No driving permit. That is a fine.', 7),
   noInsurance: L('no_insurance', 'No insurance. That is a fine.', 7),
   permitStolen: L('permit_stolen', 'They took your permit. You must replace it.', 8),
+  roadblock: L('roadblock', 'Roadblock ahead across your lanes. Move right and keep your speed up.', 9),
   jam: L('jam', 'Brake lights ahead. Slow down, traffic is stopping.', 8),
   checkpointStop: L('checkpoint_stop', 'Police check. Wait at the barrier while they look at your papers.', 7),
   humpHard: L('hump_hard', 'Too fast over the hump. Slow right down for them.', 7),

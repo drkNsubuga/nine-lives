@@ -52,6 +52,23 @@ function moveX(h: Hazard, to: number, maxStep: number, all: readonly Hazard[], s
   if (nx !== h.x && !blockedAt(h, nx, all, spec, 1)) h.x = nx;
 }
 
+/**
+ * A body that is not a traffic vehicle (the snatcher's bike) is solid against vehicles and wrecks too:
+ * it keeps the side of a vehicle it was on, and an overlapping sideways move is undone.
+ */
+export function keepOutOfVehicles(h: Hazard, prevX: number, prevZ: number, all: readonly Hazard[], spec: SpecOf): void {
+  const me = spec(h.kind);
+  for (const v of all) {
+    if (v === h || !isVehicle(v)) continue;
+    const sv = spec(v.kind);
+    const sumZ = me.halfLen + sv.halfLen + 0.3;
+    if (Math.abs(h.x - v.x) >= me.radius + sv.radius - 0.4 || Math.abs(h.z - v.z) >= sumZ) continue;
+    if (Math.abs(prevX - v.x) >= me.radius + sv.radius - 0.4) { h.x = prevX; continue; } // slid into its side
+    h.z = prevZ <= v.z ? v.z - sumZ : v.z + sumZ;
+    if (h.vz > v.vz && prevZ <= v.z) h.vz = v.vz;
+  }
+}
+
 /** Call once per step after every hazard has moved. Mutates the hazards. */
 export function separateTraffic(hazards: readonly Hazard[], dt: number, spec: SpecOf): void {
   const veh = hazards.filter(isVehicle);

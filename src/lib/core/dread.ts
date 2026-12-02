@@ -28,7 +28,7 @@ export function dread(s: State, level: Level): Dread {
   // 1. time to contact with whatever is ahead in the rider's path
   let ttc = Infinity;
   for (const h of s.hazards) {
-    if (h.done || !VEHICLE.has(h.kind)) continue;
+    if ((h.done && !h.wreck) || !VEHICLE.has(h.kind)) continue;
     const rel = h.z - s.z;
     if (rel < -1 || rel > 90) continue;
     const crossing = (h.kind === 'pedestrian' || h.kind === 'animal') && h.walking;

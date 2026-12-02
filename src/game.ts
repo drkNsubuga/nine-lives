@@ -421,6 +421,7 @@ export async function startGame(o: GameOptions): Promise<GameHandle> {
         case 'flash': view.flash(); break;
       case 'horn': if (!honked.has(e.id)) { honked.add(e.id); audio.cue('horn'); say(VOICE.taxiBehind); } break;
       case 'jam_ahead': say(VOICE.jam); break;
+      case 'roadblock_ahead': audio.cue('alert'); say(VOICE.roadblock); break;
       case 'checkpoint_stop': say(VOICE.checkpointStop); break;
       case 'gate_open': audio.extra('gate'); say(VOICE.gateOpen); break;
       case 'hump': view.hitShake(); audio.cue('pothole'); if (e.hard) { pendingEvidence = 'hump'; say(VOICE.humpHard); } break;
