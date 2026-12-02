@@ -65,7 +65,7 @@ export function dread(s: State, level: Level): Dread {
   // black spots: ghosts gather as the rider approaches, more when fast
   let spot = 0, respected = false;
   for (const z of level.zones) {
-    if (z.kind !== 'junction') continue;
+    if (z.kind !== 'junction' && z.kind !== 'roundabout') continue;
     const d = z.at - s.z;
     if (d < 120 && d > -z.length) {
       spot = Math.max(spot, d > 0 ? 1 - d / 120 : 1);

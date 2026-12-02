@@ -112,7 +112,7 @@ export interface Hazard {
 
 export type Phase = 'playing' | 'win' | 'over';
 export type HitKind = SpawnKind | 'offroad';
-export type RuleId = 'redlight' | 'checkpoint' | 'left_overtake' | 'speeding' | 'school_speeding' | 'zebra_speeding' | 'oncoming';
+export type RuleId = 'redlight' | 'checkpoint' | 'left_overtake' | 'speeding' | 'school_speeding' | 'zebra_speeding' | 'roundabout_speeding' | 'oncoming';
 export type RemedyKind = 'flash' | 'sos' | 'escape' | 'safe';
 
 export interface Stats {
@@ -140,6 +140,8 @@ export interface State {
   nextHazardId: number;
   nextGroupZ: number;
   zoneWarned: boolean[];
+  /** Per zone: roundabout traffic and people already placed. */
+  zoneCrowd: boolean[];
   sectionWarned: boolean[];
   signalWarned: boolean[];
   zoneTimer: number;
@@ -266,6 +268,7 @@ export function init(seed: number, level: Level = DEFAULT_LEVEL, loadout: Loadou
     nextHazardId: 1,
     nextGroupZ: 60,
     zoneWarned: level.zones.map(() => false),
+    zoneCrowd: level.zones.map(() => false),
     sectionWarned: level.sections.map((_, i) => i === 0),
     signalWarned: level.signals.map(() => false),
     zoneTimer: 0,
@@ -318,6 +321,7 @@ function cloneState(s: State): State {
     ...s,
     hazards: s.hazards.map((h) => ({ ...h })),
     zoneWarned: [...s.zoneWarned],
+    zoneCrowd: [...s.zoneCrowd],
     sectionWarned: [...s.sectionWarned],
     signalWarned: [...s.signalWarned],
     ambushSpawned: [...s.ambushSpawned],
@@ -623,6 +627,20 @@ export function step(prev: State, input: Input, dt: number, level: Level = DEFAU
       }
     }
   }
+  // a roundabout fills with life as the rider nears it: people crossing the arms and slow vehicles circling (placed once, deterministic)
+  level.zones.forEach((zn, i) => {
+    if (zn.kind !== 'roundabout' || s.zoneCrowd[i] || s.z < zn.at - 85) return;
+    s.zoneCrowd[i] = true;
+    const mid = zn.at + zn.length * 0.5;
+    for (const [dz, dir] of [[-10, 1], [12, -1]] as const) s.hazards.push(newHazard(s, 'pedestrian', -dir * 7.5, mid + dz, 0, dir));
+    for (const [kind, lane, dz] of [['tractor', 0, 4]] as const) {
+      const x = LANE_X[lane]!, z = mid + dz;
+      if (!spawnClear(kind, x, z, 3, s.hazards, specOf)) continue;
+      const h = newHazard(s, kind, x, z);
+      h.vz = 3; // circling at walking pace, slower than any rider should arrive
+      s.hazards.push(h);
+    }
+  });
   s.rng = rng.state();
 
   // hazards behave, move, then swept collisions and rule checks
@@ -847,7 +865,7 @@ export function step(prev: State, input: Input, dt: number, level: Level = DEFAU
   s.zoneTimer = d.timer;
   for (let i = 0; i < d.drained && s.lives > 0; i++) {
     s.lives = clampLives(s.lives - 1);
-    const rule: RuleId = zone?.kind === 'school' ? 'school_speeding' : zone?.kind === 'zebra' ? 'zebra_speeding' : 'speeding';
+    const rule: RuleId = zone?.kind === 'school' ? 'school_speeding' : zone?.kind === 'zebra' ? 'zebra_speeding' : zone?.kind === 'roundabout' ? 'roundabout_speeding' : 'speeding';
     s.violations[rule] = (s.violations[rule] ?? 0) + 1;
     s.log.push({ t: s.t, z: s.z, kind: rule });
     events.push({ type: 'zone_speeding', lives: s.lives, rule, t: s.t });

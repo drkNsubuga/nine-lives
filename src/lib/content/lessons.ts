@@ -94,6 +94,8 @@ export const LESSONS: Record<LessonKey, Lesson> = {
     'Speed decides how badly people are hurt. Fatal crash risk climbs about 4% for every 1% rise in average speed.', WHO),
   zebra_speeding: L('zebra_speeding', 'Zebra crossings', 'Stop for people on the crossing.',
     'Driving without stopping for pedestrians at a zebra crossing is prohibited.', ULRC),
+  roundabout_speeding: L('roundabout_speeding', 'Roundabouts', 'Roundabout ahead. Slow to thirty. Give way.',
+    'At a roundabout people cross every arm and traffic already in the circle has priority. Slow down, look right, give way. Every 1% rise in average speed raises fatal crash risk by about 4%.', WHO),
   hump: L('hump', 'Speed humps', 'Hump ahead. Walking pace over it.',
     'Humps stand where people cross: schools, crossings, trading centres. Hit one fast and you lose control. Every 1% rise in average speed raises fatal crash risk by about 4%.', WHO),
   zone: L('zone', 'Haunted junctions', 'Ghosts ahead. Slow to thirty.',

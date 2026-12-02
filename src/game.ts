@@ -261,7 +261,7 @@ export async function startGame(o: GameOptions): Promise<GameHandle> {
   function blackSpotMoment(prevZ: number, s: State): void {
     if (s.phase !== 'playing') return;
     for (const zn of level.zones) {
-      if (zn.kind !== 'junction') continue;
+      if (zn.kind !== 'junction' && zn.kind !== 'roundabout') continue;
       const at = zn.at + 6;
       if (!(prevZ < at && s.z >= at)) continue;
       if (s.speed > zn.limit + 0.5) {
@@ -401,7 +401,7 @@ export async function startGame(o: GameOptions): Promise<GameHandle> {
         case 'helmet_saved': say(VOICE.helmetSaved); break;
         case 'zone_warning': {
           const k = level.zones[e.zone]?.kind;
-          say(k === 'school' ? VOICE.zoneSchool : k === 'zebra' ? VOICE.zoneZebra : VOICE.blackSpot);
+          say(k === 'school' ? VOICE.zoneSchool : k === 'zebra' ? VOICE.zoneZebra : k === 'roundabout' ? VOICE.zoneRoundabout : VOICE.blackSpot);
           break;
         }
         case 'zone_speeding': pendingEvidence = e.rule; view.hitShake(); say(RULE_VOICE[e.rule] ?? { key: 'zs', text: lessonForHit(e.rule).whisper, pri: 7 }); break;

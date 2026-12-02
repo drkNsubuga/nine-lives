@@ -21,6 +21,7 @@ export const VOICE = {
   blackSpot: L('black_spot', 'Black spot. People have died here. Slow to thirty.', 7),
   zoneSchool: L('zone_school', 'School zone. Go slowly.', 6),
   zoneZebra: L('zone_zebra', 'Zebra crossing. Stop for people.', 6),
+  zoneRoundabout: L('zone_roundabout', 'Roundabout. People and traffic cross. Slow to thirty.', 6),
   slide: L('slide', 'You are sliding. Ease off. Do not brake hard.', 9),
   redLight: L('red_light', 'Red light ahead. Slow and stop.', 6),
   greenLight: L('green_light', 'Traffic light ahead. Watch the colour.', 3),
@@ -65,6 +66,7 @@ export const RULE_VOICE: Record<RuleId, Line> = {
   speeding: L('rule_speed', 'Too fast. Slow down.', 7),
   school_speeding: L('rule_school', 'School zone. Slower.', 7),
   zebra_speeding: L('rule_zebra', 'Slow for the crossing.', 7),
+  roundabout_speeding: L('rule_roundabout', 'Too fast for the circle. Slow down.', 7),
 };
 
 export function energyLow(bike: BikeType, critical: boolean): Line {
