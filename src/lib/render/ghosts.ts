@@ -80,7 +80,7 @@ export class Ghosts {
       }
     }
     for (const zone of L.zones) {
-      if (zone.kind !== 'junction' || gi >= this.creatures.capacity('ghost')) continue;
+      if ((zone.kind !== 'junction' && zone.kind !== 'roundabout') || gi >= this.creatures.capacity('ghost')) continue;
       const c = this.crosser(zone, simZ, riderX, respected, t);
       if (!c) continue;
       const p = toThree(this.path, c.z, c.lat);

@@ -7,7 +7,7 @@ import { Builder } from './geo';
 import { Creatures, type CreatureKind } from './creatures';
 import { toThree } from './road';
 import { brakeMat, createVehicle, tailMat, type Vehicle, type VehicleKind } from './vehicles';
-import { KIND_SPEC, animalOf } from '../core/sim';
+import { KIND_SPEC, WRECK_LIFE, animalOf } from '../core/sim';
 
 const VEHICLE_POOL: Record<VehicleKind, number> = { matatu: 6, taxi: 5, police: 2, truck: 6, tractor: 3, bus: 4, overloaded: 4, wrongway: 3, snatcher: 2, roadblock: 4, decoy: 2 };
 
@@ -74,9 +74,10 @@ export class Hazards {
         if (i >= list.length) continue;
         const slot = list[i]!;
         slot.used = true;
-        slot.v.root.visible = true;
+        slot.v.root.visible = !(h.wreck && h.timer > WRECK_LIFE - 1.5 && Math.floor(t * 8) % 2 === 0); // blinks just before it is cleared
         slot.v.root.position.set(w.x, w.y, w.z);
         slot.v.root.rotation.y = w.yaw + (vk === 'wrongway' || h.dir === -1 ? 0 : Math.PI); // oncoming traffic faces the rider
+        slot.v.root.rotation.z = h.wreck ? 0.12 : 0; // a crashed vehicle sits skewed where it stopped
         slot.v.tick?.(t);
         const spin = h.vz * dt * 2.2;
         for (const wheel of slot.v.wheels) wheel.rotation.x += spin;
@@ -103,7 +104,12 @@ export class Hazards {
         const i = take(ck);
         if (i >= this.creatures.capacity(ck)) continue;
         const yaw = w.yaw + (h.dir >= 0 ? Math.PI / 2 : -Math.PI / 2);
-        this.creatures.place(ck, i, w.x, w.y, w.z, yaw, h.walking ? dt : 0);
+        const root = this.creatures.place(ck, i, w.x, w.y, w.z, yaw, h.walking && !h.done ? dt : 0);
+        if (root) {
+          root.rotation.order = 'YXZ';
+          root.rotation.x = h.done ? Math.PI / 2 : 0; // knocked down: lies where it fell
+          if (h.done) root.position.y += 0.25;
+        }
         live++;
       }
     }

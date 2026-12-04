@@ -14,6 +14,7 @@ export const PENALTY: Record<PenaltyKind, number> = {
   speeding: 80,
   school_speeding: 120,
   zebra_speeding: 100,
+  roundabout_speeding: 100,
   oncoming: 120,
   robbed: 100,
   no_permit: 150,

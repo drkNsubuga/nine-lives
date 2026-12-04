@@ -1,7 +1,7 @@
 import { LEARNER_TOP } from './school';
 import { HUMP_HARD, HUMP_SOFT, humpsFor } from './humps';
 import type { LogEntry } from './penalty';
-import { blockedAt, isVehicle, separateTraffic, spawnClear } from './traffic';
+import { blockedAt, isVehicle, keepOutOfVehicles, separateTraffic, spawnClear } from './traffic';
 import { sweptHit } from './collision';
 import { BASE_SOS, DEFAULT_LOADOUT, POWERBANK_SOS, TYRE_GRIP, type Loadout } from './loadout';
 import { consume, gauge, initEnergy, limit as energyLimit, PUSH_SPEED, refill, regenerate, type BikeType } from './energy';
@@ -19,7 +19,9 @@ export const SPEED_SLOW = 8;
 export const A_MAX = 24;
 export const A_ACCEL = 14;
 export const SPAWN_AHEAD = 140;
-export const WALK_TRIGGER = 45;
+export const WALK_TRIGGER = 65;
+/** Seconds a crashed vehicle, animal or barrier stays in the road before it is cleared away. */
+export const WRECK_LIFE = 9;
 export const ROAD_EDGE = 6;
 export const CRASH_EDGE = 6.8;
 export const STOP_SPEED = 10;
@@ -102,6 +104,10 @@ export interface Hazard {
   timer: number;
   /** Ride time when this vehicle sounded its horn at the rider (-1 = not yet). */
   honkAt?: number;
+  /** Crashed into by the rider: stopped for good and still solid, so nothing rides through it. */
+  wreck?: boolean;
+  /** The rider has been warned about this roadblock. */
+  warned?: boolean;
   /** Waiting at a closed checkpoint boom. */
   held?: boolean;
   /** Caught up with the rider from behind: it follows at the rider's pace and passes in the other lane when it can. */
@@ -112,7 +118,7 @@ export interface Hazard {
 
 export type Phase = 'playing' | 'win' | 'over';
 export type HitKind = SpawnKind | 'offroad';
-export type RuleId = 'redlight' | 'checkpoint' | 'left_overtake' | 'speeding' | 'school_speeding' | 'zebra_speeding' | 'oncoming';
+export type RuleId = 'redlight' | 'checkpoint' | 'left_overtake' | 'speeding' | 'school_speeding' | 'zebra_speeding' | 'roundabout_speeding' | 'oncoming';
 export type RemedyKind = 'flash' | 'sos' | 'escape' | 'safe';
 
 export interface Stats {
@@ -140,6 +146,8 @@ export interface State {
   nextHazardId: number;
   nextGroupZ: number;
   zoneWarned: boolean[];
+  /** Per zone: roundabout traffic and people already placed. */
+  zoneCrowd: boolean[];
   sectionWarned: boolean[];
   signalWarned: boolean[];
   zoneTimer: number;
@@ -202,6 +210,7 @@ export type SimEvent =
   | { type: 'swap_start'; t: number }
   | { type: 'horn'; id: number; kind: SpawnKind; x: number; t: number }
   | { type: 'jam_ahead'; t: number }
+  | { type: 'roadblock_ahead'; t: number }
   | { type: 'checkpoint_stop'; t: number }
   | { type: 'gate_open'; t: number }
   | { type: 'hump'; hard: boolean; lives: number; t: number }
@@ -266,6 +275,7 @@ export function init(seed: number, level: Level = DEFAULT_LEVEL, loadout: Loadou
     nextHazardId: 1,
     nextGroupZ: 60,
     zoneWarned: level.zones.map(() => false),
+    zoneCrowd: level.zones.map(() => false),
     sectionWarned: level.sections.map((_, i) => i === 0),
     signalWarned: level.signals.map(() => false),
     zoneTimer: 0,
@@ -318,6 +328,7 @@ function cloneState(s: State): State {
     ...s,
     hazards: s.hazards.map((h) => ({ ...h })),
     zoneWarned: [...s.zoneWarned],
+    zoneCrowd: [...s.zoneCrowd],
     sectionWarned: [...s.sectionWarned],
     signalWarned: [...s.signalWarned],
     ambushSpawned: [...s.ambushSpawned],
@@ -623,15 +634,35 @@ export function step(prev: State, input: Input, dt: number, level: Level = DEFAU
       }
     }
   }
+  // a roundabout fills with life as the rider nears it: people crossing the arms and slow vehicles circling (placed once, deterministic)
+  level.zones.forEach((zn, i) => {
+    if (zn.kind !== 'roundabout' || s.zoneCrowd[i] || s.z < zn.at - 85) return;
+    s.zoneCrowd[i] = true;
+    const mid = zn.at + zn.length * 0.5;
+    for (const [dz, dir] of [[-10, 1], [12, -1]] as const) s.hazards.push(newHazard(s, 'pedestrian', -dir * 7.5, mid + dz, 0, dir));
+    for (const [kind, lane, dz] of [['tractor', 0, 4]] as const) {
+      const x = LANE_X[lane]!, z = mid + dz;
+      if (!spawnClear(kind, x, z, 3, s.hazards, specOf)) continue;
+      const h = newHazard(s, kind, x, z);
+      h.vz = 3; // circling at walking pace, slower than any rider should arrive
+      s.hazards.push(h);
+    }
+  });
   s.rng = rng.state();
 
   // hazards behave, move, then swept collisions and rule checks
   const snatchLimit = s.vest ? SNATCH_SECONDS_VEST : SNATCH_SECONDS;
   for (const h of s.hazards) {
+    const startX = h.x, startZ = h.z;
     const prevRel = h.z - prevZ;
     const relNow = h.z - s.z;
-    if ((h.kind === 'pedestrian' || h.kind === 'animal') && !h.walking && relNow < WALK_TRIGGER) h.walking = true;
+    if ((h.kind === 'pedestrian' || h.kind === 'animal') && !h.walking && !h.done && relNow < WALK_TRIGGER) h.walking = true;
     if (h.walking && Math.abs(h.x) < 7.8) h.x += h.dir * (h.kind === 'animal' ? ANIMAL_WALK[h.variant] ?? 1.8 : PED_WALK) * dt;
+    if (h.kind === 'roadblock' && !h.warned && !h.done && relNow > 0 && relNow < 120) {
+      // warn once, early enough to change lane; every block of the same ambush counts as one warning
+      for (const o of s.hazards) if (o.kind === 'roadblock' && Math.abs(o.z - h.z) < 20) o.warned = true;
+      events.push({ type: 'roadblock_ahead', t: s.t });
+    }
     if (h.dir === 2) {
       h.vz = Math.max(0, 2.4 * Math.sin(s.t * 0.45 + h.z * 0.01)); // stop-and-go, the whole queue together
       if (relNow > 0 && relNow < 90 && h.z > s.jamWarnedZ + 60) { s.jamWarnedZ = h.z + 60; events.push({ type: 'jam_ahead', t: s.t }); }
@@ -684,7 +715,9 @@ export function step(prev: State, input: Input, dt: number, level: Level = DEFAU
         else if (!blockedAt(h, other, s.hazards, specOf, 4)) h.x += Math.sign(other - h.x) * Math.min(Math.abs(other - h.x), 2.5 * dt);
       }
     }
+    if (h.wreck) h.vz = 0;
     h.z += h.vz * dt;
+    if (h.kind === 'snatcher') keepOutOfVehicles(h, startX, startZ, s.hazards, specOf);
     const curRel = h.z - s.z;
 
     // rules
@@ -696,8 +729,18 @@ export function step(prev: State, input: Input, dt: number, level: Level = DEFAU
       checkPapers(s, events);
     }
 
-    if (h.done) continue;
     const spec = KIND_SPEC[h.kind];
+    if (h.wreck) {
+      h.timer += dt; // wreck age: it is towed away after WRECK_LIFE seconds
+      // a crashed vehicle / animal / barrier stays solid: the rider is stopped against it, never ridden through
+      if (sweptHit(prevRel, curRel, spec.halfLen + 0.8, h.x, s.x, spec.radius + 0.4)) {
+        s.z = prevRel > 0 || curRel > 0 ? Math.min(s.z, h.z - spec.halfLen - 1) : Math.max(s.z, h.z + spec.halfLen + 1);
+        s.speed = 0;
+        s.vx = 0;
+      }
+      continue;
+    }
+    if (h.done) continue;
     if (h.kind === 'snatcher') continue; // snatchers never collide; they grab
     // anything closing from behind sounds its horn first; until HORN_LEAD has passed it brakes instead of hitting
     const fromBehind = isVehicle(h) && curRel < 0 && h.vz > s.speed + 0.5;
@@ -716,6 +759,13 @@ export function step(prev: State, input: Input, dt: number, level: Level = DEFAU
       continue;
     }
     h.done = true;
+    h.walking = false; // a knocked person or animal stops where it fell
+    if (CRASH_KINDS.includes(h.kind)) {
+      // the thing that was hit stops dead and stays solid; the rider is stopped against it, not inside it
+      h.wreck = true;
+      h.vz = 0;
+      s.z = prevRel > 0 ? Math.min(s.z, h.z - spec.halfLen - 1) : Math.max(s.z, h.z + spec.halfLen + 1);
+    }
     if (h.kind === 'helmet') {
       s.lives = applyHelmet(s.lives);
       s.stats.helmets++;
@@ -829,7 +879,7 @@ export function step(prev: State, input: Input, dt: number, level: Level = DEFAU
     events.push({ type: 'hump', hard, lives: s.lives, t: s.t });
   }
   separateTraffic(s.hazards, dt, specOf);
-  s.hazards = s.hazards.filter((h) => h.z - s.z > -95);
+  s.hazards = s.hazards.filter((h) => h.z - s.z > -95 && !(h.wreck && h.timer >= WRECK_LIFE));
 
   // traffic signals
   for (const sig of level.signals) {
@@ -847,7 +897,7 @@ export function step(prev: State, input: Input, dt: number, level: Level = DEFAU
   s.zoneTimer = d.timer;
   for (let i = 0; i < d.drained && s.lives > 0; i++) {
     s.lives = clampLives(s.lives - 1);
-    const rule: RuleId = zone?.kind === 'school' ? 'school_speeding' : zone?.kind === 'zebra' ? 'zebra_speeding' : 'speeding';
+    const rule: RuleId = zone?.kind === 'school' ? 'school_speeding' : zone?.kind === 'zebra' ? 'zebra_speeding' : zone?.kind === 'roundabout' ? 'roundabout_speeding' : 'speeding';
     s.violations[rule] = (s.violations[rule] ?? 0) + 1;
     s.log.push({ t: s.t, z: s.z, kind: rule });
     events.push({ type: 'zone_speeding', lives: s.lives, rule, t: s.t });
@@ -888,3 +938,4 @@ export function run(seed: number, level: Level, inputs: readonly Input[], dt = F
 }
 
 export { zoneIndexAt };
+

@@ -9,7 +9,7 @@ import { SURFACES, safeBendSpeed } from '../core/surface';
 import { isRed, zoneAt } from '../core/zones';
 
 export type Bot = (s: State, level: Level) => Input;
-export type BotName = 'cautious' | 'reckless' | 'random';
+export type BotName = 'cautious' | 'reckless' | 'random' | 'human';
 
 const laneOf = laneAt;
 
@@ -17,7 +17,7 @@ const laneOf = laneAt;
 function laneDanger(s: State, lane: number): number {
   let best = Infinity;
   for (const h of s.hazards) {
-    if (h.done || h.kind === 'helmet') continue;
+    if ((h.done && !h.wreck) || h.kind === 'helmet') continue;
     const rel = h.z - s.z;
     const cutting = h.kind === 'taxi' && rel > -8 && rel < 0;
     if (rel < -1 && !cutting) continue;
@@ -123,7 +123,27 @@ export function randomBot(seed: number): Bot {
   };
 }
 
+/** Reaction time of the "human" bot, in fixed steps (about 0.45 s at 60 Hz). */
+export const HUMAN_REACTION_STEPS = 27;
+
+/**
+ * An average new player: plays like the cautious bot but acts on what it saw ~0.45 s ago,
+ * and mostly misses the lane-change it needed when it is that late. Used to check difficulty.
+ */
+export function humanBot(): Bot {
+  const seen: State[] = [];
+  return (s, level) => {
+    seen.push(s);
+    if (seen.length > HUMAN_REACTION_STEPS + 1) seen.shift();
+    const old = seen[0]!;
+    const want = cautiousBot(old, level);
+    // the throttle is held continuously; a lane change is a one-shot, so only send it from a fresh decision
+    return { ...want, lane: want.lane !== 0 && s.lane === old.lane ? want.lane : 0 };
+  };
+}
+
 export function makeBot(name: BotName, seed: number): Bot {
+  if (name === 'human') return humanBot();
   if (name === 'reckless') return recklessBot;
   if (name === 'random') return randomBot(seed);
   return cautiousBot;

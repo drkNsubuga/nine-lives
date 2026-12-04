@@ -261,7 +261,7 @@ export async function startGame(o: GameOptions): Promise<GameHandle> {
   function blackSpotMoment(prevZ: number, s: State): void {
     if (s.phase !== 'playing') return;
     for (const zn of level.zones) {
-      if (zn.kind !== 'junction') continue;
+      if (zn.kind !== 'junction' && zn.kind !== 'roundabout') continue;
       const at = zn.at + 6;
       if (!(prevZ < at && s.z >= at)) continue;
       if (s.speed > zn.limit + 0.5) {
@@ -401,7 +401,7 @@ export async function startGame(o: GameOptions): Promise<GameHandle> {
         case 'helmet_saved': say(VOICE.helmetSaved); break;
         case 'zone_warning': {
           const k = level.zones[e.zone]?.kind;
-          say(k === 'school' ? VOICE.zoneSchool : k === 'zebra' ? VOICE.zoneZebra : VOICE.blackSpot);
+          say(k === 'school' ? VOICE.zoneSchool : k === 'zebra' ? VOICE.zoneZebra : k === 'roundabout' ? VOICE.zoneRoundabout : VOICE.blackSpot);
           break;
         }
         case 'zone_speeding': pendingEvidence = e.rule; view.hitShake(); say(RULE_VOICE[e.rule] ?? { key: 'zs', text: lessonForHit(e.rule).whisper, pri: 7 }); break;
@@ -421,6 +421,7 @@ export async function startGame(o: GameOptions): Promise<GameHandle> {
         case 'flash': view.flash(); break;
       case 'horn': if (!honked.has(e.id)) { honked.add(e.id); audio.cue('horn'); say(VOICE.taxiBehind); } break;
       case 'jam_ahead': say(VOICE.jam); break;
+      case 'roadblock_ahead': audio.cue('alert'); say(VOICE.roadblock); break;
       case 'checkpoint_stop': say(VOICE.checkpointStop); break;
       case 'gate_open': audio.extra('gate'); say(VOICE.gateOpen); break;
       case 'hump': view.hitShake(); audio.cue('pothole'); if (e.hard) { pendingEvidence = 'hump'; say(VOICE.humpHard); } break;

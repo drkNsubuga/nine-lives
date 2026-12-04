@@ -8,7 +8,8 @@ export const SPAWN_KINDS: readonly SpawnKind[] = [
 ];
 
 export type SurfaceId = 'tarmac' | 'wet' | 'murram' | 'mud' | 'gravel' | 'potholed';
-export type ZoneKind = 'junction' | 'school' | 'zebra';
+/** A roundabout is a signal-controlled circle: people and slow vehicles cross it, and the limit is thirty. */
+export type ZoneKind = 'junction' | 'school' | 'zebra' | 'roundabout';
 
 export interface Zone {
   at: number;
@@ -73,7 +74,7 @@ const z = (at: number, kind: ZoneKind, length = 60, limit = 15): Zone => ({ at, 
 export const LEVELS: readonly Level[] = [
   {
     id: 1, name: 'First Light', theme: 'stage', length: 1000,
-    zones: [z(250, 'junction', 50), z(560, 'zebra', 50), z(850, 'junction', 50)],
+    zones: [z(250, 'junction', 50), z(350, 'roundabout', 60), z(560, 'zebra', 50), z(850, 'junction', 50)],
     sections: [
       { from: 0, to: 300, surface: 'tarmac', curve: 0 },
       { from: 300, to: 420, surface: 'tarmac', curve: 0.004, grade: 4 },
@@ -81,7 +82,7 @@ export const LEVELS: readonly Level[] = [
       { from: 700, to: 820, surface: 'wet', curve: -0.005, grade: -4 },
       { from: 820, to: 1000, surface: 'tarmac', curve: 0 },
     ],
-    signals: [{ at: 480, cycle: 14, red: 6 }],
+    signals: [{ at: 380, cycle: 14, red: 6 }, { at: 480, cycle: 14, red: 6 }],
     checkpoints: [],
     stations: [{ at: 480, length: 30, kind: 'both' }, { at: 900, length: 30, kind: 'police' }],
     ambushes: [{ at: 620, kind: 'snatcher' }],
@@ -90,7 +91,7 @@ export const LEVELS: readonly Level[] = [
   },
   {
     id: 2, name: 'Nine Lanterns', theme: 'ridge', length: 1500,
-    zones: [z(300, 'junction'), z(700, 'school'), z(1000, 'zebra'), z(1300, 'junction')],
+    zones: [z(300, 'junction'), z(700, 'school'), z(1000, 'zebra'), z(1150, 'roundabout', 60), z(1300, 'junction')],
     sections: [
       { from: 0, to: 250, surface: 'wet', curve: 0 },
       { from: 250, to: 330, surface: 'wet', curve: 0.004, grade: 6 },
@@ -103,7 +104,7 @@ export const LEVELS: readonly Level[] = [
       { from: 1150, to: 1300, surface: 'wet', curve: 0 },
       { from: 1300, to: 1500, surface: 'tarmac', curve: 0.004 },
     ],
-    signals: [{ at: 1100, cycle: 16, red: 7 }],
+    signals: [{ at: 1100, cycle: 16, red: 7 }, { at: 1180, cycle: 16, red: 7 }],
     checkpoints: [520],
     stations: [{ at: 640, length: 30, kind: 'both' }, { at: 1230, length: 30, kind: 'police' }],
     ambushes: [{ at: 380, kind: 'snatcher' }, { at: 1050, kind: 'roadblock' }, { at: 1400, kind: 'decoy' }],
@@ -112,7 +113,7 @@ export const LEVELS: readonly Level[] = [
   },
   {
     id: 3, name: 'Long Road Home', theme: 'dawnhwy', length: 1800,
-    zones: [z(300, 'junction', 70), z(650, 'school', 70), z(1000, 'zebra', 70), z(1350, 'junction', 70), z(1600, 'school', 70)],
+    zones: [z(300, 'junction', 70), z(650, 'school', 70), z(1000, 'zebra', 70), z(1350, 'junction', 70), z(1480, 'roundabout', 70), z(1600, 'school', 70)],
     sections: [
       { from: 0, to: 200, surface: 'tarmac', curve: 0 },
       { from: 200, to: 400, surface: 'gravel', curve: 0.007, grade: 6 },
@@ -126,12 +127,12 @@ export const LEVELS: readonly Level[] = [
       { from: 1340, to: 1450, surface: 'gravel', curve: -0.024, grade: -10 },
       { from: 1450, to: 1800, surface: 'tarmac', curve: -0.004 },
     ],
-    signals: [{ at: 900, cycle: 16, red: 8 }, { at: 1250, cycle: 18, red: 8 }],
+    signals: [{ at: 900, cycle: 16, red: 8 }, { at: 1250, cycle: 18, red: 8 }, { at: 1515, cycle: 18, red: 8 }],
     checkpoints: [480, 1150],
     stations: [{ at: 560, length: 30, kind: 'both' }, { at: 1000, length: 30, kind: 'police' }, { at: 1260, length: 30, kind: 'both' }],
     ambushes: [{ at: 300, kind: 'snatcher' }, { at: 820, kind: 'roadblock' }, { at: 1450, kind: 'snatcher' }, { at: 1650, kind: 'decoy' }],
-    spawnWeights: w({ pothole: 3, overloaded: 2, wrongway: 2, pedestrian: 3, helmet: 3, matatu: 2, bus: 2, truck: 2, tractor: 1, taxi: 1, animal: 3 }),
-    groupChance: 0.3, handling: 1, cruise: 20,
+    spawnWeights: w({ pothole: 3, overloaded: 2, wrongway: 2, pedestrian: 3, helmet: 3, matatu: 3, bus: 3, truck: 3, tractor: 1, taxi: 2, animal: 3 }),
+    groupChance: 0.4, handling: 1, cruise: 20,
   },
 ];
 
@@ -158,3 +159,4 @@ export function dailySeed(date: Date | string): number {
   }
   return h >>> 0;
 }
+
