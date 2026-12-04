@@ -1,5 +1,5 @@
 
-export type UiSound = 'hover' | 'select' | 'back' | 'tab' | 'buy' | 'equip' | 'open' | 'close' | 'start' | 'error' | 'none';
+export type UiSound = 'hover' | 'select' | 'back' | 'tab' | 'buy' | 'equip' | 'open' | 'close' | 'start' | 'error' | 'whisper' | 'none';
 
 export interface UiVolumes {
   /** UI effects 0..1. */
@@ -123,6 +123,13 @@ export class UiAudio {
         this.noise(t + 0.6, 0.7, 0.07, 300, 900, 0.7);
         break;
       }
+      case 'whisper': {
+        // a breathy, airy exhale at a very low level — just unsettling enough
+        this.noise(t, 0.9, 0.028, 2800, 800, 0.4);
+        this.noise(t + 0.05, 0.6, 0.016, 1600, 500, 0.6);
+        this.tone('sine', 98, t + 0.1, 0.12, 0.012, 0.6);
+        break;
+      }
     }
   }
 
@@ -155,6 +162,8 @@ export class UiAudio {
   startAmbience(): void {
     this.wantAmbience = true;
     if (!this.ctx || !this.amb || this.ambNodes.length) { this.setVolumes(this.vol); return; }
+    // Fire the whisper once, slightly delayed, the first time the menu ambience starts.
+    window.setTimeout(() => { if (this.wantAmbience) this.play('whisper'); }, 800);
     const c = this.ctx;
     // wind: brown noise with a slow gain wobble
     const len = c.sampleRate * 4;
