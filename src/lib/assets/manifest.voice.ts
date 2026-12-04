@@ -10,7 +10,7 @@ export const VOICE_LINES: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/text-to-speech",
-    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Nine lanterns. One passenger. Take the long way home."
+    "note": "generated 2026-12-02; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Nine lanterns. One passenger. Take the long way home."
   },
   {
     "id": "voice-tip_lane-1c5wv36",
@@ -20,7 +20,7 @@ export const VOICE_LINES: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/text-to-speech",
-    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Swipe left or right to change lane."
+    "note": "generated 2026-12-02; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Swipe left or right to change lane."
   },
   {
     "id": "voice-tip_go-295qxa",
@@ -30,7 +30,7 @@ export const VOICE_LINES: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/text-to-speech",
-    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Hold go to speed up, slow to ease off."
+    "note": "generated 2026-12-02; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Hold go to speed up, slow to ease off."
   },
   {
     "id": "voice-tip_mirror-15xnzpt",
@@ -40,7 +40,7 @@ export const VOICE_LINES: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/text-to-speech",
-    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Watch the mirrors. Red means something fast is behind you. Hold S or Shift to stop."
+    "note": "generated 2026-12-02; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Watch the mirrors. Red means something fast is behind you. Hold S or Shift to stop."
   },
   {
     "id": "voice-tip_junction-cjv4k4",
@@ -50,7 +50,7 @@ export const VOICE_LINES: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/text-to-speech",
-    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: At haunted junctions, slow to thirty."
+    "note": "generated 2026-12-02; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: At haunted junctions, slow to thirty."
   },
   {
     "id": "voice-hit-jwsmkc",
@@ -60,7 +60,7 @@ export const VOICE_LINES: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/text-to-speech",
-    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: A lantern goes out."
+    "note": "generated 2026-12-02; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: A lantern goes out."
   },
   {
     "id": "voice-helmet-1o5s780",
@@ -70,7 +70,7 @@ export const VOICE_LINES: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/text-to-speech",
-    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: A helmet. A lantern relights."
+    "note": "generated 2026-12-02; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: A helmet. A lantern relights."
   },
   {
     "id": "voice-helmet_saved-146q0yb",
@@ -80,7 +80,7 @@ export const VOICE_LINES: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/text-to-speech",
-    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Your helmet took that one."
+    "note": "generated 2026-12-02; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Your helmet took that one."
   },
   {
     "id": "voice-zone_junction-1plslb2",
@@ -90,17 +90,7 @@ export const VOICE_LINES: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/text-to-speech",
-    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Ghosts ahead. Slow to thirty."
-  },
-  {
-    "id": "voice-ghost_scare-1sxiyrs",
-    "kind": "audio",
-    "file": "voice/voice-ghost_scare-1sxiyrs.mp3",
-    "name": "Narrator: ghost_scare",
-    "author": "ElevenLabs (generated for this project)",
-    "license": "generated-elevenlabs",
-    "url": "https://elevenlabs.io/text-to-speech",
-    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Too fast. Someone died here going that fast."
+    "note": "generated 2026-12-02; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Ghosts ahead. Slow to thirty."
   },
   {
     "id": "voice-ghost_nod-170oiao",
@@ -110,7 +100,7 @@ export const VOICE_LINES: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/text-to-speech",
-    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: You slowed for them. They let you pass."
+    "note": "generated 2026-12-02; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: You slowed for them. They let you pass."
   },
   {
     "id": "voice-black_spot-10ots6d",
@@ -120,7 +110,7 @@ export const VOICE_LINES: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/text-to-speech",
-    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Black spot. People have died here. Slow to thirty."
+    "note": "generated 2026-12-02; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Black spot. People have died here. Slow to thirty."
   },
   {
     "id": "voice-zone_school-1fi77i1",
@@ -130,7 +120,7 @@ export const VOICE_LINES: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/text-to-speech",
-    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: School zone. Go slowly."
+    "note": "generated 2026-12-02; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: School zone. Go slowly."
   },
   {
     "id": "voice-zone_zebra-g9ytmr",
@@ -140,7 +130,7 @@ export const VOICE_LINES: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/text-to-speech",
-    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Zebra crossing. Stop for people."
+    "note": "generated 2026-12-02; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Zebra crossing. Stop for people."
   },
   {
     "id": "voice-slide-1yn2ul",
@@ -150,7 +140,7 @@ export const VOICE_LINES: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/text-to-speech",
-    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: You are sliding. Ease off. Do not brake hard."
+    "note": "generated 2026-12-02; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: You are sliding. Ease off. Do not brake hard."
   },
   {
     "id": "voice-red_light-ettshp",
@@ -160,7 +150,7 @@ export const VOICE_LINES: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/text-to-speech",
-    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Red light ahead. Slow and stop."
+    "note": "generated 2026-12-02; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Red light ahead. Slow and stop."
   },
   {
     "id": "voice-green_light-qsk51l",
@@ -170,7 +160,7 @@ export const VOICE_LINES: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/text-to-speech",
-    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Traffic light ahead. Watch the colour."
+    "note": "generated 2026-12-02; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Traffic light ahead. Watch the colour."
   },
   {
     "id": "voice-taxi_behind-clce0k",
@@ -180,7 +170,7 @@ export const VOICE_LINES: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/text-to-speech",
-    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Vehicle behind you. Check your mirror."
+    "note": "generated 2026-12-02; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Vehicle behind you. Check your mirror."
   },
   {
     "id": "voice-snatcher-xi5ykr",
@@ -190,7 +180,7 @@ export const VOICE_LINES: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/text-to-speech",
-    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Snatcher behind you! Flash your light!"
+    "note": "generated 2026-12-02; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Snatcher behind you! Flash your light!"
   },
   {
     "id": "voice-ambush-cw4y7v",
@@ -200,7 +190,7 @@ export const VOICE_LINES: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/text-to-speech",
-    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Do not stop here. Ride on!"
+    "note": "generated 2026-12-02; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Do not stop here. Ride on!"
   },
   {
     "id": "voice-robbed-16hwmhs",
@@ -210,7 +200,7 @@ export const VOICE_LINES: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/text-to-speech",
-    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: They got your phone. Stay on the main road."
+    "note": "generated 2026-12-02; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: They got your phone. Stay on the main road."
   },
   {
     "id": "voice-fled-1cmkq5o",
@@ -220,7 +210,7 @@ export const VOICE_LINES: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/text-to-speech",
-    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: He backed off. Good."
+    "note": "generated 2026-12-02; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: He backed off. Good."
   },
   {
     "id": "voice-safe-bakn0x",
@@ -230,7 +220,7 @@ export const VOICE_LINES: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/text-to-speech",
-    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Safe stop. Lights and people."
+    "note": "generated 2026-12-02; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Safe stop. Lights and people."
   },
   {
     "id": "voice-sos-186u7vr",
@@ -240,7 +230,7 @@ export const VOICE_LINES: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/text-to-speech",
-    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Calling for help."
+    "note": "generated 2026-12-02; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Calling for help."
   },
   {
     "id": "voice-no_sos-13iuqse",
@@ -250,7 +240,7 @@ export const VOICE_LINES: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/text-to-speech",
-    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: No calls left."
+    "note": "generated 2026-12-02; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: No calls left."
   },
   {
     "id": "voice-low_lives-zxq467",
@@ -260,7 +250,7 @@ export const VOICE_LINES: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/text-to-speech",
-    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Few lanterns left. Breathe. Ease off."
+    "note": "generated 2026-12-02; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Few lanterns left. Breathe. Ease off."
   },
   {
     "id": "voice-win-13a4zob",
@@ -270,7 +260,7 @@ export const VOICE_LINES: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/text-to-speech",
-    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Home. The sky is turning gold."
+    "note": "generated 2026-12-02; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Home. The sky is turning gold."
   },
   {
     "id": "voice-over-1s3iydk",
@@ -280,7 +270,7 @@ export const VOICE_LINES: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/text-to-speech",
-    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: The road is quiet now."
+    "note": "generated 2026-12-02; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: The road is quiet now."
   },
   {
     "id": "voice-empty-1wgsd2a",
@@ -290,7 +280,7 @@ export const VOICE_LINES: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/text-to-speech",
-    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Out of power. Push to the next station."
+    "note": "generated 2026-12-02; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Out of power. Push to the next station."
   },
   {
     "id": "voice-refuel_done-1ivys4h",
@@ -300,7 +290,7 @@ export const VOICE_LINES: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/text-to-speech",
-    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Full. Ride safe."
+    "note": "generated 2026-12-02; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Full. Ride safe."
   },
   {
     "id": "voice-swap_start-9qn024",
@@ -310,7 +300,7 @@ export const VOICE_LINES: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/text-to-speech",
-    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Stay stopped. Ten seconds to fill up."
+    "note": "generated 2026-12-02; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Stay stopped. Ten seconds to fill up."
   },
   {
     "id": "voice-no_permit-62slas",
@@ -320,7 +310,7 @@ export const VOICE_LINES: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/text-to-speech",
-    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: No driving permit. That is a fine."
+    "note": "generated 2026-12-02; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: No driving permit. That is a fine."
   },
   {
     "id": "voice-no_insurance-53rhqa",
@@ -330,7 +320,7 @@ export const VOICE_LINES: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/text-to-speech",
-    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: No insurance. That is a fine."
+    "note": "generated 2026-12-02; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: No insurance. That is a fine."
   },
   {
     "id": "voice-permit_stolen-h3px2b",
@@ -340,7 +330,7 @@ export const VOICE_LINES: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/text-to-speech",
-    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: They took your permit. You must replace it."
+    "note": "generated 2026-12-02; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: They took your permit. You must replace it."
   },
   {
     "id": "voice-jam-15awo2s",
@@ -350,7 +340,7 @@ export const VOICE_LINES: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/text-to-speech",
-    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Brake lights ahead. Slow down, traffic is stopping."
+    "note": "generated 2026-12-02; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Brake lights ahead. Slow down, traffic is stopping."
   },
   {
     "id": "voice-checkpoint_stop-sx5wlm",
@@ -360,7 +350,7 @@ export const VOICE_LINES: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/text-to-speech",
-    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Police check. Wait at the barrier while they look at your papers."
+    "note": "generated 2026-12-02; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Police check. Wait at the barrier while they look at your papers."
   },
   {
     "id": "voice-hump_hard-1fqq2bc",
@@ -370,7 +360,7 @@ export const VOICE_LINES: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/text-to-speech",
-    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Too fast over the hump. Slow right down for them."
+    "note": "generated 2026-12-02; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Too fast over the hump. Slow right down for them."
   },
   {
     "id": "voice-gate_open-1r6cf",
@@ -380,7 +370,7 @@ export const VOICE_LINES: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/text-to-speech",
-    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Papers checked. The barrier is up. Ride on."
+    "note": "generated 2026-12-02; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Papers checked. The barrier is up. Ride on."
   },
   {
     "id": "voice-reserve-hlbk9s",
@@ -390,7 +380,7 @@ export const VOICE_LINES: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/text-to-speech",
-    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Spare power. Find a station soon."
+    "note": "generated 2026-12-02; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Spare power. Find a station soon."
   },
   {
     "id": "voice-surf_wet-1jm9eob",
@@ -400,7 +390,7 @@ export const VOICE_LINES: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/text-to-speech",
-    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Wet road. Brake early."
+    "note": "generated 2026-12-02; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Wet road. Brake early."
   },
   {
     "id": "voice-surf_murram-17yzg7w",
@@ -410,7 +400,7 @@ export const VOICE_LINES: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/text-to-speech",
-    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Murram ahead. Dust hides the road."
+    "note": "generated 2026-12-02; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Murram ahead. Dust hides the road."
   },
   {
     "id": "voice-surf_mud-1mkpciy",
@@ -420,7 +410,7 @@ export const VOICE_LINES: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/text-to-speech",
-    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Mud ahead. Slow before the bend."
+    "note": "generated 2026-12-02; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Mud ahead. Slow before the bend."
   },
   {
     "id": "voice-surf_gravel-qf0li4",
@@ -430,7 +420,7 @@ export const VOICE_LINES: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/text-to-speech",
-    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Loose gravel. Keep upright."
+    "note": "generated 2026-12-02; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Loose gravel. Keep upright."
   },
   {
     "id": "voice-surf_pot-1fzdm5z",
@@ -440,7 +430,7 @@ export const VOICE_LINES: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/text-to-speech",
-    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Broken tarmac. Watch for holes."
+    "note": "generated 2026-12-02; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Broken tarmac. Watch for holes."
   },
   {
     "id": "voice-surf_tarmac-rzgffw",
@@ -450,7 +440,7 @@ export const VOICE_LINES: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/text-to-speech",
-    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Smooth tarmac. Stay alert."
+    "note": "generated 2026-12-02; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Smooth tarmac. Stay alert."
   },
   {
     "id": "voice-rule_red-1go0o2d",
@@ -460,7 +450,7 @@ export const VOICE_LINES: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/text-to-speech",
-    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: You ran the red light."
+    "note": "generated 2026-12-02; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: You ran the red light."
   },
   {
     "id": "voice-rule_cp-19rba84",
@@ -470,7 +460,7 @@ export const VOICE_LINES: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/text-to-speech",
-    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Slow for the police."
+    "note": "generated 2026-12-02; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Slow for the police."
   },
   {
     "id": "voice-rule_left-10wm91g",
@@ -480,7 +470,7 @@ export const VOICE_LINES: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/text-to-speech",
-    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Pass on the right, never the left."
+    "note": "generated 2026-12-02; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Pass on the right, never the left."
   },
   {
     "id": "voice-rule_oncoming-kqlmus",
@@ -490,7 +480,7 @@ export const VOICE_LINES: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/text-to-speech",
-    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Wrong side! Get back to the left lane."
+    "note": "generated 2026-12-02; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Wrong side! Get back to the left lane."
   },
   {
     "id": "voice-rule_speed-1xbpm14",
@@ -500,7 +490,7 @@ export const VOICE_LINES: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/text-to-speech",
-    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Too fast. Slow down."
+    "note": "generated 2026-12-02; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Too fast. Slow down."
   },
   {
     "id": "voice-rule_school-ysg0s5",
@@ -510,7 +500,7 @@ export const VOICE_LINES: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/text-to-speech",
-    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: School zone. Slower."
+    "note": "generated 2026-12-02; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: School zone. Slower."
   },
   {
     "id": "voice-rule_zebra-s3smza",
@@ -520,7 +510,7 @@ export const VOICE_LINES: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/text-to-speech",
-    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Slow for the crossing."
+    "note": "generated 2026-12-02; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Slow for the crossing."
   },
   {
     "id": "voice-hit_pot-n5qaps",
@@ -530,7 +520,7 @@ export const VOICE_LINES: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/text-to-speech",
-    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Pothole. Watch the road."
+    "note": "generated 2026-12-02; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Pothole. Watch the road."
   },
   {
     "id": "voice-hit_ped-aofjrr",
@@ -540,7 +530,7 @@ export const VOICE_LINES: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/text-to-speech",
-    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: You hit someone. Slow near people."
+    "note": "generated 2026-12-02; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: You hit someone. Slow near people."
   },
   {
     "id": "voice-hit_animal-1qm37ms",
@@ -550,7 +540,7 @@ export const VOICE_LINES: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/text-to-speech",
-    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Animals cross without warning."
+    "note": "generated 2026-12-02; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Animals cross without warning."
   },
   {
     "id": "voice-hit_off-7ba5lu",
@@ -560,7 +550,7 @@ export const VOICE_LINES: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/text-to-speech",
-    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Stay on the road."
+    "note": "generated 2026-12-02; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Stay on the road."
   },
   {
     "id": "voice-sign_bendLeft-uxky9j",
@@ -570,7 +560,7 @@ export const VOICE_LINES: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/text-to-speech",
-    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Sign. Sharp bend to the left. Slow before the bend, not in it."
+    "note": "generated 2026-12-02; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Sign. Sharp bend to the left. Slow before the bend, not in it."
   },
   {
     "id": "voice-sign_bendRight-p5u4fa",
@@ -580,7 +570,7 @@ export const VOICE_LINES: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/text-to-speech",
-    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Sign. Sharp bend to the right. Slow before the bend, not in it."
+    "note": "generated 2026-12-02; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Sign. Sharp bend to the right. Slow before the bend, not in it."
   },
   {
     "id": "voice-sign_hairpinLeft-2fsmci",
@@ -590,7 +580,7 @@ export const VOICE_LINES: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/text-to-speech",
-    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Sign. Hairpin bend to the left. Walking pace through the turn."
+    "note": "generated 2026-12-02; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Sign. Hairpin bend to the left. Walking pace through the turn."
   },
   {
     "id": "voice-sign_hairpinRight-5sscxd",
@@ -600,7 +590,7 @@ export const VOICE_LINES: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/text-to-speech",
-    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Sign. Hairpin bend to the right. Walking pace through the turn."
+    "note": "generated 2026-12-02; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Sign. Hairpin bend to the right. Walking pace through the turn."
   },
   {
     "id": "voice-sign_slippery-h8udb1",
@@ -610,7 +600,7 @@ export const VOICE_LINES: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/text-to-speech",
-    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Sign. Slippery road. Gentle on the brakes."
+    "note": "generated 2026-12-02; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Sign. Slippery road. Gentle on the brakes."
   },
   {
     "id": "voice-sign_gravel-1ndjysd",
@@ -620,7 +610,7 @@ export const VOICE_LINES: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/text-to-speech",
-    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Sign. Loose gravel. Keep the bike upright."
+    "note": "generated 2026-12-02; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Sign. Loose gravel. Keep the bike upright."
   },
   {
     "id": "voice-sign_uneven-1sb9wc5",
@@ -630,7 +620,7 @@ export const VOICE_LINES: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/text-to-speech",
-    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Sign. Uneven road. Potholes ahead. Ease off."
+    "note": "generated 2026-12-02; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Sign. Uneven road. Potholes ahead. Ease off."
   },
   {
     "id": "voice-sign_steepDown-1ijxa85",
@@ -640,7 +630,7 @@ export const VOICE_LINES: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/text-to-speech",
-    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Sign. Steep descent. Use low gear. Do not coast."
+    "note": "generated 2026-12-02; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Sign. Steep descent. Use low gear. Do not coast."
   },
   {
     "id": "voice-sign_steepUp-9zi2e7",
@@ -650,7 +640,7 @@ export const VOICE_LINES: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/text-to-speech",
-    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Sign. Steep ascent. Keep a steady throttle."
+    "note": "generated 2026-12-02; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Sign. Steep ascent. Keep a steady throttle."
   },
   {
     "id": "voice-sign_pedestrianCrossing-6kdt93",
@@ -660,7 +650,7 @@ export const VOICE_LINES: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/text-to-speech",
-    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Sign. Pedestrian crossing ahead. Be ready to stop for people."
+    "note": "generated 2026-12-02; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Sign. Pedestrian crossing ahead. Be ready to stop for people."
   },
   {
     "id": "voice-sign_children-3tn7mi",
@@ -670,7 +660,7 @@ export const VOICE_LINES: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/text-to-speech",
-    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Sign. Children. School nearby. Go slowly."
+    "note": "generated 2026-12-02; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Sign. Children. School nearby. Go slowly."
   },
   {
     "id": "voice-sign_crossroad-q35foy",
@@ -680,7 +670,7 @@ export const VOICE_LINES: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/text-to-speech",
-    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Sign. Crossroads ahead. Look both ways."
+    "note": "generated 2026-12-02; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Sign. Crossroads ahead. Look both ways."
   },
   {
     "id": "voice-sign_signals-1jw3bk4",
@@ -690,7 +680,7 @@ export const VOICE_LINES: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/text-to-speech",
-    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Sign. Traffic signals ahead. Red means stop."
+    "note": "generated 2026-12-02; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Sign. Traffic signals ahead. Red means stop."
   },
   {
     "id": "voice-sign_police-8bze02",
@@ -700,7 +690,7 @@ export const VOICE_LINES: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/text-to-speech",
-    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Sign. Police control. Slow down and stop if asked."
+    "note": "generated 2026-12-02; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Sign. Police control. Slow down and stop if asked."
   },
   {
     "id": "voice-sign_stop-wf4ivt",
@@ -710,7 +700,7 @@ export const VOICE_LINES: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/text-to-speech",
-    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Sign. Stop. Come to a full stop."
+    "note": "generated 2026-12-02; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Sign. Stop. Come to a full stop."
   },
   {
     "id": "voice-sign_giveWay-162s6e0",
@@ -720,7 +710,7 @@ export const VOICE_LINES: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/text-to-speech",
-    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Sign. Give way. Let the other traffic pass first."
+    "note": "generated 2026-12-02; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Sign. Give way. Let the other traffic pass first."
   },
   {
     "id": "voice-sign_speed30-1v8wtao",
@@ -730,7 +720,7 @@ export const VOICE_LINES: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/text-to-speech",
-    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Sign. Speed limit thirty. Thirty kilometres an hour, at most."
+    "note": "generated 2026-12-02; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Sign. Speed limit thirty. Thirty kilometres an hour, at most."
   },
   {
     "id": "voice-sign_speed50-1vkrh5m",
@@ -740,7 +730,7 @@ export const VOICE_LINES: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/text-to-speech",
-    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Sign. Speed limit fifty. Fifty, at most."
+    "note": "generated 2026-12-02; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Sign. Speed limit fifty. Fifty, at most."
   },
   {
     "id": "voice-sign_filling-1h4abjf",
@@ -750,7 +740,7 @@ export const VOICE_LINES: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/text-to-speech",
-    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Sign. Filling station. Fuel and charge ahead."
+    "note": "generated 2026-12-02; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Sign. Filling station. Fuel and charge ahead."
   },
   {
     "id": "voice-sign_animals-brmu5b",
@@ -760,7 +750,7 @@ export const VOICE_LINES: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/text-to-speech",
-    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Sign. Animals on the road. They cross without warning."
+    "note": "generated 2026-12-02; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Sign. Animals on the road. They cross without warning."
   },
   {
     "id": "voice-sign_roadworks-1cuoewg",
@@ -770,7 +760,7 @@ export const VOICE_LINES: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/text-to-speech",
-    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Sign. Road works. Slow down. Workers and loose ground."
+    "note": "generated 2026-12-02; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Sign. Road works. Slow down. Workers and loose ground."
   },
   {
     "id": "voice-sign_hump-nq94ah",
@@ -780,7 +770,7 @@ export const VOICE_LINES: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/text-to-speech",
-    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Sign. Road hump. Slow right down before it."
+    "note": "generated 2026-12-02; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Sign. Road hump. Slow right down before it."
   },
   {
     "id": "voice-energy_low-n38rv8",
@@ -790,7 +780,7 @@ export const VOICE_LINES: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/text-to-speech",
-    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Fuel low. Look for a station."
+    "note": "generated 2026-12-02; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Fuel low. Look for a station."
   },
   {
     "id": "voice-energy_crit-1gkkbug",
@@ -800,7 +790,7 @@ export const VOICE_LINES: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/text-to-speech",
-    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Fuel almost gone! Find a station!"
+    "note": "generated 2026-12-02; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Fuel almost gone! Find a station!"
   },
   {
     "id": "voice-energy_low-19gjs8x",
@@ -810,7 +800,7 @@ export const VOICE_LINES: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/text-to-speech",
-    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Battery low. Look for a station."
+    "note": "generated 2026-12-02; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Battery low. Look for a station."
   },
   {
     "id": "voice-energy_crit-uj5f6x",
@@ -820,7 +810,7 @@ export const VOICE_LINES: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/text-to-speech",
-    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Battery almost gone! Find a station!"
+    "note": "generated 2026-12-02; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Battery almost gone! Find a station!"
   },
   {
     "id": "voice-energy_low-jamwfd",
@@ -830,7 +820,7 @@ export const VOICE_LINES: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/text-to-speech",
-    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Power low. Look for a station."
+    "note": "generated 2026-12-02; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Power low. Look for a station."
   },
   {
     "id": "voice-energy_crit-1w0ks35",
@@ -840,6 +830,6 @@ export const VOICE_LINES: readonly AssetEntry[] = [
     "author": "ElevenLabs (generated for this project)",
     "license": "generated-elevenlabs",
     "url": "https://elevenlabs.io/text-to-speech",
-    "note": "generated 2026-12-01; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Power almost gone! Find a station!"
+    "note": "generated 2026-12-02; plan: free (attribution to elevenlabs.io required); voice: JBFqnCBsd6RMkjVDRZzb; model: eleven_multilingual_v2; prompt: Power almost gone! Find a station!"
   }
 ];
