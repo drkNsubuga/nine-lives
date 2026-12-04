@@ -82,8 +82,16 @@
   .ride { position: relative; display: grid; gap: 2px; padding: 16px 48px; width: min(100%, 22rem); border-radius: 999px; color: #1a0f02; border: 0; font: inherit; background: linear-gradient(180deg, #ffd27a, #ff9a3c); box-shadow: 0 0 40px #ffb54766, inset 0 -4px 0 #0003; transition: transform .15s, box-shadow .3s; }
   .ride span { font: 700 clamp(1.8rem, 6vw, 2.4rem) var(--font-title); letter-spacing: .2em; }
   .ride small { opacity: .75; font-size: .9rem; }
-  .ride:hover, .ride:focus-visible { transform: translateY(-2px) scale(1.02); box-shadow: 0 0 60px #ffb547aa; outline: none; }
-  .ride:active { transform: scale(.98); }
+  /* Ride button: a slow amber pulse that mimics a flame catching in the wind. */
+  @keyframes ride-glow {
+    0%, 100% { box-shadow: 0 0 32px #ffb54755, inset 0 -4px 0 #0003; }
+    40%       { box-shadow: 0 0 64px #ffb547cc, inset 0 -4px 0 #0003; }
+    55%       { box-shadow: 0 0 24px #ff9a3c55, inset 0 -4px 0 #0003; }
+    70%       { box-shadow: 0 0 70px #ffb547dd, inset 0 -4px 0 #0003; }
+  }
+  .ride { animation: ride-glow 5s ease-in-out infinite; }
+  .ride:hover, .ride:focus-visible { animation: none; transform: translateY(-2px) scale(1.02); box-shadow: 0 0 60px #ffb547aa; outline: none; }
+  .ride:active { animation: none; transform: scale(.98); }
   .change { color: var(--ghost); font-size: .95rem; min-height: 44px; display: inline-grid; place-items: center; }
   .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 100%; margin-top: 6px; }
   .tiles a, .tiles button { display: grid; align-content: center; gap: 2px; padding: 12px 10px; min-height: 76px; text-align: center; text-decoration: none; color: var(--bone); border: 1px solid #ffffff22; border-radius: 40px 40px 10px 10px / 28px 28px 10px 10px; background: color-mix(in srgb, var(--ink2) 88%, transparent); transition: border-color .3s, box-shadow .3s, transform .15s; }
@@ -119,5 +127,5 @@
     .tiles a, .tiles button { min-height: 52px; padding: 8px 4px; border-radius: 22px 22px 8px 8px / 16px 16px 8px 8px; }
     .tiles b { font-size: .8rem; letter-spacing: .02em; }
   }
-  @media (prefers-reduced-motion: reduce) { .eyes { display: none; } .mist { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .eyes { display: none; } .mist { animation: none; } .ride { animation: none; } }
 </style>
