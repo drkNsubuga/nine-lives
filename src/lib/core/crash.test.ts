@@ -32,4 +32,24 @@ describe('crashes', () => {
     expect(ev?.crash).toBe(false);
     expect(s.speed).toBeGreaterThan(5);
   });
+  it('a vehicle still throws the rider while the last-hit shield is up', () => {
+    let s = { ...init(1, quiet), speed: 20, lane: 1, x: -1.5, invuln: 5, hazards: [parked('bus', 30)] };
+    let ev: { crash?: boolean } | undefined;
+    const lives = s.lives;
+    for (let i = 0; i < 240 && !ev; i++) {
+      const r = step(s, { lane: 0, throttle: 'none' }, FIXED_DT, quiet);
+      s = r.state;
+      ev = r.events.find((e) => e.type === 'hit') as { crash?: boolean } | undefined;
+    }
+    expect(ev?.crash).toBe(true);
+    expect(s.speed).toBe(0);
+    expect(s.lives).toBe(lives);
+  });
+  it('leaving the road throws the rider off', () => {
+    let s = { ...init(1, quiet), speed: 20, x: 7 };
+    const r = step(s, { lane: 0, throttle: 'none' }, FIXED_DT, quiet);
+    s = r.state;
+    expect(r.events.some((e) => e.type === 'hit' && e.kind === 'offroad' && e.crash === true)).toBe(true);
+    expect(s.speed).toBe(0);
+  });
 });

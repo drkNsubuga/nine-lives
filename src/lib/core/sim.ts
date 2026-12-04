@@ -553,9 +553,9 @@ export function step(prev: State, input: Input, dt: number, level: Level = DEFAU
     s.x = Math.sign(s.x) * LANE_X[3];
     s.vx = 0;
     s.lane = laneOf(s.x);
-    s.speed *= 0.6;
+    s.speed = 0; // thrown off the bike
     s.log.push({ t: s.t, z: s.z, kind: 'hit' });
-    events.push({ type: 'hit', kind: 'offroad', lives: s.lives, t: s.t });
+    events.push({ type: 'hit', kind: 'offroad', lives: s.lives, t: s.t, crash: true });
   } else if (Math.abs(s.x) > CRASH_EDGE) {
     s.x = Math.sign(s.x) * CRASH_EDGE;
     s.vx = 0;
@@ -736,6 +736,12 @@ export function step(prev: State, input: Input, dt: number, level: Level = DEFAU
       if (crash) { s.speed = 0; s.vx = 0; }
       s.log.push({ t: s.t, z: s.z, kind: crash ? 'crash' : 'hit', ...(crash && s.insurance ? { insured: true } : {}) });
       events.push({ type: 'hit', kind: h.kind, lives: s.lives, t: s.t, crash });
+    } else if (CRASH_KINDS.includes(h.kind)) {
+      // still shielded from the last hit: no life or points lost, but the rider is thrown off all the same (never ride through a vehicle)
+      s.hitCounts[h.kind] = (s.hitCounts[h.kind] ?? 0) + 1;
+      s.speed = 0;
+      s.vx = 0;
+      events.push({ type: 'hit', kind: h.kind, lives: s.lives, t: s.t, crash: true });
     }
   }
 
